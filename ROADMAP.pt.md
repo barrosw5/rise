@@ -8,7 +8,6 @@
 - Segue as fases por ordem. Cada uma acaba com algo que funciona.
 - O código Rust e Kotlin é escrito por ti. Usa a IA para explicar conceitos e erros e para rever, não para gerar a solução.
 - Quando bloqueares: lê o erro todo, tenta durante 20–30 minutos e depois pede uma pista.
-- No fim de cada fase, escreve 3 coisas que aprendeste em `docs/learning.md`.
 - Não há prazos. Faz um passo pequeno de cada vez.
 
 ## Regras do projeto
@@ -43,7 +42,6 @@ rise/
 │   ├── uniffi-bindgen.rs
 │   ├── migrations/
 │   └── src/
-├── docs/learning.md
 ├── build-rust.ps1
 ├── ROADMAP.md
 ├── ROADMAP.pt.md
@@ -59,18 +57,18 @@ Começa com um só crate. Separa em módulos (`model`, `db`, `rules`, `api`) qua
 **Aprendes:** o que cada ferramenta faz e como se organiza o projeto.
 
 - [x] Instalar o Android Studio
-- [ ] No SDK Manager > SDK Tools, instalar **NDK (Side by side)** e **Command-line Tools**
-- [ ] Instalar Rust com o [rustup](https://rustup.rs) (no Windows, aceitar as C++ Build Tools)
-- [ ] `rustup target add aarch64-linux-android x86_64-linux-android`
-- [ ] `cargo install cargo-ndk`
-- [ ] Ativar as opções de programador e a depuração USB no telemóvel
-- [ ] Android Studio > New Project > **Empty Activity** (a de Compose)
+- [x] No SDK Manager > SDK Tools, instalar **NDK (Side by side)** e **Command-line Tools**
+- [x] Instalar Rust com o [rustup](https://rustup.rs) (no Windows, aceitar as C++ Build Tools)
+- [x] `rustup target add aarch64-linux-android x86_64-linux-android`
+- [x] `cargo install cargo-ndk`
+- [x] Ativar as opções de programador e a depuração USB no telemóvel
+- [x] Android Studio > New Project > **Empty Activity** (a de Compose)
   - Name: `Rise`
   - Package: `dev.barrosw5.rise`
   - Build configuration: Kotlin DSL
-- [ ] Correr a app vazia no telemóvel
-- [ ] Na raiz do projeto: `cargo new --lib rust --name rise-core --vcs none`
-- [ ] Preparar o `.gitignore` da raiz:
+- [x] Correr a app vazia no telemóvel
+- [x] Na raiz do projeto: `cargo new --lib rust --name rise-core --vcs none`
+- [x] Preparar o `.gitignore` da raiz:
 
 ```gitignore
 # Android / Gradle
@@ -96,9 +94,9 @@ app/src/main/java/uniffi/
 *.keystore
 ```
 
-- [ ] Criar `README.md` (o que é, em 3 linhas) e `docs/learning.md`
-- [ ] Copiar o `ROADMAP.md` e o `ROADMAP.pt.md` para a raiz
-- [ ] Criar o repo local:
+- [x] Criar `README.md` (o que é, em 3 linhas)
+- [x] Copiar o `ROADMAP.md` e o `ROADMAP.pt.md` para a raiz
+- [x] Criar o repo local:
 
 ```powershell
 git init -b main
@@ -107,7 +105,7 @@ git status          # check what is going in
 git commit -m "chore: initial project"
 ```
 
-- [ ] Quando o quiseres no GitHub, criar um repo vazio e privado chamado `rise` e correr:
+- [x] Quando o quiseres no GitHub, criar um repo vazio e privado chamado `rise` e correr:
 
 ```powershell
 git remote add origin https://github.com/barrosw5/rise.git
