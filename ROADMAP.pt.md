@@ -41,6 +41,7 @@ rise/
 ├── rust/                    # crate rise-core
 │   ├── Cargo.toml
 │   ├── uniffi-bindgen.rs
+│   ├── data/                # exercises.json
 │   ├── migrations/
 │   └── src/
 ├── build-rust.ps1
@@ -273,30 +274,86 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ---
 
-## Fase 2: Modelo de domínio
+## Fase 2: Catálogo de exercícios
 
-**Aprendes:** modelar com tipos, módulos, erros e testes.
+**Objetivo:** ver no telemóvel uma lista de exercícios reais, com pesquisa e filtros.
 
-- [ ] Escrever em papel o que é: exercício, template, treino e série
-- [ ] Decidir os tipos de exercício: peso + reps, só reps, tempo
-- [ ] Decidir os tipos de série: aquecimento, normal
-- [ ] Representar o resultado de uma série com um `enum`, para impedir combinações inválidas
-- [ ] Guardar pesos em **gramas inteiros** (22,5 kg = 22500)
-- [ ] Decidir o significado do peso: total na barra ou por haltere; peso extra no peso corporal
-- [ ] Guardar datas como instantes UTC e converter só para mostrar
-- [ ] Validar dados (reps > 0, peso ≥ 0, duração > 0)
-- [ ] Criar um tipo de erro próprio (`thiserror`), sem `unwrap()` no código da app
-- [ ] Testes para casos válidos e inválidos
+**Aprendes:** `struct`, `enum`, `serde`, iteradores, erros, testes e listas em Compose.
+
+**Dados:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db), com mais de 800 exercícios em JSON (licença Unlicense). O ficheiro é descarregado uma vez e vai dentro da app, que continua sem Internet.
+
+**Limites conhecidos:** os textos estão em inglês; a calistenia tem de ser filtrada por `body only`; os dados não dizem como se regista cada exercício. As imagens ficam para depois, porque há uma [dúvida em aberto sobre direitos de autor](https://github.com/yuhonas/free-exercise-db/issues/13).
+
+### 2.1 Obter os dados
+
+- [x] Descarregar o `dist/exercises.json` para `rust/data/exercises.json`
+- [x] Abrir o ficheiro e perceber que campos tem um exercício
+
+### 2.2 O primeiro tipo
+
+- [x] `cargo add serde --features derive` e `cargo add serde_json`
+- [x] Criar a `struct Exercise` com todos os campos do JSON
+- [x] Usar `Vec` nas listas e `Option` nos campos que podem ser `null`
+- [x] Ligar os nomes *camelCase* do JSON aos *snake_case* do Rust com `#[serde(rename_all = "camelCase")]`
+
+### 2.3 Ler o JSON
+
+- [x] Meter o ficheiro dentro da biblioteca com `include_str!`
+- [x] Converter o texto num `Vec<Exercise>`, devolvendo um `Result`
+- [x] Escrever um teste que confirma que a lista não vem vazia
+
+### 2.4 Passar a lista ao Kotlin
+
+- [ ] Exportar a `struct` com `uniffi::Record` e uma função que devolve a lista
+- [ ] Mostrar no telemóvel o número de exercícios
+
+### 2.5 Mostrar a lista
+
+- [ ] Mostrar os nomes com uma `LazyColumn`
+
+### 2.6 Mais detalhes
+
+- [ ] Trocar o texto do equipamento e dos músculos por `enum`
+- [ ] Mostrar o equipamento e os músculos principais em cada linha da lista
+
+### 2.7 Pesquisar e filtrar
+
+- [ ] Filtrar em Rust por nome, músculo e equipamento (incluindo `body only`), com testes
+- [ ] Criar a caixa de pesquisa e os filtros no Compose
+
+### 2.8 Tipo de registo
+
+- [ ] Criar um `enum`: peso + reps, só reps, tempo
+- [ ] Escrever com `match` a regra que escolhe o tipo de cada exercício, com testes
+- [ ] Anotar os exercícios em que a regra falha e decidir como os corrigir
+
+### 2.9 Arrumar
+
+- [ ] Criar um tipo de erro próprio (`thiserror`) que chegue ao Kotlin, sem `unwrap()` no código da app
+- [ ] Separar o código em módulos, se o `lib.rs` já estiver confuso
 - [ ] `cargo fmt`, `cargo clippy` e `cargo test` sem problemas
 
-**Feito quando:** o domínio está testado no PC, sem precisar do Android.
+**Feito quando:** procuras um exercício no telemóvel, vês os detalhes certos e as regras estão testadas no PC.
 
 ---
 
 ## Fase 3: Dados em SQLite
 
-**Aprendes:** SQL, transações, migrações, `Result`, traits e partilha segura entre threads.
+**Aprendes:** modelar com tipos, SQL, transações, migrações, traits e partilha segura entre threads.
 
+### Primeiro, o modelo do treino
+
+- [ ] Escrever em papel o que é: template, treino e série
+- [ ] Decidir os tipos de série: aquecimento, normal
+- [ ] Representar o resultado de uma série com um `enum`, para impedir combinações inválidas
+- [ ] Guardar pesos em **gramas inteiros** (22,5 kg = 22500)
+- [ ] Decidir o significado do peso: total na barra ou por haltere; peso extra no peso corporal
+- [ ] Guardar datas como instantes UTC e converter só para mostrar
+- [ ] Validar dados (reps > 0, peso ≥ 0, duração > 0), com testes para casos válidos e inválidos
+
+### Depois, a base de dados
+
+- [ ] Decidir como juntar os exercícios do catálogo aos criados por ti
 - [ ] `cargo add rusqlite --features bundled`
 - [ ] Desenhar as tabelas: `exercise`, `template`, `template_exercise`, `workout`, `workout_exercise`, `set_entry`
 - [ ] Definir chaves estrangeiras e ativar `PRAGMA foreign_keys = ON`
@@ -425,6 +482,8 @@ Faz esta fase **antes de confiares o teu histórico à app**.
 
 ## Mais tarde, só se fizer falta
 
+- Imagens dos exercícios (confirmar primeiro a origem e a licença)
+- Traduzir o catálogo para português
 - Gráficos de progressão
 - Escadas de progressão (por exemplo, variantes de flexões)
 - Unidades em lb

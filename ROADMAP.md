@@ -41,6 +41,7 @@ rise/
 ├── rust/                    # rise-core crate
 │   ├── Cargo.toml
 │   ├── uniffi-bindgen.rs
+│   ├── data/                # exercises.json
 │   ├── migrations/
 │   └── src/
 ├── build-rust.ps1
@@ -273,30 +274,86 @@ If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rus
 
 ---
 
-## Phase 2: Domain model
+## Phase 2: Exercise catalogue
 
-**You learn:** modelling with types, modules, errors and tests.
+**Goal:** see a list of real exercises on the phone, with search and filters.
 
-- [ ] Write on paper what these are: exercise, template, workout and set
-- [ ] Decide the exercise types: weight + reps, reps only, time
-- [ ] Decide the set types: warm-up, normal
-- [ ] Represent a set result with an `enum`, to prevent invalid combinations
-- [ ] Store weights as **integer grams** (22.5 kg = 22500)
-- [ ] Decide what weight means: total on the bar or per dumbbell; added weight on bodyweight
-- [ ] Store dates as UTC instants and convert only for display
-- [ ] Validate data (reps > 0, weight ≥ 0, duration > 0)
-- [ ] Create your own error type (`thiserror`), with no `unwrap()` in app code
-- [ ] Tests for valid and invalid cases
+**You learn:** `struct`, `enum`, `serde`, iterators, errors, tests and lists in Compose.
+
+**Data:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db), with over 800 exercises in JSON (Unlicense). The file is downloaded once and ships inside the app, which stays without Internet access.
+
+**Known limits:** the text is in English; calisthenics has to be filtered by `body only`; the data doesn't say how each exercise is logged. Images come later, because there is an [open copyright question](https://github.com/yuhonas/free-exercise-db/issues/13).
+
+### 2.1 Get the data
+
+- [x] Download `dist/exercises.json` to `rust/data/exercises.json`
+- [x] Open the file and understand which fields an exercise has
+
+### 2.2 The first type
+
+- [x] `cargo add serde --features derive` and `cargo add serde_json`
+- [x] Create the `Exercise` `struct` with all the JSON fields
+- [x] Use `Vec` for lists and `Option` for fields that can be `null`
+- [x] Map the JSON's *camelCase* names to Rust's *snake_case* with `#[serde(rename_all = "camelCase")]`
+
+### 2.3 Read the JSON
+
+- [x] Put the file inside the library with `include_str!`
+- [x] Turn the text into a `Vec<Exercise>`, returning a `Result`
+- [x] Write a test that checks the list isn't empty
+
+### 2.4 Pass the list to Kotlin
+
+- [ ] Export the `struct` with `uniffi::Record` and a function that returns the list
+- [ ] Show the number of exercises on the phone
+
+### 2.5 Show the list
+
+- [ ] Show the names with a `LazyColumn`
+
+### 2.6 More details
+
+- [ ] Replace the equipment and muscle text with `enum`s
+- [ ] Show the equipment and primary muscles on each row of the list
+
+### 2.7 Search and filter
+
+- [ ] Filter in Rust by name, muscle and equipment (including `body only`), with tests
+- [ ] Create the search box and the filters in Compose
+
+### 2.8 Logging type
+
+- [ ] Create an `enum`: weight + reps, reps only, time
+- [ ] Write with `match` the rule that picks each exercise's type, with tests
+- [ ] Note the exercises where the rule fails and decide how to fix them
+
+### 2.9 Tidy up
+
+- [ ] Create your own error type (`thiserror`) that reaches Kotlin, with no `unwrap()` in app code
+- [ ] Split the code into modules, if `lib.rs` is already confusing
 - [ ] `cargo fmt`, `cargo clippy` and `cargo test` with no problems
 
-**Done when:** the domain is tested on the PC, without needing Android.
+**Done when:** you search for an exercise on the phone, see the right details and the rules are tested on the PC.
 
 ---
 
 ## Phase 3: Data in SQLite
 
-**You learn:** SQL, transactions, migrations, `Result`, traits and safe sharing between threads.
+**You learn:** modelling with types, SQL, transactions, migrations, traits and safe sharing between threads.
 
+### First, the workout model
+
+- [ ] Write on paper what these are: template, workout and set
+- [ ] Decide the set types: warm-up, normal
+- [ ] Represent a set result with an `enum`, to prevent invalid combinations
+- [ ] Store weights as **integer grams** (22.5 kg = 22500)
+- [ ] Decide what weight means: total on the bar or per dumbbell; added weight on bodyweight
+- [ ] Store dates as UTC instants and convert only for display
+- [ ] Validate data (reps > 0, weight ≥ 0, duration > 0), with tests for valid and invalid cases
+
+### Then, the database
+
+- [ ] Decide how to combine the catalogue exercises with the ones you create
 - [ ] `cargo add rusqlite --features bundled`
 - [ ] Design the tables: `exercise`, `template`, `template_exercise`, `workout`, `workout_exercise`, `set_entry`
 - [ ] Define foreign keys and enable `PRAGMA foreign_keys = ON`
@@ -425,6 +482,8 @@ Do this phase **before you trust the app with your history**.
 
 ## Later, only if needed
 
+- Exercise images (check their origin and licence first)
+- Translate the catalogue into Portuguese
 - Progress charts
 - Progression ladders (for example, push-up variations)
 - lb units
