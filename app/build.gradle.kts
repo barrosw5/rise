@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Read from the user's gradle.properties, which is never committed
+val releaseStoreFile = providers.gradleProperty("RISE_STORE_FILE").orNull
+
 android {
     namespace = "dev.barrosw5.rise"
     compileSdk {
@@ -14,13 +17,27 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // Skipped on machines that do not have the key
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = providers.gradleProperty("RISE_STORE_PASSWORD").get()
+                keyAlias = "rise"
+                // PKCS12 keystores use the same password for the key
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

@@ -329,11 +329,32 @@ If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rus
 
 ### 2.9 Tidy up
 
-- [ ] Create your own error type (`thiserror`) that reaches Kotlin, with no `unwrap()` in app code
-- [ ] Split the code into modules, if `lib.rs` is already confusing
-- [ ] `cargo fmt`, `cargo clippy` and `cargo test` with no problems
+- [x] Create your own error type (`thiserror`) that reaches Kotlin, with no `unwrap()` in app code
+- [x] Split the code into modules, if `lib.rs` is already confusing
+- [x] `cargo fmt`, `cargo clippy` and `cargo test` with no problems
 
 **Done when:** you search for an exercise on the phone, see the right details and the rules are tested on the PC.
+
+---
+
+## Phase 2.5: First release
+
+**Goal:** install the app from GitHub and get updates without a cable.
+
+**You learn:** app signing, versions and releases.
+
+Rise still has no `INTERNET` permission: updates are downloaded by [Obtainium](https://github.com/ImranR98/Obtainium), a separate app that watches GitHub releases.
+
+- [x] Create the signing key **outside the repo** and back it up (file and password)
+- [x] Configure release signing in Gradle, with no passwords in Git
+- [ ] Set `versionCode` and `versionName`
+- [ ] Create the app icon
+- [ ] Build the release APK and test it on the phone
+- [ ] Publish the first GitHub Release with the APK
+- [ ] Add Rise to Obtainium
+- [ ] Publish a second version and confirm it updates without losing data
+
+**Done when:** a new version reaches the phone from GitHub, without a cable.
 
 ---
 

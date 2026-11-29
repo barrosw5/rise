@@ -330,10 +330,31 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 ### 2.9 Arrumar
 
 - [x] Criar um tipo de erro próprio (`thiserror`) que chegue ao Kotlin, sem `unwrap()` no código da app
-- [ ] Separar o código em módulos, se o `lib.rs` já estiver confuso
-- [ ] `cargo fmt`, `cargo clippy` e `cargo test` sem problemas
+- [x] Separar o código em módulos, se o `lib.rs` já estiver confuso
+- [x] `cargo fmt`, `cargo clippy` e `cargo test` sem problemas
 
 **Feito quando:** procuras um exercício no telemóvel, vês os detalhes certos e as regras estão testadas no PC.
+
+---
+
+## Fase 2.5: Primeira release
+
+**Objetivo:** instalar a app a partir do GitHub e receber atualizações sem cabo.
+
+**Aprendes:** assinatura de apps, versões e releases.
+
+A Rise continua sem permissão `INTERNET`: quem descarrega as atualizações é o [Obtainium](https://github.com/ImranR98/Obtainium), uma app à parte que vigia as releases do GitHub.
+
+- [x] Criar a chave de assinatura **fora do repo** e guardar uma cópia de segurança (ficheiro e palavra-passe)
+- [x] Configurar a assinatura de release no Gradle, sem palavras-passe no Git
+- [ ] Definir `versionCode` e `versionName`
+- [ ] Criar o ícone da app
+- [ ] Gerar o APK de release e testá-lo no telemóvel
+- [ ] Publicar a primeira GitHub Release com o APK
+- [ ] Adicionar a Rise ao Obtainium
+- [ ] Publicar uma segunda versão e confirmar que atualiza sem perder dados
+
+**Feito quando:** uma versão nova chega ao telemóvel a partir do GitHub, sem cabo.
 
 ---
 
