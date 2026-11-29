@@ -19,3 +19,6 @@ app/src/main/java/uniffi/
 # Signing keys (never commit these)
 *.jks
 *.keystore
+
+# Kotlin local build files
+.kotlin/

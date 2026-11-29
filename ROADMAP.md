@@ -129,9 +129,9 @@ For reference: [UniFFI guide](https://mozilla.github.io/uniffi-rs/) and [cargo-n
 
 ### 1.1 Add UniFFI
 
-- [ ] Run `cargo add uniffi`
+- [ ] Run `cargo add uniffi --features cli`
 
-**What it is:** adds the UniFFI library (*crate*) to the Rust project's dependencies.
+**What it is:** adds the UniFFI library (*crate*) to the Rust project's dependencies. `--features cli` enables the command-line part the generator needs.
 **Check:** `rust/Cargo.toml` has a `uniffi` line under `[dependencies]`.
 
 ### 1.2 Configure Cargo.toml
