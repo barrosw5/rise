@@ -319,7 +319,7 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 ### 2.7 Pesquisar e filtrar
 
 - [x] Filtrar em Rust por nome, músculo e equipamento (incluindo `body only`), com testes
-- [ ] Criar a caixa de pesquisa e os filtros no Compose
+- [x] Criar a caixa de pesquisa e os filtros no Compose
 
 ### 2.8 Tipo de registo
 

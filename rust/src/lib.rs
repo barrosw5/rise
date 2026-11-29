@@ -1,7 +1,7 @@
 uniffi::setup_scaffolding!();
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Equipment {
     Barbell,
@@ -23,7 +23,7 @@ pub enum Equipment {
     Other,
 }
 
-#[derive(Debug, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Muscle {
     Abdominals,
@@ -47,19 +47,55 @@ pub enum Muscle {
     Triceps,
 }
 
+#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Force {
+    Pull,
+    Push,
+    Static,
+}
+
+#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Level {
+    Beginner,
+    Intermediate,
+    Expert,
+}
+
+#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Mechanic {
+    Compound,
+    Isolation,
+}
+
+#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Category {
+    Strength,
+    Stretching,
+    Plyometrics,
+    Powerlifting,
+    #[serde(rename = "olympic weightlifting")]
+    OlympicWeightlifting,
+    Strongman,
+    Cardio,
+}
+
 // One exercise from the exercises.json
 #[derive(Debug, Deserialize, uniffi::Record)]
 #[serde(rename_all = "camelCase")]
 pub struct Exercise {
     pub name: String,
-    pub force: Option<String>,
-    pub level: String,
-    pub mechanic: Option<String>,
+    pub force: Option<Force>,
+    pub level: Level,
+    pub mechanic: Option<Mechanic>,
     pub equipment: Option<Equipment>,
     pub primary_muscles: Vec<Muscle>,
     pub secondary_muscles: Vec<Muscle>,
     pub instructions: Vec<String>,
-    pub category: String,
+    pub category: Category,
     pub images: Vec<String>,
     pub id: String,
 }
@@ -83,21 +119,77 @@ pub fn list_exercises() -> Vec<Exercise> {
     load_exercises().expect("exercises.json should be valid")
 }
 
-// Returns the exercises whose name contains the query, ignoring case
+// Returns the exercises that match the name query and every filter.
+// An empty filter list means "do not filter".
 #[uniffi::export]
-pub fn search_exercises(query: String) -> Vec<Exercise> {
+pub fn search_exercises(
+    query: String,
+    muscles: Vec<Muscle>,
+    equipment: Vec<Equipment>,
+    forces: Vec<Force>,
+    levels: Vec<Level>,
+    mechanics: Vec<Mechanic>,
+    categories: Vec<Category>,
+) -> Vec<Exercise> {
     let query = query.to_lowercase();
 
     list_exercises()
         .into_iter()
-        .filter(|exercise| exercise.name.to_lowercase().contains(&query))
+        .filter(|exercise| {
+            let name_ok = exercise.name.to_lowercase().contains(&query);
+
+            // At least one of the primary muscles was chosen
+            let muscle_ok = muscles.is_empty()
+                || exercise.primary_muscles.iter().any(|m| muscles.contains(m));
+
+            // Optional fields: a missing value never matches a chosen one
+            let equipment_ok = equipment.is_empty()
+                || exercise
+                    .equipment
+                    .as_ref()
+                    .is_some_and(|e| equipment.contains(e));
+
+            let force_ok = forces.is_empty()
+                || exercise.force.as_ref().is_some_and(|f| forces.contains(f));
+
+            let mechanic_ok = mechanics.is_empty()
+                || exercise
+                    .mechanic
+                    .as_ref()
+                    .is_some_and(|m| mechanics.contains(m));
+
+            // Required fields: the value is always there
+            let level_ok = levels.is_empty() || levels.contains(&exercise.level);
+
+            let category_ok = categories.is_empty() || categories.contains(&exercise.category);
+
+            name_ok
+                && muscle_ok
+                && equipment_ok
+                && force_ok
+                && level_ok
+                && mechanic_ok
+                && category_ok
+        })
         .collect()
 }
-
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Searches by name only, with every filter empty
+    fn search_by_name(query: &str) -> Vec<Exercise> {
+        search_exercises(
+            query.to_string(),
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+        )
+    }
 
     #[test]
     fn loads_exercises() {
@@ -107,7 +199,7 @@ mod tests {
 
     #[test]
     fn search_ignores_case() {
-        let results = search_exercises("BENCH press".to_string());
+        let results = search_by_name("BENCH press");
 
         assert!(!results.is_empty());
         assert!(results.iter().all(|e| e.name.to_lowercase().contains("bench press")));
@@ -115,14 +207,51 @@ mod tests {
 
     #[test]
     fn empty_search_returns_everything() {
-        let results = search_exercises(String::new());
+        let results = search_by_name("");
 
         assert_eq!(results.len(), list_exercises().len());
     }
 
     #[test]
+    fn filters_by_muscle() {
+        let results = search_exercises(
+            String::new(),
+            vec![Muscle::Chest],
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+        );
+
+        assert!(!results.is_empty());
+        assert!(results.iter().all(|e| e.primary_muscles.contains(&Muscle::Chest)));
+    }
+
+    #[test]
+    fn combines_optional_and_required_filters() {
+        let results = search_exercises(
+            String::new(),
+            vec![],
+            vec![],
+            vec![Force::Push],
+            vec![Level::Beginner],
+            vec![Mechanic::Compound],
+            vec![Category::Strength],
+        );
+
+        assert!(!results.is_empty());
+        assert!(results.iter().all(|e| {
+            e.force == Some(Force::Push)
+                && e.level == Level::Beginner
+                && e.mechanic == Some(Mechanic::Compound)
+                && e.category == Category::Strength
+        }));
+    }
+
+    #[test]
     fn unknown_search_returns_nothing() {
-        let results = search_exercises("xyzxyz".to_string());
+        let results = search_by_name("xyzxyz");
 
         assert!(results.is_empty());
     }

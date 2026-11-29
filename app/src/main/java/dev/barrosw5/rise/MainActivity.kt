@@ -60,7 +60,7 @@ fun ExerciseScreen(modifier: Modifier = Modifier) {
     // What the user typed
     var query by remember { mutableStateOf("") }
     // Recomputed only when query changes
-    val exercises = remember(query) { searchExercises(query) }
+    val exercises = remember(query) { searchExercises(query, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()) }
 
     Column(modifier = modifier) {
         OutlinedTextField(
