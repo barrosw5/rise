@@ -13,7 +13,8 @@
 
 ## Regras do projeto
 
-- Os dados vivem no telemóvel. Não há servidor, contas nem permissão `INTERNET`.
+- Os dados vivem no telemóvel, sem servidor nem contas. De preferência, tudo funciona no dispositivo.
+- A Internet só entra quando uma funcionalidade precisar mesmo dela (atualizações, partilha), e a app tem de continuar a funcionar sem rede.
 - Só treino. Nada de finanças ou hábitos.
 - Compose desenha, o ViewModel gere o estado do ecrã, o Rust trata das regras e dos dados.
 - O Kotlin não escreve SQL.
@@ -339,22 +340,18 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ## Fase 2.5: Primeira release
 
-**Objetivo:** instalar a app a partir do GitHub e receber atualizações sem cabo.
+**Objetivo:** instalar a app a partir de uma release do GitHub.
 
 **Aprendes:** assinatura de apps, versões e releases.
-
-A Rise continua sem permissão `INTERNET`: quem descarrega as atualizações é o [Obtainium](https://github.com/ImranR98/Obtainium), uma app à parte que vigia as releases do GitHub.
 
 - [x] Criar a chave de assinatura **fora do repo** e guardar uma cópia de segurança (ficheiro e palavra-passe)
 - [x] Configurar a assinatura de release no Gradle, sem palavras-passe no Git
 - [x] Definir `versionCode` e `versionName`
 - [x] Criar o ícone da app
 - [x] Gerar o APK de release e testá-lo no telemóvel
-- [ ] Publicar a primeira GitHub Release com o APK
-- [ ] Adicionar a Rise ao Obtainium
-- [ ] Publicar uma segunda versão e confirmar que atualiza sem perder dados
+- [x] Publicar a primeira GitHub Release com o APK
 
-**Feito quando:** uma versão nova chega ao telemóvel a partir do GitHub, sem cabo.
+**Feito quando:** a app assinada está numa release do GitHub e instala no telemóvel. As atualizações dentro da app ficam para a fase 6.5.
 
 ---
 
@@ -450,6 +447,30 @@ Faz esta fase **antes de confiares o teu histórico à app**.
 
 ---
 
+## Fase 6.5: Atualizações dentro da app
+
+**Aprendes:** HTTP, coroutines, instalar APKs e permissões.
+
+A app pergunta ao GitHub qual é a última release. O repo é público, por isso não precisa de token. Nenhum dado do utilizador é enviado.
+
+### A. Avisar
+
+- [ ] Comparar versões em Rust, com testes
+- [ ] Adicionar a permissão `INTERNET`
+- [ ] Ler a última release do GitHub fora da thread da UI
+- [ ] Mostrar um aviso quando houver versão nova e abrir o download no browser
+- [ ] Confirmar que a app funciona normalmente sem rede
+
+### B. Instalar
+
+- [ ] Descarregar o APK dentro da app
+- [ ] Abrir o instalador do Android (`FileProvider` e permissão para instalar apps)
+- [ ] Publicar uma versão nova (subir o `versionCode`) e confirmar que atualiza sem perder dados
+
+**Feito quando:** uma versão nova chega ao telemóvel sem ires ao GitHub.
+
+---
+
 ## Fase 7: Usar a sério
 
 **Aprendes:** o que realmente incomoda numa app.
@@ -495,6 +516,7 @@ Faz esta fase **antes de confiares o teu histórico à app**.
 - [ ] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
 - [ ] Alguns testes de UI para o fluxo principal
 - [ ] Medir antes de otimizar
+- [ ] Voltar a ativar a otimização R8 no release, com regras para o JNA e o código do UniFFI
 - [ ] APK de release assinado (a chave **fora do Git**, com cópia de segurança)
 - [ ] Exportar um backup antes de trocar a versão de debug pela de release (a assinatura é diferente e obriga a desinstalar)
 - [ ] README com capturas, arquitetura e razões das decisões
@@ -509,6 +531,7 @@ Faz esta fase **antes de confiares o teu histórico à app**.
 - Escadas de progressão (por exemplo, variantes de flexões)
 - Unidades em lb
 - Importar de outras apps
+- Partilhar listas de exercícios ou treinos por link ou QR code
 - Widget
 
 ## Rotina para cada tarefa

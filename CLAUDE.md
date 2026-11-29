@@ -37,7 +37,8 @@ For build configuration and scripts (`Cargo.toml`, Gradle, `.gitignore`, PowerSh
 - All code comments must be in **English**.
 - Compose draws, the ViewModel manages screen state, Rust handles rules and data.
 - Kotlin writes no SQL. Rust knows nothing about screens.
-- Data stays on the phone: no server, no accounts, no `INTERNET` permission.
+- Data stays on the phone: no server, no accounts. Preferably everything works on the device.
+- Internet access is allowed only when a feature really needs it (updates, sharing), and the app must keep working offline.
 - Workouts only.
 - Never edit generated files (`app/src/main/java/uniffi/`).
 

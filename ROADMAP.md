@@ -13,7 +13,8 @@
 
 ## Project rules
 
-- Data lives on the phone. No server, no accounts, no `INTERNET` permission.
+- Data lives on the phone, with no server and no accounts. Preferably, everything works on the device.
+- Internet access is only used when a feature really needs it (updates, sharing), and the app must keep working offline.
 - Workouts only. No finance or habits.
 - Compose draws, the ViewModel manages screen state, Rust handles rules and data.
 - Kotlin writes no SQL.
@@ -339,22 +340,18 @@ If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rus
 
 ## Phase 2.5: First release
 
-**Goal:** install the app from GitHub and get updates without a cable.
+**Goal:** install the app from a GitHub release.
 
 **You learn:** app signing, versions and releases.
-
-Rise still has no `INTERNET` permission: updates are downloaded by [Obtainium](https://github.com/ImranR98/Obtainium), a separate app that watches GitHub releases.
 
 - [x] Create the signing key **outside the repo** and back it up (file and password)
 - [x] Configure release signing in Gradle, with no passwords in Git
 - [x] Set `versionCode` and `versionName`
 - [x] Create the app icon
 - [x] Build the release APK and test it on the phone
-- [ ] Publish the first GitHub Release with the APK
-- [ ] Add Rise to Obtainium
-- [ ] Publish a second version and confirm it updates without losing data
+- [x] Publish the first GitHub Release with the APK
 
-**Done when:** a new version reaches the phone from GitHub, without a cable.
+**Done when:** the signed app is in a GitHub release and installs on the phone. In-app updates come in phase 6.5.
 
 ---
 
@@ -450,6 +447,30 @@ Do this phase **before you trust the app with your history**.
 
 ---
 
+## Phase 6.5: In-app updates
+
+**You learn:** HTTP, coroutines, installing APKs and permissions.
+
+The app asks GitHub for the latest release. The repo is public, so no token is needed. No user data is sent.
+
+### A. Notify
+
+- [ ] Compare versions in Rust, with tests
+- [ ] Add the `INTERNET` permission
+- [ ] Read the latest GitHub release off the UI thread
+- [ ] Show a notice when there is a new version and open the download in the browser
+- [ ] Confirm the app works normally without a network
+
+### B. Install
+
+- [ ] Download the APK inside the app
+- [ ] Open the Android installer (`FileProvider` and the permission to install apps)
+- [ ] Publish a new version (raise `versionCode`) and confirm it updates without losing data
+
+**Done when:** a new version reaches the phone without you going to GitHub.
+
+---
+
 ## Phase 7: Real use
 
 **You learn:** what is really annoying in an app.
@@ -495,6 +516,7 @@ Do this phase **before you trust the app with your history**.
 - [ ] GitHub Actions: `fmt`, `clippy`, `test` and APK build
 - [ ] A few UI tests for the main flow
 - [ ] Measure before optimising
+- [ ] Turn R8 optimisation back on for release, with keep rules for JNA and the UniFFI code
 - [ ] Signed release APK (key **outside Git**, with a backup copy)
 - [ ] Export a backup before switching from the debug build to the release build (the signature differs and forces an uninstall)
 - [ ] README with screenshots, architecture and reasons for decisions
@@ -509,6 +531,7 @@ Do this phase **before you trust the app with your history**.
 - Progression ladders (for example, push-up variations)
 - lb units
 - Import from other apps
+- Share exercise lists or workouts by link or QR code
 - Widget
 
 ## Routine for each task
