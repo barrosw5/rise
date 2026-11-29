@@ -313,8 +313,8 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ### 2.6 Mais detalhes
 
-- [ ] Trocar o texto do equipamento e dos músculos por `enum`
-- [ ] Mostrar o equipamento e os músculos principais em cada linha da lista
+- [x] Trocar o texto do equipamento e dos músculos por `enum`
+- [x] Mostrar o equipamento e os músculos principais em cada linha da lista
 
 ### 2.7 Pesquisar e filtrar
 

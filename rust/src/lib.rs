@@ -1,9 +1,50 @@
 uniffi::setup_scaffolding!();
 use serde::Deserialize;
 
-#[uniffi::export]
-pub fn greeting(name: String) -> String {
-    format!("Hey {name}, ready to train?")
+#[derive(Debug, Deserialize, uniffi::Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Equipment {
+    Barbell,
+    Dumbbell,
+    #[serde(rename = "body only")]
+    BodyOnly,
+    Kettlebells,
+    #[serde(rename = "exercise ball")]
+    ExerciseBall,
+    Cable,
+    Bands,
+    #[serde(rename = "foam roll")]
+    FoamRoll,
+    Machine,
+    #[serde(rename = "medicine ball")]
+    MedicineBall,
+    #[serde(rename = "e-z curl bar")]
+    EZCurlBar,
+    Other,
+}
+
+#[derive(Debug, Deserialize, uniffi::Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Muscle {
+    Abdominals,
+    Abductors,
+    Adductors,
+    Biceps,
+    Calves,
+    Chest,
+    Forearms,
+    Glutes,
+    Hamstrings,
+    Lats,
+    #[serde(rename = "lower back")]
+    LowerBack,
+    #[serde(rename = "middle back")]
+    MiddleBack,
+    Neck,
+    Quadriceps,
+    Shoulders,
+    Traps,
+    Triceps,
 }
 
 // One exercise from the exercises.json
@@ -14,13 +55,18 @@ pub struct Exercise {
     pub force: Option<String>,
     pub level: String,
     pub mechanic: Option<String>,
-    pub equipment: Option<String>,
-    pub primary_muscles: Vec<String>,
-    pub secondary_muscles: Vec<String>,
+    pub equipment: Option<Equipment>,
+    pub primary_muscles: Vec<Muscle>,
+    pub secondary_muscles: Vec<Muscle>,
     pub instructions: Vec<String>,
     pub category: String,
     pub images: Vec<String>,
     pub id: String,
+}
+
+#[uniffi::export]
+pub fn greeting(name: String) -> String {
+    format!("Hey {name}, ready to train?")
 }
 
 // Embedded at compile time
