@@ -264,8 +264,8 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ### 1.11 Fechar o ciclo
 
-- [ ] Mudar a saudação no Rust, correr o script, carregar no ▶ e ver o texto novo no telemóvel
-- [ ] Fazer commit e push (confirmar no `git status` que o `Cargo.lock` entra e que `target/`, `jniLibs/` e `uniffi/` ficam de fora)
+- [x] Mudar a saudação no Rust, correr o script, carregar no ▶ e ver o texto novo no telemóvel
+- [x] Fazer commit e push (confirmar no `git status` que o `Cargo.lock` entra e que `target/`, `jniLibs/` e `uniffi/` ficam de fora)
 
 **Lembra-te:** quando mudares Rust, corre o script **antes** do ▶.
 
