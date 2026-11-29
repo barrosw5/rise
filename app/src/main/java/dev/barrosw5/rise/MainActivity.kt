@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.barrosw5.rise.ui.theme.RiseTheme
+import uniffi.rise_core.CatalogException
 import uniffi.rise_core.Category
 import uniffi.rise_core.Equipment
 import uniffi.rise_core.Exercise
@@ -82,15 +83,20 @@ fun ExerciseScreen(modifier: Modifier = Modifier) {
 
     // Recomputed when the query or any filter changes
     val exercises = remember(query, muscles, equipment, forces, levels, mechanics, categories) {
-        searchExercises(
-            query = query,
-            muscles = muscles,
-            equipment = equipment,
-            forces = forces,
-            levels = levels,
-            mechanics = mechanics,
-            categories = categories
-        )
+        try {
+            searchExercises(
+                query = query,
+                muscles = muscles,
+                equipment = equipment,
+                forces = forces,
+                levels = levels,
+                mechanics = mechanics,
+                categories = categories
+            )
+        } catch (e: CatalogException) {
+            null
+        }
+
     }
 
     Column(modifier = modifier) {
@@ -109,13 +115,17 @@ fun ExerciseScreen(modifier: Modifier = Modifier) {
             EnumFilter("Mechanic", Mechanic.entries, mechanics) { mechanics = it }
             EnumFilter("Category", Category.entries, categories) { categories = it }
         }
-        NumberOfExercises(count = exercises.size)
-        ExercisesList(exercises = exercises)
+        if (exercises == null) {
+            Text("Could not load the exercises.")
+        } else {
+            NumberOfExercises(count = exercises.size)
+            ExercisesList(exercises = exercises)
+        }
     }
 }
 
 @Composable
-fun NumberOfExercises(count: Int, modifier: Modifier = Modifier) {
+fun NumberOfExercises(count: Int?, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text("Number of Exercises: $count")
     }

@@ -125,6 +125,15 @@ pub fn greeting(name: String) -> String {
     format!("Hey {name}, ready to train?")
 }
 
+// Everything that can go wrong with the exercise catalogue
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+// Kotlin only receives the message, not the inner error value
+#[uniffi(flat_error)]
+pub enum CatalogError {
+    #[error("invalid exercise catalogue: {0}")]
+    InvalidJson(#[from] serde_json::Error),
+}
+
 // Embedded at compile time
 const EXERCISES_JSON: &str = include_str!("../data/exercises.json");
 
@@ -135,8 +144,9 @@ pub fn load_exercises() -> Result<Vec<Exercise>, serde_json::Error> {
 
 // Entry point for Kotlin: returns the whole exercise catalogue
 #[uniffi::export]
-pub fn list_exercises() -> Vec<Exercise> {
-    load_exercises().expect("exercises.json should be valid")
+pub fn list_exercises() -> Result<Vec<Exercise>, CatalogError> {
+    // "?" converts the serde_json error into a CatalogError
+    Ok(load_exercises()?)
 }
 
 // Returns the exercises that match the name query and every filter.
@@ -150,10 +160,10 @@ pub fn search_exercises(
     levels: Vec<Level>,
     mechanics: Vec<Mechanic>,
     categories: Vec<Category>,
-) -> Vec<Exercise> {
+) -> Result<Vec<Exercise>, CatalogError> {
     let query = query.to_lowercase();
 
-    list_exercises()
+    let matches = list_exercises()?
         .into_iter()
         .filter(|exercise| {
             let name_ok = exercise.name.to_lowercase().contains(&query);
@@ -191,7 +201,9 @@ pub fn search_exercises(
                 && mechanic_ok
                 && category_ok
         })
-        .collect()
+        .collect();
+
+    Ok(matches)
 }
 
 #[cfg(test)]
@@ -209,11 +221,13 @@ mod tests {
             vec![],
             vec![],
         )
+        .expect("the search should work")
     }
 
     // Finds one exercise of the catalogue by its exact name
     fn exercise_named(name: &str) -> Exercise {
         list_exercises()
+            .expect("the catalogue should load")
             .into_iter()
             .find(|exercise| exercise.name == name)
             .expect("the exercise should exist in the catalogue")
@@ -258,7 +272,9 @@ mod tests {
     fn empty_search_returns_everything() {
         let results = search_by_name("");
 
-        assert_eq!(results.len(), list_exercises().len());
+        let everything = list_exercises().expect("the catalogue should load");
+
+        assert_eq!(results.len(), everything.len());
     }
 
     #[test]
@@ -271,7 +287,8 @@ mod tests {
             vec![],
             vec![],
             vec![],
-        );
+        )
+        .expect("the search should work");
 
         assert!(!results.is_empty());
         assert!(results.iter().all(|e| e.primary_muscles.contains(&Muscle::Chest)));
@@ -287,7 +304,8 @@ mod tests {
             vec![Level::Beginner],
             vec![Mechanic::Compound],
             vec![Category::Strength],
-        );
+        )
+        .expect("the search should work");
 
         assert!(!results.is_empty());
         assert!(results.iter().all(|e| {

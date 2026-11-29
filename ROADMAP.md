@@ -323,9 +323,9 @@ If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rus
 
 ### 2.8 Logging type
 
-- [ ] Create an `enum`: weight + reps, reps only, time
-- [ ] Write with `match` the rule that picks each exercise's type, with tests
-- [ ] Note the exercises where the rule fails and decide how to fix them
+- [x] Create an `enum`: weight + reps, reps only, time
+- [x] Write with `match` the rule that picks each exercise's type, with tests
+- [x] Note the exercises where the rule fails and decide how to fix them
 
 ### 2.9 Tidy up
 

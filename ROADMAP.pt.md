@@ -329,7 +329,7 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ### 2.9 Arrumar
 
-- [ ] Criar um tipo de erro próprio (`thiserror`) que chegue ao Kotlin, sem `unwrap()` no código da app
+- [x] Criar um tipo de erro próprio (`thiserror`) que chegue ao Kotlin, sem `unwrap()` no código da app
 - [ ] Separar o código em módulos, se o `lib.rs` já estiver confuso
 - [ ] `cargo fmt`, `cargo clippy` e `cargo test` sem problemas
 
