@@ -231,7 +231,7 @@ Esta função é instantânea, por isso pode ser chamada no clique. As chamadas 
 
 ### 1.10 Criar o script de build
 
-- [ ] Criar `build-rust.ps1` na raiz com:
+- [x] Criar `build-rust.ps1` na raiz com:
 
 ```powershell
 # Stop if a PowerShell command fails
@@ -257,7 +257,7 @@ finally {
 }
 ```
 
-- [ ] Correr `.\build-rust.ps1` na raiz
+- [x] Correr `.\build-rust.ps1` na raiz
 
 **O que é:** junta os passos 1.6 e 1.7 e para no primeiro erro. `$LASTEXITCODE` guarda o resultado do último programa; `0` significa sucesso.
 Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build-rust.ps1`
