@@ -19,6 +19,9 @@ import androidx.compose.ui.Modifier
 import dev.barrosw5.rise.ui.theme.RiseTheme
 import uniffi.rise_core.greeting
 import uniffi.rise_core.listExercises
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import uniffi.rise_core.Exercise
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,7 +32,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
                         GreetingScreen()
-                        NumberOfExercises()
+                        ExerciseScreen()
                     }
 
                 }
@@ -52,10 +55,28 @@ fun GreetingScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NumberOfExercises(modifier: Modifier = Modifier) {
-    val exercisesCount = remember { listExercises().size }
+fun ExerciseScreen(modifier: Modifier = Modifier) {
+    val exercises = remember { listExercises() }
 
     Column(modifier = modifier) {
-        Text("Number of Exercises: $exercisesCount")
+        NumberOfExercises(count = exercises.size)
+        ExercisesList(exercises = exercises)
+    }
+}
+
+@Composable
+fun NumberOfExercises(count: Int, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text("Number of Exercises: $count")
+    }
+}
+
+@Composable
+fun ExercisesList(exercises: List<Exercise>, modifier: Modifier = Modifier) {
+    LazyColumn(modifier = modifier) {
+        // Called only for the rows that need to be on screen
+        items(exercises){
+            exercise -> Text("Name: ${exercise.name} \nLevel: ${exercise.level}\n")
+        }
     }
 }

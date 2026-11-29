@@ -309,7 +309,7 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ### 2.5 Mostrar a lista
 
-- [ ] Mostrar os nomes com uma `LazyColumn`
+- [x] Mostrar os nomes com uma `LazyColumn`
 
 ### 2.6 Mais detalhes
 
