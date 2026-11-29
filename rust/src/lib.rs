@@ -7,7 +7,7 @@ pub fn greeting(name: String) -> String {
 }
 
 // One exercise from the exercises.json
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, uniffi::Record)]
 #[serde(rename_all = "camelCase")]
 pub struct Exercise {
     pub name: String,
@@ -29,6 +29,12 @@ const EXERCISES_JSON: &str = include_str!("../data/exercises.json");
 // Parses the embedded text into a list of exercises
 pub fn load_exercises() -> Result<Vec<Exercise>, serde_json::Error> {
     serde_json::from_str(EXERCISES_JSON)
+}
+
+// Entry point for Kotlin: returns the whole exercise catalogue
+#[uniffi::export]
+pub fn list_exercises() -> Vec<Exercise> {
+    load_exercises().expect("exercises.json should be valid")
 }
 
 #[cfg(test)]

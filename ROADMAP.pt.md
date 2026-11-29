@@ -304,8 +304,8 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ### 2.4 Passar a lista ao Kotlin
 
-- [ ] Exportar a `struct` com `uniffi::Record` e uma função que devolve a lista
-- [ ] Mostrar no telemóvel o número de exercícios
+- [x] Exportar a `struct` com `uniffi::Record` e uma função que devolve a lista
+- [x] Mostrar no telemóvel o número de exercícios
 
 ### 2.5 Mostrar a lista
 

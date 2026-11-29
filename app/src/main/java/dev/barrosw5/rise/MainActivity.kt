@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.barrosw5.rise.ui.theme.RiseTheme
 import uniffi.rise_core.greeting
+import uniffi.rise_core.listExercises
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,9 +27,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             RiseTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    GreetingScreen(
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    Column(modifier = Modifier.padding(innerPadding)) {
+                        GreetingScreen()
+                        NumberOfExercises()
+                    }
+
                 }
             }
         }
@@ -45,5 +48,14 @@ fun GreetingScreen(modifier: Modifier = Modifier) {
             Text("Say hi")
         }
         Text(message)
+    }
+}
+
+@Composable
+fun NumberOfExercises(modifier: Modifier = Modifier) {
+    val exercisesCount = remember { listExercises().size }
+
+    Column(modifier = modifier) {
+        Text("Number of Exercises: $exercisesCount")
     }
 }
