@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +22,7 @@ import androidx.compose.ui.Modifier
 import dev.barrosw5.rise.ui.theme.RiseTheme
 import uniffi.rise_core.Exercise
 import uniffi.rise_core.greeting
-import uniffi.rise_core.listExercises
+import uniffi.rise_core.searchExercises
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,9 +57,18 @@ fun GreetingScreen(modifier: Modifier = Modifier) {
 
 @Composable
 fun ExerciseScreen(modifier: Modifier = Modifier) {
-    val exercises = remember { listExercises() }
+    // What the user typed
+    var query by remember { mutableStateOf("") }
+    // Recomputed only when query changes
+    val exercises = remember(query) { searchExercises(query) }
 
     Column(modifier = modifier) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Search by exercise name...") },
+            singleLine = true
+        )
         NumberOfExercises(count = exercises.size)
         ExercisesList(exercises = exercises)
     }

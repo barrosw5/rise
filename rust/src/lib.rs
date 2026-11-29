@@ -83,6 +83,18 @@ pub fn list_exercises() -> Vec<Exercise> {
     load_exercises().expect("exercises.json should be valid")
 }
 
+// Returns the exercises whose name contains the query, ignoring case
+#[uniffi::export]
+pub fn search_exercises(query: String) -> Vec<Exercise> {
+    let query = query.to_lowercase();
+
+    list_exercises()
+        .into_iter()
+        .filter(|exercise| exercise.name.to_lowercase().contains(&query))
+        .collect()
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,5 +103,27 @@ mod tests {
     fn loads_exercises() {
         let exercises = load_exercises().expect("exercises.json should be valid");
         assert!(!exercises.is_empty());
+    }
+
+    #[test]
+    fn search_ignores_case() {
+        let results = search_exercises("BENCH press".to_string());
+
+        assert!(!results.is_empty());
+        assert!(results.iter().all(|e| e.name.to_lowercase().contains("bench press")));
+    }
+
+    #[test]
+    fn empty_search_returns_everything() {
+        let results = search_exercises(String::new());
+
+        assert_eq!(results.len(), list_exercises().len());
+    }
+
+    #[test]
+    fn unknown_search_returns_nothing() {
+        let results = search_exercises("xyzxyz".to_string());
+
+        assert!(results.is_empty());
     }
 }
