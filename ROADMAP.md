@@ -304,22 +304,22 @@ If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rus
 
 ### 2.4 Pass the list to Kotlin
 
-- [ ] Export the `struct` with `uniffi::Record` and a function that returns the list
-- [ ] Show the number of exercises on the phone
+- [x] Export the `struct` with `uniffi::Record` and a function that returns the list
+- [x] Show the number of exercises on the phone
 
 ### 2.5 Show the list
 
-- [ ] Show the names with a `LazyColumn`
+- [x] Show the names with a `LazyColumn`
 
 ### 2.6 More details
 
-- [ ] Replace the equipment and muscle text with `enum`s
-- [ ] Show the equipment and primary muscles on each row of the list
+- [x] Replace the equipment and muscle text with `enum`s
+- [x] Show the equipment and primary muscles on each row of the list
 
 ### 2.7 Search and filter
 
-- [ ] Filter in Rust by name, muscle and equipment (including `body only`), with tests
-- [ ] Create the search box and the filters in Compose
+- [x] Filter in Rust by name, muscle and equipment (including `body only`), with tests
+- [x] Create the search box and the filters in Compose
 
 ### 2.8 Logging type
 
