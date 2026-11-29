@@ -22,3 +22,5 @@ app/src/main/java/uniffi/
 
 # Kotlin local build files
 .kotlin/
+
+*.apk
