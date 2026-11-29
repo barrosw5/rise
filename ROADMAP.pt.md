@@ -323,9 +323,9 @@ Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build
 
 ### 2.8 Tipo de registo
 
-- [ ] Criar um `enum`: peso + reps, só reps, tempo
-- [ ] Escrever com `match` a regra que escolhe o tipo de cada exercício, com testes
-- [ ] Anotar os exercícios em que a regra falha e decidir como os corrigir
+- [x] Criar um `enum`: peso + reps, só reps, tempo
+- [x] Escrever com `match` a regra que escolhe o tipo de cada exercício, com testes
+- [x] Anotar os exercícios em que a regra falha e decidir como os corrigir
 
 ### 2.9 Arrumar
 
