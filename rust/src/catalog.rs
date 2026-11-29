@@ -44,8 +44,8 @@ pub fn search_exercises(
             let name_ok = exercise.name.to_lowercase().contains(&query);
 
             // At least one of the primary muscles was chosen
-            let muscle_ok = muscles.is_empty()
-                || exercise.primary_muscles.iter().any(|m| muscles.contains(m));
+            let muscle_ok =
+                muscles.is_empty() || exercise.primary_muscles.iter().any(|m| muscles.contains(m));
 
             // Optional fields: a missing value never matches a chosen one
             let equipment_ok = equipment.is_empty()
@@ -54,8 +54,8 @@ pub fn search_exercises(
                     .as_ref()
                     .is_some_and(|e| equipment.contains(e));
 
-            let force_ok = forces.is_empty()
-                || exercise.force.as_ref().is_some_and(|f| forces.contains(f));
+            let force_ok =
+                forces.is_empty() || exercise.force.as_ref().is_some_and(|f| forces.contains(f));
 
             let mechanic_ok = mechanics.is_empty()
                 || exercise
@@ -110,7 +110,11 @@ mod tests {
         let results = search_by_name("BENCH press");
 
         assert!(!results.is_empty());
-        assert!(results.iter().all(|e| e.name.to_lowercase().contains("bench press")));
+        assert!(
+            results
+                .iter()
+                .all(|e| e.name.to_lowercase().contains("bench press"))
+        );
     }
 
     #[test]
@@ -136,7 +140,11 @@ mod tests {
         .expect("the search should work");
 
         assert!(!results.is_empty());
-        assert!(results.iter().all(|e| e.primary_muscles.contains(&Muscle::Chest)));
+        assert!(
+            results
+                .iter()
+                .all(|e| e.primary_muscles.contains(&Muscle::Chest))
+        );
     }
 
     #[test]
