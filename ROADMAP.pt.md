@@ -347,9 +347,9 @@ A Rise continua sem permissão `INTERNET`: quem descarrega as atualizações é 
 
 - [x] Criar a chave de assinatura **fora do repo** e guardar uma cópia de segurança (ficheiro e palavra-passe)
 - [x] Configurar a assinatura de release no Gradle, sem palavras-passe no Git
-- [ ] Definir `versionCode` e `versionName`
-- [ ] Criar o ícone da app
-- [ ] Gerar o APK de release e testá-lo no telemóvel
+- [x] Definir `versionCode` e `versionName`
+- [x] Criar o ícone da app
+- [x] Gerar o APK de release e testá-lo no telemóvel
 - [ ] Publicar a primeira GitHub Release com o APK
 - [ ] Adicionar a Rise ao Obtainium
 - [ ] Publicar uma segunda versão e confirmar que atualiza sem perder dados

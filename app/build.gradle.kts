@@ -39,8 +39,8 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release")
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // R8 broke the app at startup. Revisit later, with keep rules for JNA and UniFFI
+                enable = false
             }
         }
     }

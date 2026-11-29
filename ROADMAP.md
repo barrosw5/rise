@@ -347,9 +347,9 @@ Rise still has no `INTERNET` permission: updates are downloaded by [Obtainium](h
 
 - [x] Create the signing key **outside the repo** and back it up (file and password)
 - [x] Configure release signing in Gradle, with no passwords in Git
-- [ ] Set `versionCode` and `versionName`
-- [ ] Create the app icon
-- [ ] Build the release APK and test it on the phone
+- [x] Set `versionCode` and `versionName`
+- [x] Create the app icon
+- [x] Build the release APK and test it on the phone
 - [ ] Publish the first GitHub Release with the APK
 - [ ] Add Rise to Obtainium
 - [ ] Publish a second version and confirm it updates without losing data
