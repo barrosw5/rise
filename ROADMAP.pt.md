@@ -9,6 +9,7 @@
 - O código Rust e Kotlin é escrito por ti. Usa a IA para explicar conceitos e erros e para rever, não para gerar a solução.
 - Quando bloqueares: lê o erro todo, tenta durante 20–30 minutos e depois pede uma pista.
 - Não há prazos. Faz um passo pequeno de cada vez.
+- Aprende cada conceito quando o projeto precisar dele. Os cursos da JetBrains são opcionais, para o tempo livre.
 
 ## Regras do projeto
 
@@ -118,36 +119,24 @@ O `Cargo.lock` vai para o Git, porque isto é uma aplicação.
 
 ---
 
-## Fase 1: Bases de Rust e Kotlin
+## Fase 1: A ponte Kotlin ↔ Rust
 
-**Aprendes:** o suficiente para não copiares a ponte às cegas. Não precisas de saber tudo antes de avançar.
+**Objetivo:** carregar num botão na app e ver um texto criado em Rust.
 
-Rust ([The Book](https://doc.rust-lang.org/book/) + [Rustlings](https://rustlings.rust-lang.org)):
+**Como funciona:** o Rust é compilado para uma biblioteca (`.so`) que vai dentro da app. O **UniFFI** gera código Kotlin (os *bindings*) para chamares as funções dessa biblioteca como se fossem de Kotlin.
 
-- [ ] Capítulos 1–3: sintaxe, tipos, funções
-- [ ] Capítulo 4: ownership e borrowing (sem pressa)
-- [ ] Capítulos 5–6: `struct`, `enum`, `match`, `Option`
-- [ ] Mini exercício: função que recebe séries e calcula o volume, com 3 testes
+Referências para consulta: [guia do UniFFI](https://mozilla.github.io/uniffi-rs/) e [cargo-ndk](https://github.com/bbqsrc/cargo-ndk). Os comandos `cargo` desta fase correm **dentro de `rust/`**.
 
-Kotlin ([Tour oficial](https://kotlinlang.org/docs/kotlin-tour-welcome.html) + [Android Basics with Compose](https://developer.android.com/courses/android-basics-compose/course)):
+### 1.1 Adicionar o UniFFI
 
-- [ ] Tipos, funções, `val`/`var`, null safety
-- [ ] `data class`, `sealed interface`, lambdas, coleções
-- [ ] Compose: composables, estado, recomposição
-- [ ] Mini exercício: ecrã com um contador de repetições
+- [ ] Correr `cargo add uniffi`
 
-**Feito quando:** explicas a diferença entre `String` e `&str`, e entre `Option<T>` e `T?`.
+**O que é:** adiciona a biblioteca (*crate*) UniFFI às dependências do projeto Rust.
+**Confirma:** o `rust/Cargo.toml` tem uma linha `uniffi` em `[dependencies]`.
 
----
+### 1.2 Configurar o Cargo.toml
 
-## Fase 2: A ponte Kotlin ↔ Rust
-
-**Aprendes:** bibliotecas nativas, FFI, macros e o build.
-
-Referências: [guia do UniFFI](https://mozilla.github.io/uniffi-rs/) e [cargo-ndk](https://github.com/bbqsrc/cargo-ndk). Confirma as versões atuais antes de começar.
-
-- [ ] Em `rust/`: `cargo add uniffi`
-- [ ] No `Cargo.toml`:
+- [ ] Acrescentar isto ao `rust/Cargo.toml`, sem apagar o resto:
 
 ```toml
 [lib]
@@ -158,38 +147,135 @@ name = "uniffi-bindgen"
 path = "uniffi-bindgen.rs"
 ```
 
-- [ ] Criar `rust/uniffi-bindgen.rs` com um `main` que chama `uniffi::uniffi_bindgen_main()`
-- [ ] No topo de `lib.rs`: `uniffi::setup_scaffolding!();`
-- [ ] Escrever uma função `greeting(name: String) -> String` com `#[uniffi::export]`
-- [ ] Compilar para Android (dentro de `rust/`):
+**O que é:** `cdylib` cria uma biblioteca que outras linguagens conseguem carregar; `lib` mantém-na utilizável por código Rust. O bloco `[[bin]]` declara um pequeno programa que vai gerar o Kotlin.
+**Nota:** este programa só existe depois do passo 1.3, por isso o Cargo dá erro se compilares antes.
+
+### 1.3 Criar o gerador
+
+- [ ] Criar `rust/uniffi-bindgen.rs` (ao lado do `Cargo.toml`, **não** dentro de `src/`)
+- [ ] Escrever uma função `main` que chama `uniffi::uniffi_bindgen_main()`
+
+**O que é:** `main` é o ponto de entrada de um programa. Este usa o gerador que já vem no UniFFI. Em Rust, uma função declara-se com `fn nome() { }` e `::` acede a algo dentro de um módulo ou crate.
+
+### 1.4 Ativar o UniFFI na biblioteca
+
+- [ ] Em `rust/src/lib.rs`, apagar o exemplo do `cargo new` (a função `add` e o teste)
+- [ ] No topo, escrever `uniffi::setup_scaffolding!();`
+
+**O que é:** o `!` indica uma **macro**, código que gera código durante a compilação. Esta cria a base de que o UniFFI precisa.
+
+### 1.5 Escrever a primeira função
+
+- [ ] Escrever uma função pública `greeting` que recebe `name: String` e devolve uma `String` com uma saudação
+- [ ] Pôr `#[uniffi::export]` na linha acima
+- [ ] Correr `cargo build`
+
+**Pistas:** `pub fn` cria uma função pública; o tipo devolvido vem depois de `->`; a macro `format!` junta texto com variáveis; a última expressão, sem `;`, é o valor devolvido.
+**O que é:** `#[uniffi::export]` diz ao UniFFI para disponibilizar a função ao Kotlin.
+
+### 1.6 Compilar para Android
+
+- [ ] Correr:
 
 ```powershell
 cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
 ```
 
-- [ ] Gerar os bindings (dentro de `rust/`, caminho da biblioteca em Windows):
+| Parte | O que faz |
+|---|---|
+| `cargo ndk` | compila com as ferramentas do NDK |
+| `-t arm64-v8a` | escolhe Android ARM de 64 bits |
+| `-o ../app/src/main/jniLibs` | copia a biblioteca para onde o Android a procura (`..` é a pasta acima) |
+| `build --release` | compila uma versão otimizada |
+
+**Confirma:** existe `app/src/main/jniLibs/arm64-v8a/librise_core.so`.
+Para o emulador num PC Intel ou AMD, junta `-t x86_64`.
+
+### 1.7 Gerar o código Kotlin
+
+- [ ] Correr, um de cada vez:
 
 ```powershell
 cargo build --release
-cargo run --features=uniffi/cli --bin uniffi-bindgen -- generate --library target/release/rise_core.dll --language kotlin --out-dir ../app/src/main/java
+cargo run --features=uniffi/cli --bin uniffi-bindgen -- generate target/release/rise_core.dll --language kotlin --out-dir ../app/src/main/java
 ```
 
-- [ ] Adicionar a dependência **JNA** em formato `@aar` ao `app/build.gradle.kts`
-- [ ] Chamar `greeting` a partir de um botão em Compose
-- [ ] Juntar os dois comandos em `build-rust.ps1`, de forma a parar se um deles falhar
-- [ ] Mudar o texto no Rust, correr o script e confirmar a mudança no telemóvel
+**O que é:** o primeiro compila a biblioteca para o Windows (`.dll`). O segundo corre o teu gerador, que lê da `.dll` a lista de funções exportadas e escreve o Kotlin. `--features=uniffi/cli` ativa a parte de linha de comandos; o que vem depois de `--` são argumentos para o gerador.
+**Confirma:** apareceu um ficheiro `.kt` em `app/src/main/java/uniffi/rise_core/`. Não o edites: é gerado outra vez a cada execução.
 
-Notas:
-- `arm64-v8a` serve a maioria dos telemóveis recentes. Para um emulador num PC x86, junta `-t x86_64`.
-- Automatizar no Gradle fica para mais tarde.
+### 1.8 Adicionar o JNA
 
-**Feito quando:** um texto criado em Rust aparece no teu telemóvel.
+- [ ] No `app/build.gradle.kts` (o da pasta `app`), dentro de `dependencies { }`, acrescentar:
+
+```kotlin
+// Required by the Kotlin bindings generated by UniFFI
+implementation("net.java.dev.jna:jna:5.17.0@aar")
+```
+
+- [ ] Carregar em **Sync Now**
+
+**O que é:** o JNA permite ao código gerado chamar a biblioteca nativa. `@aar` pede o pacote para Android. Se o Android Studio sugerir passar a dependência para o `libs.versions.toml`, podes ignorar por agora.
+
+### 1.9 Chamar o Rust a partir de um botão
+
+- [ ] No `MainActivity.kt`, importar `uniffi.rise_core.greeting`
+- [ ] Criar um composable com um `Button` e um `Text`
+- [ ] Guardar o texto num estado
+- [ ] Ao carregar no botão, chamar `greeting` e atualizar o estado
+- [ ] Mostrar o composable no `setContent`, no lugar do `Greeting` de exemplo (apaga também o exemplo e o seu preview)
+
+**O que é:** um **composable** é uma função que descreve parte do ecrã. Quando um estado que ele lê muda, o Compose volta a desenhar (*recomposição*).
+**Pistas:** `var text by remember { mutableStateOf("") }`, `Column`, `Button(onClick = { })`. Mantém o `innerPadding` do `Scaffold`. Com `Alt+Enter` adicionas os imports em falta.
+**Confirma:** carrega no ▶ e depois no botão; aparece a saudação do Rust.
+Esta função é instantânea, por isso pode ser chamada no clique. As chamadas à base de dados vão sair da thread da UI.
+
+### 1.10 Criar o script de build
+
+- [ ] Criar `build-rust.ps1` na raiz com:
+
+```powershell
+# Stop if a PowerShell command fails
+$ErrorActionPreference = "Stop"
+
+# Run from the rust folder, wherever the script is called from
+Push-Location "$PSScriptRoot\rust"
+try {
+    # Build the library for the phone
+    cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
+    if ($LASTEXITCODE -ne 0) { throw "Android build failed" }
+
+    # Build the library for the PC (used to generate the bindings)
+    cargo build --release
+    if ($LASTEXITCODE -ne 0) { throw "Host build failed" }
+
+    # Generate the Kotlin bindings
+    cargo run --features=uniffi/cli --bin uniffi-bindgen -- generate target/release/rise_core.dll --language kotlin --out-dir ../app/src/main/java
+    if ($LASTEXITCODE -ne 0) { throw "Binding generation failed" }
+}
+finally {
+    Pop-Location
+}
+```
+
+- [ ] Correr `.\build-rust.ps1` na raiz
+
+**O que é:** junta os passos 1.6 e 1.7 e para no primeiro erro. `$LASTEXITCODE` guarda o resultado do último programa; `0` significa sucesso.
+Se o Windows bloquear scripts: `powershell -ExecutionPolicy Bypass -File .\build-rust.ps1`
+
+### 1.11 Fechar o ciclo
+
+- [ ] Mudar a saudação no Rust, correr o script, carregar no ▶ e ver o texto novo no telemóvel
+- [ ] Fazer commit e push (confirmar no `git status` que o `Cargo.lock` entra e que `target/`, `jniLibs/` e `uniffi/` ficam de fora)
+
+**Lembra-te:** quando mudares Rust, corre o script **antes** do ▶.
+
+**Feito quando:** um texto criado em Rust aparece no teu telemóvel e sabes explicar o caminho do botão até ao Rust.
 
 ---
 
-## Fase 3: Modelo de domínio
+## Fase 2: Modelo de domínio
 
-**Aprendes:** modelar com tipos, módulos, erros e testes (Book: capítulos 7–11).
+**Aprendes:** modelar com tipos, módulos, erros e testes.
 
 - [ ] Escrever em papel o que é: exercício, template, treino e série
 - [ ] Decidir os tipos de exercício: peso + reps, só reps, tempo
@@ -207,9 +293,9 @@ Notas:
 
 ---
 
-## Fase 4: Dados em SQLite
+## Fase 3: Dados em SQLite
 
-**Aprendes:** SQL, transações, migrações, `Result`, traits e partilha segura entre threads (Book: capítulo 16).
+**Aprendes:** SQL, transações, migrações, `Result`, traits e partilha segura entre threads.
 
 - [ ] `cargo add rusqlite --features bundled`
 - [ ] Desenhar as tabelas: `exercise`, `template`, `template_exercise`, `workout`, `workout_exercise`, `set_entry`
@@ -229,7 +315,7 @@ Notas:
 
 ---
 
-## Fase 5: Registar um treino (MVP)
+## Fase 4: Registar um treino (MVP)
 
 **Aprendes:** ViewModel, `StateFlow`, coroutines, navegação e listas em Compose.
 
@@ -251,7 +337,7 @@ Notas:
 
 ---
 
-## Fase 6: Menos atrito
+## Fase 5: Menos atrito
 
 **Aprendes:** transações com várias tabelas, e notificações e ciclo de vida no Android.
 
@@ -267,7 +353,7 @@ Notas:
 
 ---
 
-## Fase 7: Backup
+## Fase 6: Backup
 
 **Aprendes:** `serde`, formatos com versão e acesso a ficheiros no Android.
 
@@ -286,7 +372,7 @@ Faz esta fase **antes de confiares o teu histórico à app**.
 
 ---
 
-## Fase 8: Usar a sério
+## Fase 7: Usar a sério
 
 **Aprendes:** o que realmente incomoda numa app.
 
@@ -295,15 +381,15 @@ Faz esta fase **antes de confiares o teu histórico à app**.
 - [ ] Fazer pelo menos 6 treinos reais
 - [ ] Anotar cada momento de atrito
 - [ ] Corrigir os 3 piores
-- [ ] Decidir quais as funcionalidades da fase 9 que fazem falta
+- [ ] Decidir quais as funcionalidades da fase 8 que fazem falta
 
 **Feito quando:** preferes usar a tua app às notas do telemóvel.
 
 ---
 
-## Fase 9: A parte "inteligente"
+## Fase 8: A parte "inteligente"
 
-**Aprendes:** iteradores, closures, genéricos e testes de regras (Book: capítulos 10 e 13).
+**Aprendes:** iteradores, closures, genéricos e testes de regras.
 
 - [ ] Histórico por exercício
 - [ ] PR de peso máximo
@@ -322,7 +408,7 @@ Faz esta fase **antes de confiares o teu histórico à app**.
 
 ---
 
-## Fase 10: Acabamentos
+## Fase 9: Acabamentos
 
 **Aprendes:** qualidade, CI e distribuição.
 

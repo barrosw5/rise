@@ -8,8 +8,8 @@
 - Follow the phases in order. Each one ends with something that works.
 - You write the Rust and Kotlin code. Use AI to explain concepts and errors and to review, not to generate the solution.
 - When you are stuck: read the whole error, try for 20–30 minutes, then ask for a hint.
-- At the end of each phase, write 3 things you learned in `docs/learning.md`.
 - There are no deadlines. Take one small step at a time.
+- Learn each concept when the project needs it. JetBrains courses are optional, for free time.
 
 ## Project rules
 
@@ -43,7 +43,6 @@ rise/
 │   ├── uniffi-bindgen.rs
 │   ├── migrations/
 │   └── src/
-├── docs/learning.md
 ├── build-rust.ps1
 ├── ROADMAP.md
 ├── ROADMAP.pt.md
@@ -58,19 +57,19 @@ Start with a single crate. Split it into modules (`model`, `db`, `rules`, `api`)
 
 **You learn:** what each tool does and how the project is organised.
 
-- [ ] Install Android Studio
-- [ ] In SDK Manager > SDK Tools, install **NDK (Side by side)** and **Command-line Tools**
-- [ ] Install Rust with [rustup](https://rustup.rs) (on Windows, accept the C++ Build Tools)
-- [ ] `rustup target add aarch64-linux-android x86_64-linux-android`
-- [ ] `cargo install cargo-ndk`
-- [ ] Enable developer options and USB debugging on the phone
-- [ ] Android Studio > New Project > **Empty Activity** (the Compose one)
+- [x] Install Android Studio
+- [x] In SDK Manager > SDK Tools, install **NDK (Side by side)** and **Command-line Tools**
+- [x] Install Rust with [rustup](https://rustup.rs) (on Windows, accept the C++ Build Tools)
+- [x] `rustup target add aarch64-linux-android x86_64-linux-android`
+- [x] `cargo install cargo-ndk`
+- [x] Enable developer options and USB debugging on the phone
+- [x] Android Studio > New Project > **Empty Activity** (the Compose one)
   - Name: `Rise`
   - Package: `dev.barrosw5.rise`
   - Build configuration: Kotlin DSL
-- [ ] Run the empty app on the phone
-- [ ] At the project root: `cargo new --lib rust --name rise-core --vcs none`
-- [ ] Set up the root `.gitignore`:
+- [x] Run the empty app on the phone
+- [x] At the project root: `cargo new --lib rust --name rise-core --vcs none`
+- [x] Set up the root `.gitignore`:
 
 ```gitignore
 # Android / Gradle
@@ -96,9 +95,9 @@ app/src/main/java/uniffi/
 *.keystore
 ```
 
-- [ ] Create `README.md` (what it is, in 3 lines) and `docs/learning.md`
-- [ ] Copy `ROADMAP.md` and `ROADMAP.pt.md` to the root
-- [ ] Create the local repo:
+- [x] Create `README.md` (what it is, in 3 lines)
+- [x] Copy `ROADMAP.md` and `ROADMAP.pt.md` to the root
+- [x] Create the local repo:
 
 ```powershell
 git init -b main
@@ -107,7 +106,7 @@ git status          # check what is going in
 git commit -m "chore: initial project"
 ```
 
-- [ ] When you want it on GitHub, create an empty private repo called `rise`, then:
+- [x] When you want it on GitHub, create an empty private repo called `rise`, then:
 
 ```powershell
 git remote add origin https://github.com/barrosw5/rise.git
@@ -120,36 +119,24 @@ git push -u origin main
 
 ---
 
-## Phase 1: Rust and Kotlin basics
+## Phase 1: The Kotlin ↔ Rust bridge
 
-**You learn:** enough to avoid copying the bridge blindly. You don't need to know everything before moving on.
+**Goal:** tap a button in the app and see text created in Rust.
 
-Rust ([The Book](https://doc.rust-lang.org/book/) + [Rustlings](https://rustlings.rust-lang.org)):
+**How it works:** Rust is compiled into a library (`.so`) that ships inside the app. **UniFFI** generates Kotlin code (the *bindings*) so you can call the library's functions as if they were Kotlin.
 
-- [ ] Chapters 1–3: syntax, types, functions
-- [ ] Chapter 4: ownership and borrowing (take your time)
-- [ ] Chapters 5–6: `struct`, `enum`, `match`, `Option`
-- [ ] Mini exercise: a function that takes sets and calculates volume, with 3 tests
+For reference: [UniFFI guide](https://mozilla.github.io/uniffi-rs/) and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk). The `cargo` commands in this phase run **inside `rust/`**.
 
-Kotlin ([official tour](https://kotlinlang.org/docs/kotlin-tour-welcome.html) + [Android Basics with Compose](https://developer.android.com/courses/android-basics-compose/course)):
+### 1.1 Add UniFFI
 
-- [ ] Types, functions, `val`/`var`, null safety
-- [ ] `data class`, `sealed interface`, lambdas, collections
-- [ ] Compose: composables, state, recomposition
-- [ ] Mini exercise: a screen with a rep counter
+- [ ] Run `cargo add uniffi`
 
-**Done when:** you can explain the difference between `String` and `&str`, and between `Option<T>` and `T?`.
+**What it is:** adds the UniFFI library (*crate*) to the Rust project's dependencies.
+**Check:** `rust/Cargo.toml` has a `uniffi` line under `[dependencies]`.
 
----
+### 1.2 Configure Cargo.toml
 
-## Phase 2: The Kotlin ↔ Rust bridge
-
-**You learn:** native libraries, FFI, macros and the build.
-
-References: [UniFFI guide](https://mozilla.github.io/uniffi-rs/) and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk). Check the current versions before you start.
-
-- [ ] In `rust/`: `cargo add uniffi`
-- [ ] In `Cargo.toml`:
+- [ ] Add this to `rust/Cargo.toml`, without deleting the rest:
 
 ```toml
 [lib]
@@ -160,38 +147,135 @@ name = "uniffi-bindgen"
 path = "uniffi-bindgen.rs"
 ```
 
-- [ ] Create `rust/uniffi-bindgen.rs` with a `main` that calls `uniffi::uniffi_bindgen_main()`
-- [ ] At the top of `lib.rs`: `uniffi::setup_scaffolding!();`
-- [ ] Write a function `greeting(name: String) -> String` with `#[uniffi::export]`
-- [ ] Build for Android (inside `rust/`):
+**What it is:** `cdylib` creates a library other languages can load; `lib` keeps it usable from Rust code. The `[[bin]]` block declares a small program that will generate the Kotlin.
+**Note:** that program only exists after step 1.3, so Cargo fails if you build before then.
+
+### 1.3 Create the generator
+
+- [ ] Create `rust/uniffi-bindgen.rs` (next to `Cargo.toml`, **not** inside `src/`)
+- [ ] Write a `main` function that calls `uniffi::uniffi_bindgen_main()`
+
+**What it is:** `main` is a program's entry point. This one uses the generator that ships with UniFFI. In Rust you declare a function with `fn name() { }`, and `::` reaches something inside a module or crate.
+
+### 1.4 Enable UniFFI in the library
+
+- [ ] In `rust/src/lib.rs`, delete the `cargo new` example (the `add` function and its test)
+- [ ] At the top, write `uniffi::setup_scaffolding!();`
+
+**What it is:** the `!` marks a **macro**, code that generates code at compile time. This one creates the base UniFFI needs.
+
+### 1.5 Write your first function
+
+- [ ] Write a public function `greeting` that takes `name: String` and returns a `String` with a greeting
+- [ ] Put `#[uniffi::export]` on the line above
+- [ ] Run `cargo build`
+
+**Hints:** `pub fn` creates a public function; the return type comes after `->`; the `format!` macro combines text and variables; the last expression, without `;`, is the returned value.
+**What it is:** `#[uniffi::export]` tells UniFFI to expose the function to Kotlin.
+
+### 1.6 Build for Android
+
+- [ ] Run:
 
 ```powershell
 cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
 ```
 
-- [ ] Generate the bindings (inside `rust/`, Windows library path):
+| Part | What it does |
+|---|---|
+| `cargo ndk` | builds with the NDK tools |
+| `-t arm64-v8a` | targets 64-bit ARM Android |
+| `-o ../app/src/main/jniLibs` | copies the library where Android looks for it (`..` is the parent folder) |
+| `build --release` | builds an optimised version |
+
+**Check:** `app/src/main/jniLibs/arm64-v8a/librise_core.so` exists.
+For the emulator on an Intel or AMD PC, add `-t x86_64`.
+
+### 1.7 Generate the Kotlin code
+
+- [ ] Run, one at a time:
 
 ```powershell
 cargo build --release
-cargo run --features=uniffi/cli --bin uniffi-bindgen -- generate --library target/release/rise_core.dll --language kotlin --out-dir ../app/src/main/java
+cargo run --features=uniffi/cli --bin uniffi-bindgen -- generate target/release/rise_core.dll --language kotlin --out-dir ../app/src/main/java
 ```
 
-- [ ] Add the **JNA** dependency in `@aar` format to `app/build.gradle.kts`
-- [ ] Call `greeting` from a button in Compose
-- [ ] Put both commands in `build-rust.ps1`, so that it stops if one fails
-- [ ] Change the text in Rust, run the script and check the change on the phone
+**What it is:** the first builds the library for Windows (`.dll`). The second runs your generator, which reads the list of exported functions from the `.dll` and writes the Kotlin. `--features=uniffi/cli` enables the command-line part; what follows `--` are arguments for the generator.
+**Check:** a `.kt` file appeared in `app/src/main/java/uniffi/rise_core/`. Don't edit it: it is regenerated every time.
 
-Notes:
-- `arm64-v8a` covers most recent phones. For an emulator on an x86 PC, add `-t x86_64`.
-- Automating this in Gradle can wait.
+### 1.8 Add JNA
 
-**Done when:** text created in Rust shows up on your phone.
+- [ ] In `app/build.gradle.kts` (the one in the `app` folder), inside `dependencies { }`, add:
+
+```kotlin
+// Required by the Kotlin bindings generated by UniFFI
+implementation("net.java.dev.jna:jna:5.17.0@aar")
+```
+
+- [ ] Click **Sync Now**
+
+**What it is:** JNA lets the generated code call the native library. `@aar` asks for the Android package. If Android Studio suggests moving the dependency to `libs.versions.toml`, you can ignore it for now.
+
+### 1.9 Call Rust from a button
+
+- [ ] In `MainActivity.kt`, import `uniffi.rise_core.greeting`
+- [ ] Create a composable with a `Button` and a `Text`
+- [ ] Keep the text in a state
+- [ ] On click, call `greeting` and update the state
+- [ ] Show the composable in `setContent`, instead of the example `Greeting` (delete the example and its preview too)
+
+**What it is:** a **composable** is a function that describes part of the screen. When a state it reads changes, Compose draws it again (*recomposition*).
+**Hints:** `var text by remember { mutableStateOf("") }`, `Column`, `Button(onClick = { })`. Keep the `innerPadding` from `Scaffold`. `Alt+Enter` adds missing imports.
+**Check:** press ▶ and then the button; the greeting from Rust appears.
+This function is instant, so it can be called on click. Database calls will move off the UI thread.
+
+### 1.10 Create the build script
+
+- [ ] Create `build-rust.ps1` at the root with:
+
+```powershell
+# Stop if a PowerShell command fails
+$ErrorActionPreference = "Stop"
+
+# Run from the rust folder, wherever the script is called from
+Push-Location "$PSScriptRoot\rust"
+try {
+    # Build the library for the phone
+    cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
+    if ($LASTEXITCODE -ne 0) { throw "Android build failed" }
+
+    # Build the library for the PC (used to generate the bindings)
+    cargo build --release
+    if ($LASTEXITCODE -ne 0) { throw "Host build failed" }
+
+    # Generate the Kotlin bindings
+    cargo run --features=uniffi/cli --bin uniffi-bindgen -- generate target/release/rise_core.dll --language kotlin --out-dir ../app/src/main/java
+    if ($LASTEXITCODE -ne 0) { throw "Binding generation failed" }
+}
+finally {
+    Pop-Location
+}
+```
+
+- [ ] Run `.\build-rust.ps1` at the root
+
+**What it is:** it combines steps 1.6 and 1.7 and stops at the first error. `$LASTEXITCODE` holds the result of the last program; `0` means success.
+If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rust.ps1`
+
+### 1.11 Close the loop
+
+- [ ] Change the greeting in Rust, run the script, press ▶ and see the new text on the phone
+- [ ] Commit and push (check in `git status` that `Cargo.lock` goes in, and that `target/`, `jniLibs/` and `uniffi/` stay out)
+
+**Remember:** when you change Rust, run the script **before** ▶.
+
+**Done when:** text created in Rust shows up on your phone and you can explain the path from the button to Rust.
 
 ---
 
-## Phase 3: Domain model
+## Phase 2: Domain model
 
-**You learn:** modelling with types, modules, errors and tests (Book: chapters 7–11).
+**You learn:** modelling with types, modules, errors and tests.
 
 - [ ] Write on paper what these are: exercise, template, workout and set
 - [ ] Decide the exercise types: weight + reps, reps only, time
@@ -209,9 +293,9 @@ Notes:
 
 ---
 
-## Phase 4: Data in SQLite
+## Phase 3: Data in SQLite
 
-**You learn:** SQL, transactions, migrations, `Result`, traits and safe sharing between threads (Book: chapter 16).
+**You learn:** SQL, transactions, migrations, `Result`, traits and safe sharing between threads.
 
 - [ ] `cargo add rusqlite --features bundled`
 - [ ] Design the tables: `exercise`, `template`, `template_exercise`, `workout`, `workout_exercise`, `set_entry`
@@ -231,7 +315,7 @@ Notes:
 
 ---
 
-## Phase 5: Logging a workout (MVP)
+## Phase 4: Logging a workout (MVP)
 
 **You learn:** ViewModel, `StateFlow`, coroutines, navigation and lists in Compose.
 
@@ -253,7 +337,7 @@ Notes:
 
 ---
 
-## Phase 6: Less friction
+## Phase 5: Less friction
 
 **You learn:** transactions across several tables, plus notifications and lifecycle on Android.
 
@@ -269,7 +353,7 @@ Notes:
 
 ---
 
-## Phase 7: Backup
+## Phase 6: Backup
 
 **You learn:** `serde`, versioned formats and file access on Android.
 
@@ -288,7 +372,7 @@ Do this phase **before you trust the app with your history**.
 
 ---
 
-## Phase 8: Real use
+## Phase 7: Real use
 
 **You learn:** what is really annoying in an app.
 
@@ -297,15 +381,15 @@ Do this phase **before you trust the app with your history**.
 - [ ] Do at least 6 real workouts
 - [ ] Note every moment of friction
 - [ ] Fix the 3 worst ones
-- [ ] Decide which phase 9 features you miss
+- [ ] Decide which phase 8 features you miss
 
 **Done when:** you prefer your app to your phone's notes.
 
 ---
 
-## Phase 9: The "smart" part
+## Phase 8: The "smart" part
 
-**You learn:** iterators, closures, generics and testing rules (Book: chapters 10 and 13).
+**You learn:** iterators, closures, generics and testing rules.
 
 - [ ] History per exercise
 - [ ] Max weight PR
@@ -324,7 +408,7 @@ Do this phase **before you trust the app with your history**.
 
 ---
 
-## Phase 10: Polish
+## Phase 9: Polish
 
 **You learn:** quality, CI and distribution.
 
