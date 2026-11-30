@@ -1,6 +1,6 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Equipment {
     Barbell,
@@ -22,7 +22,7 @@ pub enum Equipment {
     Other,
 }
 
-#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Muscle {
     Abdominals,
@@ -46,7 +46,7 @@ pub enum Muscle {
     Triceps,
 }
 
-#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Force {
     Pull,
@@ -54,7 +54,7 @@ pub enum Force {
     Static,
 }
 
-#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Level {
     Beginner,
@@ -62,14 +62,14 @@ pub enum Level {
     Expert,
 }
 
-#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Mechanic {
     Compound,
     Isolation,
 }
 
-#[derive(Debug, PartialEq, Deserialize, uniffi::Enum)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Category {
     Strength,

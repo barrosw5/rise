@@ -4,6 +4,7 @@ uniffi::setup_scaffolding!();
 pub mod catalog;
 pub mod model;
 pub mod rules;
+pub mod db;
 
 #[uniffi::export]
 pub fn greeting(name: String) -> String {
