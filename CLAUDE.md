@@ -13,7 +13,7 @@ Always reply in **European Portuguese**.
 - Go **one small step at a time**, following the roadmap in order. Wait for my result before the next step.
 - Before each task, explain the concept in a few simple lines: what it is, why we need it, and who calls what.
 - Show a short example with the **same shape but a different problem**, then let me write the real code.
-- **Do not write or edit my Rust or Kotlin code.** This applies even if it would be faster.
+- **Do not write or edit my Rust or Kotlin code unless I explicitly ask you to.** Normally I write the code myself so I can learn, but if I ask you to write something to save time on concepts I already know, you may write it.
 - When I'm stuck, give a hint first. If I'm still stuck, give a more concrete one (for example, fill in the blanks). Give the full solution only if I explicitly ask for it.
 - When reviewing, say what is right, then explain what is wrong and why. Point at the line and let me fix it.
 - Explain every command and what each part of it does.

@@ -357,34 +357,85 @@ If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rus
 
 ## Phase 3: Data in SQLite
 
-**You learn:** modelling with types, SQL, transactions, migrations, traits and safe sharing between threads.
+**Goal:** store profiles, exercises, workouts and sets in a local database that survives closing the app.
 
-### First, the workout model
+**You learn:** modelling with Rust types, SQL, transactions, migrations, `Mutex` across threads and UniFFI exposure.
 
-- [ ] Write on paper what these are: template, workout and set
-- [ ] Decide the set types: warm-up, normal
-- [ ] Represent a set result with an `enum`, to prevent invalid combinations
-- [ ] Store weights as **integer grams** (22.5 kg = 22500)
-- [ ] Decide what weight means: total on the bar or per dumbbell; added weight on bodyweight
-- [ ] Store dates as UTC instants and convert only for display
-- [ ] Validate data (reps > 0, weight ≥ 0, duration > 0), with tests for valid and invalid cases
+> The `cargo` commands in this phase run **inside `rust/`**. Whenever you change Rust, run `.\build-rust.ps1` at the root before testing on the phone.
 
-### Then, the database
+### Data model
 
-- [ ] Decide how to combine the catalogue exercises with the ones you create
-- [ ] `cargo add rusqlite --features bundled`
-- [ ] Design the tables: `exercise`, `template`, `template_exercise`, `workout`, `workout_exercise`, `set_entry`
-- [ ] Define foreign keys and enable `PRAGMA foreign_keys = ON`
-- [ ] Create the first migration and track the version with `PRAGMA user_version`
-- [ ] Create a `RiseStore` object that keeps the connection in a `Mutex`
-- [ ] Export it with UniFFI, with errors that reach Kotlin as exceptions
-- [ ] In Kotlin, get the path with `context.getDatabasePath("rise.db")` and make sure the folder exists
-- [ ] Create and list exercises
-- [ ] Start a workout, save a set, finish the workout
-- [ ] Save **each set right away**, not only at the end
-- [ ] Use query parameters, never concatenate text
-- [ ] Tests with an in-memory database
-- [ ] Migration test: data from the old version is still there
+```text
+user_profile (1 row: sex, birth year, height, dumbbell weight mode)
+body_weight_entry (body weight history)
+
+exercise (catalogue + custom)
+   ▲                  ▲
+   │                  │
+template_exercise   workout_exercise ◄── workout (1 session)
+   │                  ▲                      ▲
+   ▼                  │                      │
+template          set_entry              (optional template_id)
+```
+
+| Table | Main columns | Notes |
+|---|---|---|
+| `user_profile` | `id` (`1`), `sex` (optional), `birth_year` (optional), `height_cm` (optional), `dumbbell_weight_mode` (`per_dumbbell` \| `total`), `updated_at` | Dumbbell mode lives here because Rust needs it for volume and PRs |
+| `body_weight_entry` | `id`, `weight_grams`, `measured_at` | Weights as integer grams; dates as UTC (`i64`) |
+| `exercise` | `id`, `name`, `category`, `equipment`, `force`, `level`, `mechanic`, `primary_muscles`, `secondary_muscles`, `log_type`, `is_custom` | Combines `exercises.json` and custom exercises |
+| `template` | `id`, `name`, `notes`, `created_at` | Reusable routine (used in Phase 5) |
+| `template_exercise` | `id`, `template_id`, `exercise_id`, `position`, `target_sets`, `rest_seconds` | Exercise order inside the routine |
+| `workout` | `id`, `template_id` (optional), `name`, `started_at`, `finished_at` (optional), `notes` | `finished_at IS NULL` means active workout |
+| `workout_exercise` | `id`, `workout_id`, `exercise_id`, `position`, `notes` | Exercises performed in this session |
+| `set_entry` | `id`, `workout_exercise_id`, `position`, `set_type` (`warmup` \| `normal`), `weight_grams`, `reps`, `duration_seconds`, `logged_at` | Mapped in Rust to `enum SetValue` |
+
+### 3.1 Domain types and validation in Rust
+
+- [x] Create the core workout and profile enums: `Sex` (`Male`, `Female`), `DumbbellWeightMode` (`PerDumbbell`, `Total`), `SetType` (`WarmUp`, `Normal`) and `SetValue` (`WeightReps`, `RepsOnly`, `Time`)
+- [x] Define units in code: weights as integer grams (`i64` or `u32`, e.g. `22.5 kg = 22500`) and dates as UTC instants (`i64` epoch seconds)
+- [x] Create the domain structs: `UserProfile` (with optional `sex`, `birth_year`, `height_cm`), `BodyWeightEntry`, `Template`, `TemplateExercise`, `Workout`, `WorkoutExercise` and `SetEntry`
+- [x] Write validation functions (`reps > 0`, `weight_grams >= 0`, `duration_seconds > 0`, reasonable `birth_year` and `height_cm`) with tests for valid and invalid cases
+
+### 3.2 Connect SQLite (`rusqlite`)
+
+- [ ] Run `cargo add rusqlite --features bundled`
+- [ ] Create the `db` module in `rust/src/` and a helper function that opens an in-memory database for tests
+- [ ] Enable `PRAGMA foreign_keys = ON` whenever a connection is opened
+
+### 3.3 SQL schema and first migration
+
+- [ ] Create `rust/migrations/001_init.sql` with the 8 tables from the model above
+- [ ] Embed the SQL with `include_str!` and track the database version with `PRAGMA user_version`
+- [ ] Write an in-memory test that runs the migration twice in a row without error (idempotency) and checks `user_version`
+
+### 3.4 Catalogue + custom exercises in the database
+
+- [ ] Seed the `exercise` table from `exercises.json` on startup (`INSERT OR IGNORE`), also storing the computed `log_type` (so exceptions can be overridden)
+- [ ] Implement functions to create a custom exercise and list/search unified exercises (catalogue + custom), with tests
+
+### 3.5 Thread-safe `RiseStore` and errors to Kotlin
+
+- [ ] Create `RiseStore` with `Mutex<Connection>` and a custom error type (`thiserror` + `uniffi(flat_error)`), with no `unwrap()` in app code
+- [ ] Export `RiseStore` via UniFFI (`uniffi::Object`) with an `open(path: String)` constructor
+- [ ] In Kotlin, open the database using `context.getDatabasePath("rise.db")` and ensure the parent folder exists
+
+### 3.6 User profile and body weight
+
+- [ ] Implement saving/reading `user_profile` (optional `sex`, `birth_year`, `height_cm` + `dumbbell_weight_mode`) using SQL parameters
+- [ ] Implement logging/listing `body_weight_entry` (weight in grams + UTC instant) with in-memory tests
+
+### 3.7 Full workout lifecycle (save immediately)
+
+- [ ] Start a workout (`workout`) and return the active workout (`finished_at IS NULL`) so it can be resumed
+- [ ] Add exercises to the workout (`workout_exercise`) preserving order (`position`)
+- [ ] Save **each set right away** (`set_entry`), edit, delete and finish the workout (`finished_at`)
+- [ ] Always use query parameters (never concatenate text) and test the full lifecycle in memory
+
+### 3.8 Persistence and tidy up
+
+- [ ] Write a migration/reopen test confirming saved data is still there after closing and reopening `RiseStore`
+- [ ] Wire a minimal test flow on the phone (e.g. a temporary button/screen) to confirm saving a set, force-closing the app and reopening keeps the data
+- [ ] `cargo fmt`, `cargo clippy` and `cargo test` with no warnings or errors
 
 **Done when:** you save a set, force-close the app, reopen it and the set is there.
 
@@ -394,12 +445,12 @@ If Windows blocks scripts: `powershell -ExecutionPolicy Bypass -File .\build-rus
 
 **You learn:** ViewModel, `StateFlow`, coroutines, navigation and lists in Compose.
 
-- [ ] Sketch the screens on paper and ask your friend for feedback
-- [ ] Create a Kotlin repository class that is the only one calling Rust
+- [ ] Create a Kotlin repository class that is the only one calling Rust (`RiseStore` and catalogue)
 - [ ] Make those calls on `Dispatchers.IO`
 - [ ] Represent screen state: loading, ready, error
 - [ ] Read the data again after each save
-- [ ] Home screen: start or resume a workout
+- [ ] Set up the base screen navigation in Compose and test the flow with your friend
+- [ ] Home screen: start or resume a workout (and quick access to profile/body weight)
 - [ ] Exercise screen: create and pick
 - [ ] Workout screen: add sets
 - [ ] Large numeric input, with +/− buttons and a configurable step
@@ -501,6 +552,7 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 - [ ] Double progression: rep range and weight step per exercise
 - [ ] Explain each suggestion ("you did 12 on every set")
 - [ ] A suggestion never changes data on its own
+- [ ] Offline estimated strength level (compare weight lifted against body weight, sex and age using local reference tables in Rust, without needing internet)
 - [ ] Tests: no history, one set, tie, deleted set, week change
 
 **Done when:** every number on screen can be checked by hand.
@@ -512,6 +564,7 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 **You learn:** quality, CI and distribution.
 
 - [ ] Dark theme, large buttons, readable text
+- [ ] Customisable theme (light/dark mode and accent colour) stored in Jetpack DataStore in Kotlin (outside the workout database)
 - [ ] Empty states and useful error messages
 - [ ] GitHub Actions: `fmt`, `clippy`, `test` and APK build
 - [ ] A few UI tests for the main flow
