@@ -398,26 +398,26 @@ template          set_entry              (optional template_id)
 
 ### 3.2 Connect SQLite (`rusqlite`)
 
-- [ ] Run `cargo add rusqlite --features bundled`
-- [ ] Create the `db` module in `rust/src/` and a helper function that opens an in-memory database for tests
-- [ ] Enable `PRAGMA foreign_keys = ON` whenever a connection is opened
+- [x] Run `cargo add rusqlite --features bundled`
+- [x] Create the `db` module in `rust/src/` and a helper function that opens an in-memory database for tests
+- [x] Enable `PRAGMA foreign_keys = ON` whenever a connection is opened
 
 ### 3.3 SQL schema and first migration
 
-- [ ] Create `rust/migrations/001_init.sql` with the 8 tables from the model above
-- [ ] Embed the SQL with `include_str!` and track the database version with `PRAGMA user_version`
-- [ ] Write an in-memory test that runs the migration twice in a row without error (idempotency) and checks `user_version`
+- [x] Create `rust/migrations/001_init.sql` with the 8 tables from the model above
+- [x] Embed the SQL with `include_str!` and track the database version with `PRAGMA user_version`
+- [x] Write an in-memory test that runs the migration twice in a row without error (idempotency) and checks `user_version`
 
 ### 3.4 Catalogue + custom exercises in the database
 
-- [ ] Seed the `exercise` table from `exercises.json` on startup (`INSERT OR IGNORE`), also storing the computed `log_type` (so exceptions can be overridden)
-- [ ] Implement functions to create a custom exercise and list/search unified exercises (catalogue + custom), with tests
+- [x] Seed the `exercise` table from `exercises.json` on startup (`INSERT OR IGNORE`), also storing the computed `log_type` (so exceptions can be overridden)
+- [x] Implement functions to create a custom exercise and list/search unified exercises (catalogue + custom), with tests
 
 ### 3.5 Thread-safe `RiseStore` and errors to Kotlin
 
-- [ ] Create `RiseStore` with `Mutex<Connection>` and a custom error type (`thiserror` + `uniffi(flat_error)`), with no `unwrap()` in app code
-- [ ] Export `RiseStore` via UniFFI (`uniffi::Object`) with an `open(path: String)` constructor
-- [ ] In Kotlin, open the database using `context.getDatabasePath("rise.db")` and ensure the parent folder exists
+- [x] Create `RiseStore` with `Mutex<Connection>` and a custom error type (`thiserror` + `uniffi(flat_error)`), with no `unwrap()` in app code
+- [x] Export `RiseStore` via UniFFI (`uniffi::Object`) with an `open(path: String)` constructor
+- [x] In Kotlin, open the database using `context.getDatabasePath("rise.db")` and ensure the parent folder exists
 
 ### 3.6 User profile and body weight
 

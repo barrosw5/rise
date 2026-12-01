@@ -1,8 +1,9 @@
-use crate::catalog::load_exercises;
-use crate::model::Exercise;
+use crate::catalog::{load_exercises, matches_filters};
+use crate::model::{Category, Equipment, Exercise, Force, Level, Mechanic, Muscle};
 use crate::rules::{LogType, log_type};
 use rusqlite::Connection;
 use std::path::Path;
+use std::sync::Mutex;
 
 const MIGRATION_001: &str = include_str!("../migrations/001_init.sql");
 
@@ -158,22 +159,163 @@ pub fn create_custom_exercise(
     conn: &Connection,
     name: &str,
     log_type: &str,
-    primary_muscles: &[crate::model::Muscle],
+    primary_muscles: &[Muscle],
 ) -> Result<String, rusqlite::Error> {
-    // Generate a unique ID (e.g. "custom_" + sanitized name or timestamp)
-    let id = format!("custom_{}", name.to_lowercase().replace(' ', "_"));
+    // Generate a unique ID (e.g. "custom_" + sanitized name)
+    let id = format!("custom_{}", name.trim().to_lowercase().replace(' ', "_"));
     let muscles_json = serde_json::to_string(primary_muscles)
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
     conn.execute(
         "INSERT INTO exercise (
             id, name, category, level, primary_muscles, secondary_muscles, instructions, images, log_type, is_custom
-        ) VALUES (?1, ?2, 'Strength', 'Beginner', ?3, '[]', '[]', '[]', ?4, 1);",
-        rusqlite::params![id, name, muscles_json, log_type],
+        ) VALUES (?1, ?2, 'strength', 'beginner', ?3, '[]', '[]', '[]', ?4, 1);",
+        rusqlite::params![id, name.trim(), muscles_json, log_type],
     )?;
 
     Ok(id)
 }
+
+#[allow(clippy::too_many_arguments)]
+pub fn query_exercises(
+    conn: &Connection,
+    query: &str,
+    muscles: &[Muscle],
+    equipment: &[Equipment],
+    forces: &[Force],
+    levels: &[Level],
+    mechanics: &[Mechanic],
+    categories: &[Category],
+) -> Result<Vec<Exercise>, rusqlite::Error> {
+    let query_lower = query.to_lowercase();
+    let pattern = format!("%{query_lower}%");
+
+    let mut stmt = conn.prepare(
+        "SELECT id, name, category, equipment, force, level, mechanic,
+                primary_muscles, secondary_muscles, instructions, images, log_type, is_custom
+         FROM exercise
+         WHERE lower(name) LIKE ?1
+         ORDER BY name ASC;",
+    )?;
+
+    let exercises = stmt
+        .query_map([pattern], row_to_exercise)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let filtered = exercises
+        .into_iter()
+        .filter(|ex| {
+            matches_filters(
+                ex,
+                &query_lower,
+                muscles,
+                equipment,
+                forces,
+                levels,
+                mechanics,
+                categories,
+            )
+        })
+        .collect();
+
+    Ok(filtered)
+}
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+#[uniffi(flat_error)]
+pub enum StoreError {
+    #[error("storage error: {0}")]
+    Db(#[from] rusqlite::Error),
+    #[error("validation error: {0}")]
+    Validation(String),
+    #[error("internal lock error")]
+    LockPoisoned,
+}
+
+#[derive(uniffi::Object)]
+pub struct RiseStore {
+    conn: Mutex<Connection>,
+}
+
+#[uniffi::export]
+impl RiseStore {
+    // Constructor exposed to Kotlin as RiseStore.open(path)
+    #[uniffi::constructor]
+    pub fn open(path: String) -> Result<Self, StoreError> {
+        let conn = open_path(path)?;
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
+    }
+
+    // Returns total number of exercises (catalogue + custom) in the database
+    pub fn exercise_count(&self) -> Result<u32, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        let count = count_exercises(&conn)?;
+        Ok(count)
+    }
+
+    // Searches unified exercises (catalogue + custom) directly in SQLite
+    #[allow(clippy::too_many_arguments)]
+    pub fn search_exercises(
+        &self,
+        query: String,
+        muscles: Vec<Muscle>,
+        equipment: Vec<Equipment>,
+        forces: Vec<Force>,
+        levels: Vec<Level>,
+        mechanics: Vec<Mechanic>,
+        categories: Vec<Category>,
+    ) -> Result<Vec<Exercise>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        let matches = query_exercises(
+            &conn,
+            &query,
+            &muscles,
+            &equipment,
+            &forces,
+            &levels,
+            &mechanics,
+            &categories,
+        )?;
+        Ok(matches)
+    }
+
+    // Creates a custom exercise in the database and returns its ID
+    pub fn create_custom_exercise(
+        &self,
+        name: String,
+        log_type: LogType,
+        primary_muscles: Vec<Muscle>,
+    ) -> Result<String, StoreError> {
+        if name.trim().is_empty() {
+            return Err(StoreError::Validation(
+                "exercise name cannot be empty".to_string(),
+            ));
+        }
+        let log_type_str = match log_type {
+            LogType::WeightReps => "WeightReps",
+            LogType::RepsOnly => "RepsOnly",
+            LogType::Time => "Time",
+        };
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        let id = create_custom_exercise(&conn, &name, log_type_str, &primary_muscles)?;
+        Ok(id)
+    }
+}
+
+#[cfg(test)]
+impl RiseStore {
+    // Opens an isolated in-memory store for unit tests
+    pub fn open_in_memory() -> Result<Self, StoreError> {
+        let conn = open_in_memory()?;
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
+    }
+}
+
+
 
 #[cfg(test)]
 mod tests {
@@ -231,5 +373,63 @@ mod tests {
         assert!(custom_id.starts_with("custom_"));
         let new_count = count_exercises(&conn).expect("should count");
         assert_eq!(new_count, initial_count + 1);
+    }
+
+    #[test]
+    fn rise_store_counts_exercises() {
+        let store = RiseStore::open_in_memory().expect("should open in-memory store");
+        let count = store.exercise_count().expect("should count exercises");
+        assert!(count >= 800, "expected at least 800 exercises, got {count}");
+    }
+
+    #[test]
+    fn rise_store_searches_catalogue_and_custom_exercises() {
+        let store = RiseStore::open_in_memory().expect("should open in-memory store");
+
+        let custom_id = store
+            .create_custom_exercise(
+                "My Unique Rise Curl".to_string(),
+                LogType::WeightReps,
+                vec![Muscle::Biceps],
+            )
+            .expect("should create custom exercise");
+
+        // Search custom exercise
+        let custom_results = store
+            .search_exercises(
+                "unique rise".to_string(),
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+            )
+            .expect("search should succeed");
+        assert_eq!(custom_results.len(), 1);
+        assert_eq!(custom_results[0].id, custom_id);
+        assert_eq!(custom_results[0].name, "My Unique Rise Curl");
+
+        // Search catalogue exercise by muscle + name
+        let barbell_results = store
+            .search_exercises(
+                "deadlift".to_string(),
+                vec![],
+                vec![Equipment::Barbell],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+            )
+            .expect("search should succeed");
+        assert!(barbell_results.iter().any(|ex| ex.name == "Barbell Deadlift"));
+
+        // Empty name should fail validation
+        let empty_err = store.create_custom_exercise(
+            "   ".to_string(),
+            LogType::RepsOnly,
+            vec![Muscle::Chest],
+        );
+        assert!(matches!(empty_err, Err(StoreError::Validation(_))));
     }
 }

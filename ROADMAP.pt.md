@@ -398,26 +398,26 @@ template          set_entry              (template_id opcional)
 
 ### 3.2 Ligar o SQLite (`rusqlite`)
 
-- [ ] Correr `cargo add rusqlite --features bundled`
-- [ ] Criar o módulo `db` em `rust/src/` e uma função auxiliar que abre uma base de dados em memória para testes
-- [ ] Ativar `PRAGMA foreign_keys = ON` sempre que uma ligação é aberta
+- [x] Correr `cargo add rusqlite --features bundled`
+- [x] Criar o módulo `db` em `rust/src/` e uma função auxiliar que abre uma base de dados em memória para testes
+- [x] Ativar `PRAGMA foreign_keys = ON` sempre que uma ligação é aberta
 
 ### 3.3 Esquema SQL e primeira migração
 
-- [ ] Criar `rust/migrations/001_init.sql` com as 8 tabelas do modelo acima
-- [ ] Embutir o SQL com `include_str!` e controlar a versão da base de dados com `PRAGMA user_version`
-- [ ] Escrever um teste em memória que corre a migração duas vezes seguidas sem erro (idempotência) e confirma a `user_version`
+- [x] Criar `rust/migrations/001_init.sql` com as 8 tabelas do modelo acima
+- [x] Embutir o SQL com `include_str!` e controlar a versão da base de dados com `PRAGMA user_version`
+- [x] Escrever um teste em memória que corre a migração duas vezes seguidas sem erro (idempotência) e confirma a `user_version`
 
 ### 3.4 Catálogo + exercícios personalizados na base de dados
 
-- [ ] Popular a tabela `exercise` a partir de `exercises.json` na inicialização (`INSERT OR IGNORE`), guardando também o `log_type` calculado (para poderes corrigir exceções)
-- [ ] Implementar funções para criar exercício personalizado e listar/pesquisar exercícios unificados (catálogo + personalizados), com testes
+- [x] Popular a tabela `exercise` a partir de `exercises.json` na inicialização (`INSERT OR IGNORE`), guardando também o `log_type` calculado (para poderes corrigir exceções)
+- [x] Implementar funções para criar exercício personalizado e listar/pesquisar exercícios unificados (catálogo + personalizados), com testes
 
 ### 3.5 `RiseStore` seguro entre threads e erros para o Kotlin
 
-- [ ] Criar `RiseStore` com `Mutex<Connection>` e erro próprio (`thiserror` + `uniffi(flat_error)`), sem `unwrap()` no código da app
-- [ ] Exportar `RiseStore` via UniFFI (`uniffi::Object`) com construtor `open(path: String)`
-- [ ] No Kotlin, abrir a base de dados usando `context.getDatabasePath("rise.db")` e garantir que a pasta pai existe
+- [x] Criar `RiseStore` com `Mutex<Connection>` e erro próprio (`thiserror` + `uniffi(flat_error)`), sem `unwrap()` no código da app
+- [x] Exportar `RiseStore` via UniFFI (`uniffi::Object`) com construtor `open(path: String)`
+- [x] No Kotlin, abrir a base de dados usando `context.getDatabasePath("rise.db")` e garantir que a pasta pai existe
 
 ### 3.6 Perfil do utilizador e peso corporal
 

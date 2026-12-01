@@ -24,6 +24,52 @@ pub fn list_exercises() -> Result<Vec<Exercise>, CatalogError> {
     Ok(load_exercises()?)
 }
 
+// Shared filter predicate used by both the JSON catalogue and the SQLite store
+pub fn matches_filters(
+    exercise: &Exercise,
+    query_lowercase: &str,
+    muscles: &[Muscle],
+    equipment: &[Equipment],
+    forces: &[Force],
+    levels: &[Level],
+    mechanics: &[Mechanic],
+    categories: &[Category],
+) -> bool {
+    let name_ok = exercise.name.to_lowercase().contains(query_lowercase);
+
+    // At least one of the primary muscles was chosen
+    let muscle_ok =
+        muscles.is_empty() || exercise.primary_muscles.iter().any(|m| muscles.contains(m));
+
+    // Optional fields: a missing value never matches a chosen one
+    let equipment_ok = equipment.is_empty()
+        || exercise
+            .equipment
+            .as_ref()
+            .is_some_and(|e| equipment.contains(e));
+
+    let force_ok =
+        forces.is_empty() || exercise.force.as_ref().is_some_and(|f| forces.contains(f));
+
+    let mechanic_ok = mechanics.is_empty()
+        || exercise
+            .mechanic
+            .as_ref()
+            .is_some_and(|m| mechanics.contains(m));
+
+    // Required fields: the value is always there
+    let level_ok = levels.is_empty() || levels.contains(&exercise.level);
+    let category_ok = categories.is_empty() || categories.contains(&exercise.category);
+
+    name_ok
+        && muscle_ok
+        && equipment_ok
+        && force_ok
+        && level_ok
+        && mechanic_ok
+        && category_ok
+}
+
 // Returns the exercises that match the name query and every filter.
 // An empty filter list means "do not filter".
 #[uniffi::export]
@@ -41,40 +87,16 @@ pub fn search_exercises(
     let matches = list_exercises()?
         .into_iter()
         .filter(|exercise| {
-            let name_ok = exercise.name.to_lowercase().contains(&query);
-
-            // At least one of the primary muscles was chosen
-            let muscle_ok =
-                muscles.is_empty() || exercise.primary_muscles.iter().any(|m| muscles.contains(m));
-
-            // Optional fields: a missing value never matches a chosen one
-            let equipment_ok = equipment.is_empty()
-                || exercise
-                    .equipment
-                    .as_ref()
-                    .is_some_and(|e| equipment.contains(e));
-
-            let force_ok =
-                forces.is_empty() || exercise.force.as_ref().is_some_and(|f| forces.contains(f));
-
-            let mechanic_ok = mechanics.is_empty()
-                || exercise
-                    .mechanic
-                    .as_ref()
-                    .is_some_and(|m| mechanics.contains(m));
-
-            // Required fields: the value is always there
-            let level_ok = levels.is_empty() || levels.contains(&exercise.level);
-
-            let category_ok = categories.is_empty() || categories.contains(&exercise.category);
-
-            name_ok
-                && muscle_ok
-                && equipment_ok
-                && force_ok
-                && level_ok
-                && mechanic_ok
-                && category_ok
+            matches_filters(
+                exercise,
+                &query,
+                &muscles,
+                &equipment,
+                &forces,
+                &levels,
+                &mechanics,
+                &categories,
+            )
         })
         .collect();
 

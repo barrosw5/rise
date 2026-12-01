@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.barrosw5.rise.ui.theme.RiseTheme
-import uniffi.rise_core.CatalogException
 import uniffi.rise_core.Category
 import uniffi.rise_core.Equipment
 import uniffi.rise_core.Exercise
@@ -35,25 +34,43 @@ import uniffi.rise_core.Force
 import uniffi.rise_core.Level
 import uniffi.rise_core.Mechanic
 import uniffi.rise_core.Muscle
+import uniffi.rise_core.RiseStore
+import uniffi.rise_core.StoreException
 import uniffi.rise_core.greeting
-import uniffi.rise_core.searchExercises
+import android.content.Context
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        var store: RiseStore? = null
+        val dbStatus = try {
+            val opened = openStore(this)
+            store = opened
+            "DB ready (${opened.exerciseCount()} exercises)"
+        } catch (e: StoreException) {
+            "DB error: ${e.message}"
+        }
+
         setContent {
             RiseTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
+                        Text(dbStatus)
                         GreetingScreen()
-                        ExerciseScreen()
+                        ExerciseScreen(store = store)
                     }
-
                 }
             }
         }
     }
+}
+
+fun openStore(context: Context): RiseStore {
+    val dbFile = context.getDatabasePath("rise.db")
+    dbFile.parentFile?.mkdirs()
+    return RiseStore.open(dbFile.absolutePath)
 }
 
 @Composable
@@ -70,7 +87,7 @@ fun GreetingScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ExerciseScreen(modifier: Modifier = Modifier) {
+fun ExerciseScreen(store: RiseStore?, modifier: Modifier = Modifier) {
     // Exercise name the user typed
     var query by remember { mutableStateOf("") }
     // Values chosen in each dropdown (empty means "do not filter")
@@ -81,22 +98,25 @@ fun ExerciseScreen(modifier: Modifier = Modifier) {
     var mechanics by remember { mutableStateOf(emptyList<Mechanic>()) }
     var categories by remember { mutableStateOf(emptyList<Category>()) }
 
-    // Recomputed when the query or any filter changes
-    val exercises = remember(query, muscles, equipment, forces, levels, mechanics, categories) {
-        try {
-            searchExercises(
-                query = query,
-                muscles = muscles,
-                equipment = equipment,
-                forces = forces,
-                levels = levels,
-                mechanics = mechanics,
-                categories = categories
-            )
-        } catch (e: CatalogException) {
+    // Recomputed when the query or any filter changes, querying SQLite directly
+    val exercises = remember(store, query, muscles, equipment, forces, levels, mechanics, categories) {
+        if (store == null) {
             null
+        } else {
+            try {
+                store.searchExercises(
+                    query = query,
+                    muscles = muscles,
+                    equipment = equipment,
+                    forces = forces,
+                    levels = levels,
+                    mechanics = mechanics,
+                    categories = categories
+                )
+            } catch (_: StoreException) {
+                null
+            }
         }
-
     }
 
     Column(modifier = modifier) {
