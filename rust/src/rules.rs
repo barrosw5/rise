@@ -1,7 +1,8 @@
 use crate::model::{Category, Equipment, Exercise, Force};
+use serde::{Deserialize, Serialize};
 
 // Which values are recorded for each set of an exercise
-#[derive(Debug, PartialEq, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
 pub enum LogType {
     WeightReps,
     RepsOnly,

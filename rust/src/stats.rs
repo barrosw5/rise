@@ -1,6 +1,9 @@
-use crate::db::{RiseStore, StoreError};
+use crate::db::{RiseStore, StoreError, get_exercise, get_log_type};
 use crate::model::Muscle;
-use rusqlite::params;
+use crate::progress::{ExerciseRecords, PerformedSet, SessionSummary, records, sessions};
+use crate::rules::LogType;
+use rusqlite::{Connection, params};
+use std::collections::HashMap;
 
 // How many working sets (warm-ups excluded) hit one muscle group
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -106,6 +109,265 @@ impl RiseStore {
             total_seconds,
             active_days,
             muscles,
+        })
+    }
+}
+
+// ---------------------------------------------------------------------------- Stats tab
+
+// One week (Monday to Sunday) of training
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WeekBucket {
+    // The Monday of the week, as "days since 1970-01-01" in the user's time zone
+    pub week_start_day: i64,
+    pub workouts: u32,
+    pub sets: u32,
+    // Weight x reps of the working sets. Exercises without weight add sets, not kilos.
+    pub volume_kg: u32,
+}
+
+// How much a routine (or a free workout name) was used
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RoutineUsage {
+    pub name: String,
+    pub workouts: u32,
+    pub sets: u32,
+}
+
+// One of the exercises you do most, with its all-time records
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct TopLift {
+    pub exercise_id: String,
+    pub name: String,
+    pub log_type: LogType,
+    // Workouts in the period where it was done
+    pub sessions: u32,
+    pub records: ExerciseRecords,
+}
+
+// Everything the Stats tab shows for one period
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct StatsOverview {
+    pub workouts: u32,
+    pub sets: u32,
+    pub total_seconds: u32,
+    pub volume_kg: u32,
+    pub active_days: Vec<i64>,
+    // Oldest first, empty weeks included, at most the last 52
+    pub weeks: Vec<WeekBucket>,
+    pub muscles: Vec<MuscleSets>,
+    pub routines: Vec<RoutineUsage>,
+    pub top_lifts: Vec<TopLift>,
+}
+
+// The history of one exercise: records and every workout where it was done
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ExerciseProgress {
+    pub records: ExerciseRecords,
+    // Newest first
+    pub sessions: Vec<SessionSummary>,
+}
+
+const MAX_WEEKS: i64 = 52;
+const TOP_LIFTS: u32 = 8;
+
+// Weeks start on Monday. 1970-01-01 was a Thursday, so day 0 is 3 days after a Monday.
+pub fn week_index(day: i64) -> i64 {
+    (day + 3).div_euclid(7)
+}
+
+pub fn week_start(week: i64) -> i64 {
+    week * 7 - 3
+}
+
+fn day_of(epoch_seconds: i64, tz_offset_seconds: i32) -> i64 {
+    (epoch_seconds + i64::from(tz_offset_seconds)).div_euclid(SECONDS_PER_DAY)
+}
+
+// Every confirmed set of one exercise, oldest first (warm-ups included, marked)
+fn performed_sets(
+    conn: &Connection,
+    exercise_id: &str,
+) -> Result<Vec<PerformedSet>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT w.id, w.started_at, s.set_type, s.weight_grams, s.reps, s.duration_seconds
+         FROM set_entry s
+         JOIN workout_exercise we ON we.id = s.workout_exercise_id
+         JOIN workout w ON w.id = we.workout_id
+         WHERE we.exercise_id = ?1 AND s.confirmed = 1
+         ORDER BY w.started_at, w.id, we.position, s.position, s.id;",
+    )?;
+    stmt.query_map([exercise_id], |row| {
+        Ok(PerformedSet {
+            workout_id: row.get(0)?,
+            performed_at: row.get(1)?,
+            warm_up: row.get::<_, String>(2)? == "WarmUp",
+            weight_grams: row.get(3)?,
+            reps: row.get(4)?,
+            duration_seconds: row.get(5)?,
+        })
+    })?
+    .collect()
+}
+
+#[uniffi::export]
+impl RiseStore {
+    // Records and history of one exercise. Worked out from the sets every time, so they are
+    // right after any edit or delete.
+    pub fn exercise_progress(&self, exercise_id: String) -> Result<ExerciseProgress, StoreError> {
+        let conn = self.lock()?;
+        let sets = performed_sets(&conn, &exercise_id)?;
+        Ok(ExerciseProgress {
+            records: records(&sets),
+            sessions: sessions(&sets),
+        })
+    }
+
+    // The Stats tab. `since`: start of the period (0 = all time). `now`: the current time,
+    // to know which week is "this week". `language`: for the exercise names.
+    pub fn stats_overview(
+        &self,
+        since: i64,
+        now: i64,
+        tz_offset_seconds: i32,
+        language: String,
+    ) -> Result<StatsOverview, StoreError> {
+        // The common part is the same as the Home summary (it locks by itself, so first)
+        let base = self.home_summary(since, tz_offset_seconds)?;
+        let conn = self.lock()?;
+
+        // Counted workouts: id, start, routine name (or the workout's own name)
+        let mut stmt = conn.prepare(&format!(
+            "SELECT w.id, w.started_at, COALESCE(t.name, w.name)
+             FROM workout w LEFT JOIN template t ON t.id = w.template_id
+             WHERE {COUNTED_WORKOUT}
+             ORDER BY w.started_at;"
+        ))?;
+        let workouts = stmt
+            .query_map(params![since], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        // Their working sets: workout, weight, reps
+        let mut stmt = conn.prepare(&format!(
+            "SELECT w.id, s.weight_grams, s.reps
+             FROM set_entry s
+             JOIN workout_exercise we ON we.id = s.workout_exercise_id
+             JOIN workout w ON w.id = we.workout_id
+             WHERE {COUNTED_WORKOUT} AND s.confirmed = 1 AND s.set_type = 'Normal';"
+        ))?;
+        let sets = stmt
+            .query_map(params![since], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, Option<u32>>(1)?,
+                    row.get::<_, Option<u32>>(2)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        // Per workout: how many sets and how many grams
+        let mut per_workout: HashMap<i64, (u32, u64)> = HashMap::new();
+        for (workout_id, weight, reps) in &sets {
+            let entry = per_workout.entry(*workout_id).or_insert((0, 0));
+            entry.0 += 1;
+            entry.1 += u64::from(weight.unwrap_or(0)) * u64::from(reps.unwrap_or(0));
+        }
+        let volume_grams: u64 = per_workout.values().map(|(_, grams)| grams).sum();
+
+        // Weeks: from the start of the period (or the first workout) to this week
+        let today = day_of(now, tz_offset_seconds);
+        let first_day = if since > 0 {
+            day_of(since, tz_offset_seconds)
+        } else {
+            workouts
+                .first()
+                .map(|(_, start, _)| day_of(*start, tz_offset_seconds))
+                .unwrap_or(today)
+        };
+        let last_week = week_index(today);
+        let first_week = week_index(first_day).max(last_week - (MAX_WEEKS - 1));
+        let mut weeks: Vec<WeekBucket> = (first_week..=last_week)
+            .map(|week| WeekBucket {
+                week_start_day: week_start(week),
+                workouts: 0,
+                sets: 0,
+                volume_kg: 0,
+            })
+            .collect();
+        for (id, start, _) in &workouts {
+            let week = week_index(day_of(*start, tz_offset_seconds));
+            if week < first_week || week > last_week {
+                continue;
+            }
+            let bucket = &mut weeks[(week - first_week) as usize];
+            let (set_count, grams) = per_workout.get(id).copied().unwrap_or((0, 0));
+            bucket.workouts += 1;
+            bucket.sets += set_count;
+            bucket.volume_kg += (grams / 1000) as u32;
+        }
+
+        // Routines, most used first
+        let mut routines: Vec<RoutineUsage> = Vec::new();
+        for (id, _, name) in &workouts {
+            let set_count = per_workout.get(id).map(|(count, _)| *count).unwrap_or(0);
+            match routines.iter_mut().find(|r| &r.name == name) {
+                Some(routine) => {
+                    routine.workouts += 1;
+                    routine.sets += set_count;
+                }
+                None => routines.push(RoutineUsage {
+                    name: name.clone(),
+                    workouts: 1,
+                    sets: set_count,
+                }),
+            }
+        }
+        routines.sort_by(|a, b| b.workouts.cmp(&a.workouts).then(a.name.cmp(&b.name)));
+
+        // The exercises done in most workouts of the period, with their all-time records
+        let mut stmt = conn.prepare(&format!(
+            "SELECT we.exercise_id, COUNT(DISTINCT w.id) AS times
+             FROM set_entry s
+             JOIN workout_exercise we ON we.id = s.workout_exercise_id
+             JOIN workout w ON w.id = we.workout_id
+             WHERE {COUNTED_WORKOUT} AND s.confirmed = 1 AND s.set_type = 'Normal'
+             GROUP BY we.exercise_id
+             ORDER BY times DESC, we.exercise_id ASC
+             LIMIT {TOP_LIFTS};"
+        ))?;
+        let frequent = stmt
+            .query_map(params![since], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, u32>(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut top_lifts = Vec::new();
+        for (exercise_id, times) in frequent {
+            let all_sets = performed_sets(&conn, &exercise_id)?;
+            top_lifts.push(TopLift {
+                name: get_exercise(&conn, &exercise_id, &language)?.name,
+                log_type: get_log_type(&conn, &exercise_id)?,
+                sessions: times,
+                records: records(&all_sets),
+                exercise_id,
+            });
+        }
+
+        Ok(StatsOverview {
+            workouts: base.workouts,
+            sets: base.sets,
+            total_seconds: base.total_seconds,
+            volume_kg: (volume_grams / 1000).min(u64::from(u32::MAX)) as u32,
+            active_days: base.active_days,
+            weeks,
+            muscles: base.muscles,
+            routines,
+            top_lifts,
         })
     }
 }
@@ -230,5 +492,122 @@ mod tests {
         assert_eq!(summary.sets, 0);
         assert!(summary.active_days.is_empty());
         assert!(summary.muscles.is_empty());
+    }
+
+    // A finished workout called "Push" with bench press sets of `kg` for each number of reps
+    fn lifted(store: &RiseStore, start: i64, kg: u32, reps_list: &[u32]) -> (i64, Vec<i64>) {
+        let id = store
+            .start_workout("Push".to_string(), None, start)
+            .expect("start");
+        let we = store
+            .add_workout_exercise(id, BENCH.to_string())
+            .expect("exercise");
+        let sets = reps_list
+            .iter()
+            .map(|r| {
+                let value = SetValue::WeightReps {
+                    weight_grams: kg * 1000,
+                    reps: *r,
+                };
+                store
+                    .add_set(we, SetType::Normal, value, start + 10)
+                    .expect("set")
+            })
+            .collect();
+        store.finish_workout(id, start + 3_600).expect("finish");
+        (id, sets)
+    }
+
+    #[test]
+    fn weeks_start_on_monday() {
+        // Day 0 (1970-01-01) was a Thursday, so its week started 3 days before
+        assert_eq!(week_start(week_index(0)), -3);
+        // Day 4 was a Monday, day 10 the Sunday after it, day 11 the next Monday
+        assert_eq!(week_start(week_index(4)), 4);
+        assert_eq!(week_index(10), week_index(4));
+        assert_ne!(week_index(11), week_index(10));
+    }
+
+    #[test]
+    fn overview_buckets_weeks_volume_routines_and_top_lifts() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let day = SECONDS_PER_DAY;
+        // Day 101 is a Sunday and day 102 the next Monday: two different weeks
+        lifted(&store, 101 * day + 3_600, 100, &[5, 5]); // 1000 kg
+        lifted(&store, 102 * day + 3_600, 60, &[10]); // 600 kg
+
+        let overview = store
+            .stats_overview(95 * day, 102 * day + 50_000, 0, "en".to_string())
+            .expect("overview");
+        assert_eq!(overview.workouts, 2);
+        assert_eq!(overview.volume_kg, 1_600);
+        // From day 95 (a Monday) to day 102: two weeks, both with one workout
+        assert_eq!(overview.weeks.len(), 2);
+        assert_eq!(overview.weeks[0].week_start_day, 95);
+        assert_eq!(
+            (
+                overview.weeks[0].workouts,
+                overview.weeks[0].sets,
+                overview.weeks[0].volume_kg
+            ),
+            (1, 2, 1_000)
+        );
+        assert_eq!(
+            (overview.weeks[1].workouts, overview.weeks[1].volume_kg),
+            (1, 600)
+        );
+        assert_eq!(
+            overview.routines,
+            vec![RoutineUsage {
+                name: "Push".to_string(),
+                workouts: 2,
+                sets: 3
+            }]
+        );
+        assert_eq!(overview.top_lifts.len(), 1);
+        let bench = &overview.top_lifts[0];
+        assert_eq!(bench.sessions, 2);
+        assert_eq!(
+            bench.records.heaviest.as_ref().map(|h| h.value),
+            Some(100_000)
+        );
+    }
+
+    #[test]
+    fn progress_follows_deletes() {
+        let store = RiseStore::open_in_memory().expect("open");
+        lifted(&store, 1_000, 80, &[5]);
+        let (_, sets) = lifted(&store, 100_000, 90, &[3]);
+
+        let progress = store
+            .exercise_progress(BENCH.to_string())
+            .expect("progress");
+        assert_eq!(
+            progress.records.heaviest.as_ref().map(|h| h.value),
+            Some(90_000)
+        );
+        assert_eq!(progress.sessions.len(), 2);
+
+        // Without the 90 kg set, 80 kg is the record again and that workout has no sets
+        store.delete_set(sets[0]).expect("delete");
+        let progress = store
+            .exercise_progress(BENCH.to_string())
+            .expect("progress");
+        assert_eq!(progress.records.heaviest.map(|h| h.value), Some(80_000));
+        assert_eq!(progress.sessions.len(), 1);
+    }
+
+    #[test]
+    fn an_empty_database_gives_an_empty_overview() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let overview = store
+            .stats_overview(0, 10 * SECONDS_PER_DAY, 0, "en".to_string())
+            .expect("overview");
+        assert_eq!(overview.workouts, 0);
+        assert_eq!(overview.volume_kg, 0);
+        // Only this week, with nothing in it
+        assert_eq!(overview.weeks.len(), 1);
+        assert!(overview.top_lifts.is_empty());
+        assert!(overview.routines.is_empty());
     }
 }

@@ -275,16 +275,12 @@ impl RiseStore {
     // Starts a new workout that repeats the most recent finished one. The copied sets are
     // NOT confirmed: they are suggestions that only count after the user confirms them.
     pub fn copy_last_workout(&self, started_at: i64) -> Result<i64, StoreError> {
-        let conn = self.lock()?;
-        if get_active_workout(&conn)?.is_some() {
-            return Err(validation("there is already an active workout"));
-        }
-
-        let tx = conn.unchecked_transaction()?;
-        let source: Option<(i64, Option<i64>, String)> = tx
-            .query_row(
+        // The lock is released at the end of this block, before copy_workout takes it again
+        let source: Option<i64> = {
+            let conn = self.lock()?;
+            conn.query_row(
                 // Only workouts with at least one confirmed set: an empty one is not worth copying
-                "SELECT id, template_id, name FROM workout
+                "SELECT id FROM workout
                  WHERE finished_at IS NOT NULL
                    AND EXISTS (
                        SELECT 1 FROM set_entry s
@@ -293,10 +289,32 @@ impl RiseStore {
                    )
                  ORDER BY finished_at DESC, id DESC LIMIT 1;",
                 [],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                |row| row.get(0),
+            )
+            .optional()?
+        };
+        let Some(source_id) = source else {
+            return Err(validation("there is no finished workout to copy"));
+        };
+        self.copy_workout(source_id, started_at)
+    }
+
+    // Starts a new workout that repeats the finished workout `source_id` (same rules as above)
+    pub fn copy_workout(&self, source_id: i64, started_at: i64) -> Result<i64, StoreError> {
+        let conn = self.lock()?;
+        if get_active_workout(&conn)?.is_some() {
+            return Err(validation("there is already an active workout"));
+        }
+
+        let tx = conn.unchecked_transaction()?;
+        let source: Option<(Option<i64>, String)> = tx
+            .query_row(
+                "SELECT template_id, name FROM workout WHERE id = ?1 AND finished_at IS NOT NULL;",
+                [source_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?;
-        let Some((source_id, template_id, name)) = source else {
+        let Some((template_id, name)) = source else {
             return Err(validation("there is no finished workout to copy"));
         };
 

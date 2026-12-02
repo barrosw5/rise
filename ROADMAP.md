@@ -491,14 +491,14 @@ template          set_entry              (optional template_id)
 
 Do this phase **before you trust the app with your history**.
 
-- [ ] Export everything to JSON with `schema_version` (`serde`, `serde_json`)
-- [ ] Choose where to save it with the Storage Access Framework
-- [ ] Import: validate everything first, then replace in a single transaction
-- [ ] Ask for confirmation before replacing data
-- [ ] Test: export → import into an empty database → same data
-- [ ] Test: an invalid file changes nothing
-- [ ] Decide whether you want Android Auto Backup (see `allowBackup` and the backup rules)
-- [ ] Keep a copy off the phone and test restoring it
+- [x] Export everything to JSON with `schema_version` (`serde`, `serde_json`)
+- [x] Choose where to save it with the Storage Access Framework
+- [x] Import: validate everything first, then replace in a single transaction
+- [x] Ask for confirmation before replacing data
+- [x] Test: export → import into an empty database → same data
+- [x] Test: an invalid file changes nothing
+- [x] Decide whether you want Android Auto Backup (see `allowBackup` and the backup rules): off (`allowBackup="false"`), the backup is the file you export
+- [x] Keep a copy off the phone and test restoring it
 
 **Done when:** you recover all your data after clearing the app (ideally, test on an emulator first).
 
@@ -551,27 +551,27 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 
 Home already has a **small summary** (last 7 and 30 days, sets by muscle group). The **Stats** tab is the full version of it: it reuses the `home_summary` query (in `rust/src/stats.rs`) and extends it.
 
-- [ ] Body weight over time (already logged in the Profile)
-- [ ] Strength progress: PRs and estimated 1RM per exercise (see the rules below)
-- [ ] Calendar of trained days and frequency per week and per month
-- [ ] What you did in each type: sets and volume by muscle group and by routine (Push, Pull, Legs...), by period
-- [ ] Home keeps only the summary and opens Stats when tapped
+- [x] Body weight over time (already logged in the Profile)
+- [x] Strength progress: PRs and estimated 1RM per exercise (see the rules below)
+- [x] Calendar of trained days and frequency per week and per month
+- [x] What you did in each type: sets and volume by muscle group and by routine (Push, Pull, Legs...), by period
+- [x] Home keeps only the summary and opens Stats when tapped
 
 ### Rules and suggestions
 
-- [ ] History per exercise
-- [ ] Max weight PR
-- [ ] Rep PR for a given weight
-- [ ] Rep or time PR for exercises without weight
-- [ ] Estimated 1RM (for example, Epley: `weight × (1 + reps/30)`, only as an estimate and for low reps)
-- [ ] Exclude warm-ups from PRs and volume
-- [ ] Recalculate PRs correctly after editing or deleting
-- [ ] Weekly volume (define when the week starts and how exercises without weight count)
+- [x] History per exercise
+- [x] Max weight PR
+- [x] Rep PR for a given weight
+- [x] Rep or time PR for exercises without weight
+- [x] Estimated 1RM (for example, Epley: `weight × (1 + reps/30)`, only as an estimate and for low reps)
+- [x] Exclude warm-ups from PRs and volume
+- [x] Recalculate PRs correctly after editing or deleting
+- [x] Weekly volume (define when the week starts and how exercises without weight count)
 - [ ] Double progression: rep range and weight step per exercise
-- [ ] Explain each suggestion ("you did 12 on every set")
-- [ ] A suggestion never changes data on its own
+- [x] Explain each suggestion ("you did 12 on every set")
+- [x] A suggestion never changes data on its own
 - [ ] Offline estimated strength level (compare weight lifted against body weight, sex and age using local reference tables in Rust, without needing internet)
-- [ ] Tests: no history, one set, tie, deleted set, week change
+- [x] Tests: no history, one set, tie, deleted set, week change
 
 **Done when:** every number on screen can be checked by hand.
 

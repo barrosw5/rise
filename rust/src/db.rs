@@ -202,13 +202,13 @@ fn row_to_exercise(row: &rusqlite::Row) -> Result<Exercise, rusqlite::Error> {
 }
 
 // Serializes an enum to the same text the catalogue uses ("body only", "lower back"...)
-fn enum_text<T: serde::Serialize>(value: &T) -> Result<String, rusqlite::Error> {
+pub(crate) fn enum_text<T: serde::Serialize>(value: &T) -> Result<String, rusqlite::Error> {
     serde_json::to_string(value)
         .map(|text| text.trim_matches('"').to_string())
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
 }
 
-fn json_text<T: serde::Serialize>(value: &T) -> Result<String, rusqlite::Error> {
+pub(crate) fn json_text<T: serde::Serialize>(value: &T) -> Result<String, rusqlite::Error> {
     serde_json::to_string(value).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
 }
 
@@ -700,6 +700,38 @@ pub enum StoreError {
     LockPoisoned,
 }
 
+// Deletes everything the user created and brings back the starter routines, so only the
+// catalogue and the starters remain. The catalogue itself is not touched.
+pub fn reset_user_data(conn: &mut Connection) -> Result<(), rusqlite::Error> {
+    {
+        let tx = conn.transaction()?;
+        clear_user_data(&tx)?;
+        // Go back to the version before the starters: they are created again below
+        tx.execute_batch("PRAGMA user_version = 3;")?;
+        tx.commit()?;
+    }
+    crate::starter::seed_starter_templates(conn)
+}
+
+// Deletes every row the user created. It does not commit: the caller owns the transaction,
+// so the deletion and whatever comes next (reset or import) succeed or fail together.
+pub(crate) fn clear_user_data(conn: &Connection) -> Result<(), rusqlite::Error> {
+    // Children first: foreign keys are ON, and exercise rows are referenced by the others.
+    // (set_entry would also go through ON DELETE CASCADE, but being explicit is clearer.)
+    conn.execute_batch(
+        "DELETE FROM set_entry;
+         DELETE FROM workout_exercise;
+         DELETE FROM workout;
+         DELETE FROM template_exercise;
+         DELETE FROM template;
+         DELETE FROM body_weight_entry;
+         DELETE FROM user_profile;
+         DELETE FROM exercise WHERE is_custom = 1;
+         -- AUTOINCREMENT counters, so new ids start from 1 again
+         DELETE FROM sqlite_sequence;",
+    )
+}
+
 #[derive(uniffi::Object)]
 pub struct RiseStore {
     // pub(crate): other modules of this crate (templates.rs) use the same connection
@@ -871,6 +903,40 @@ impl RiseStore {
         Ok(get_active_workout(&conn)?)
     }
 
+    // The most recent finished workouts, newest first. A workout with no confirmed set is
+    // left out: there is nothing to look at or to repeat.
+    pub fn list_finished_workouts(&self, limit: u32) -> Result<Vec<Workout>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        let mut stmt = conn.prepare(
+            "SELECT id, template_id, name, started_at, finished_at, notes
+             FROM workout
+             WHERE finished_at IS NOT NULL
+               AND EXISTS (
+                   SELECT 1 FROM set_entry s
+                   JOIN workout_exercise we ON we.id = s.workout_exercise_id
+                   WHERE we.workout_id = workout.id AND s.confirmed = 1
+               )
+             ORDER BY finished_at DESC, id DESC LIMIT ?1;",
+        )?;
+        let workouts = stmt
+            .query_map([limit], row_to_workout)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(workouts)
+    }
+
+    // One workout by id (finished or not), or None
+    pub fn get_workout(&self, workout_id: i64) -> Result<Option<Workout>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(conn
+            .query_row(
+                "SELECT id, template_id, name, started_at, finished_at, notes
+                 FROM workout WHERE id = ?1;",
+                [workout_id],
+                row_to_workout,
+            )
+            .optional()?)
+    }
+
     pub fn finish_workout(&self, workout_id: i64, finished_at: i64) -> Result<(), StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
         if finish_workout(&conn, workout_id, finished_at)? == 0 {
@@ -956,6 +1022,26 @@ impl RiseStore {
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
         Ok(list_sets(&conn, workout_exercise_id)?)
     }
+
+    // The whole user data as a JSON text (see backup.rs). `exported_at` is Unix seconds.
+    pub fn export_backup(&self, exported_at: i64) -> Result<String, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        crate::backup::export_json(&conn, exported_at)
+    }
+
+    // Replaces ALL user data with the content of a backup. The file is validated first and
+    // nothing changes if it is not valid.
+    pub fn import_backup(&self, json: String) -> Result<(), StoreError> {
+        let mut conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        crate::backup::import_json(&mut conn, &json)
+    }
+
+    // Erases all user data (workouts, routines, profile, weights, custom exercises) and
+    // recreates the starter routines
+    pub fn reset_all_data(&self) -> Result<(), StoreError> {
+        let mut conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(reset_user_data(&mut conn)?)
+    }
 }
 
 #[cfg(test)]
@@ -1037,6 +1123,54 @@ mod tests {
             .query_row("SELECT is_favorite FROM template;", [], |row| row.get(0))
             .expect("template survives");
         assert!(!favorite);
+    }
+
+    #[test]
+    fn reset_keeps_only_the_catalogue_and_the_starter_routines() {
+        let mut conn = open_in_memory().expect("should open db");
+        let catalogue = count_exercises(&conn).expect("count");
+        let starters: u32 = conn
+            .query_row("SELECT COUNT(*) FROM template;", [], |row| row.get(0))
+            .expect("starters");
+
+        // User data of every kind
+        create_custom_exercise(
+            &conn,
+            &NewExercise::simple("My Curl", LogType::WeightReps, vec![Muscle::Biceps]),
+        )
+        .expect("custom exercise");
+        conn.execute_batch(
+            "INSERT INTO template (name, created_at) VALUES ('Mine', 1);
+             INSERT INTO workout (name, started_at) VALUES ('w', 1);
+             INSERT INTO workout_exercise (workout_id, exercise_id, position)
+                 VALUES (1, 'Superman', 0);
+             INSERT INTO set_entry (workout_exercise_id, position, set_type, reps, logged_at)
+                 VALUES (1, 0, 'Normal', 10, 1);
+             INSERT INTO body_weight_entry (weight_grams, measured_at) VALUES (70000, 1);
+             INSERT INTO user_profile (id, updated_at) VALUES (1, 1);",
+        )
+        .expect("user data");
+
+        reset_user_data(&mut conn).expect("reset");
+
+        let count = |table: &str| -> u32 {
+            conn.query_row(&format!("SELECT COUNT(*) FROM {table};"), [], |row| {
+                row.get(0)
+            })
+            .expect("count")
+        };
+        assert_eq!(count("set_entry"), 0);
+        assert_eq!(count("workout_exercise"), 0);
+        assert_eq!(count("workout"), 0);
+        assert_eq!(count("body_weight_entry"), 0);
+        assert_eq!(count("user_profile"), 0);
+        // Only the starters are left, and the catalogue is intact (custom exercise is gone)
+        assert_eq!(count("template"), starters);
+        assert_eq!(count_exercises(&conn).expect("count"), catalogue);
+        let version: u32 = conn
+            .query_row("PRAGMA user_version;", [], |row| row.get(0))
+            .expect("version");
+        assert_eq!(version, 4);
     }
 
     #[test]

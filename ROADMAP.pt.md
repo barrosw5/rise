@@ -491,14 +491,14 @@ template          set_entry              (template_id opcional)
 
 Faz esta fase **antes de confiares o teu histórico à app**.
 
-- [ ] Exportar tudo para JSON com `schema_version` (`serde`, `serde_json`)
-- [ ] Escolher onde guardar com o Storage Access Framework
-- [ ] Importar: validar tudo primeiro, depois substituir numa única transação
-- [ ] Pedir confirmação antes de substituir dados
-- [ ] Teste: exportar → importar numa base vazia → dados iguais
-- [ ] Teste: ficheiro inválido não altera nada
-- [ ] Decidir se queres o Auto Backup do Android (ver `allowBackup` e as regras de backup)
-- [ ] Guardar uma cópia fora do telemóvel e testar o restauro
+- [x] Exportar tudo para JSON com `schema_version` (`serde`, `serde_json`)
+- [x] Escolher onde guardar com o Storage Access Framework
+- [x] Importar: validar tudo primeiro, depois substituir numa única transação
+- [x] Pedir confirmação antes de substituir dados
+- [x] Teste: exportar → importar numa base vazia → dados iguais
+- [x] Teste: ficheiro inválido não altera nada
+- [x] Decidir se queres o Auto Backup do Android (ver `allowBackup` e as regras de backup): desligado (`allowBackup="false"`), a cópia é a que exportas
+- [x] Guardar uma cópia fora do telemóvel e testar o restauro
 
 **Feito quando:** recuperas todos os dados depois de limpar a app (de preferência, testa primeiro num emulador).
 
@@ -551,27 +551,27 @@ A app pergunta ao GitHub qual é a última release. O repo é público, por isso
 
 A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo muscular). O separador **Stats** é a versão completa dele: reaproveita a consulta `home_summary` (em `rust/src/stats.rs`) e alarga-a.
 
-- [ ] Peso corporal ao longo do tempo (já se regista no Perfil)
-- [ ] Evolução da força: PRs e 1RM estimado por exercício (ver as regras mais abaixo)
-- [ ] Calendário de dias treinados e frequência por semana e por mês
-- [ ] O que fizeste em cada tipo: séries e volume por grupo muscular e por modelo de treino (Push, Pull, Pernas...), por período
-- [ ] A Home passa a mostrar só o resumo e abre o Stats ao tocar
+- [x] Peso corporal ao longo do tempo (já se regista no Perfil)
+- [x] Evolução da força: PRs e 1RM estimado por exercício (ver as regras mais abaixo)
+- [x] Calendário de dias treinados e frequência por semana e por mês
+- [x] O que fizeste em cada tipo: séries e volume por grupo muscular e por modelo de treino (Push, Pull, Pernas...), por período
+- [x] A Home passa a mostrar só o resumo e abre o Stats ao tocar
 
 ### Regras e sugestões
 
-- [ ] Histórico por exercício
-- [ ] PR de peso máximo
-- [ ] PR de repetições para um dado peso
-- [ ] PR de repetições ou tempo, em exercícios sem peso
-- [ ] 1RM estimado (por exemplo, Epley: `peso × (1 + reps/30)`, só como estimativa e para poucas reps)
-- [ ] Excluir aquecimentos dos PRs e do volume
-- [ ] Recalcular os PRs corretamente depois de editar ou apagar
-- [ ] Volume semanal (definir quando começa a semana e como contam os exercícios sem peso)
+- [x] Histórico por exercício
+- [x] PR de peso máximo
+- [x] PR de repetições para um dado peso
+- [x] PR de repetições ou tempo, em exercícios sem peso
+- [x] 1RM estimado (por exemplo, Epley: `peso × (1 + reps/30)`, só como estimativa e para poucas reps)
+- [x] Excluir aquecimentos dos PRs e do volume
+- [x] Recalcular os PRs corretamente depois de editar ou apagar
+- [x] Volume semanal (definir quando começa a semana e como contam os exercícios sem peso)
 - [ ] Progressão dupla: intervalo de reps e incremento por exercício
-- [ ] Explicar cada sugestão ("fizeste 12 em todas as séries")
-- [ ] A sugestão nunca altera dados sozinha
+- [x] Explicar cada sugestão ("fizeste 12 em todas as séries")
+- [x] A sugestão nunca altera dados sozinha
 - [ ] Nível de força estimado offline (comparar carga com peso corporal, sexo e idade usando tabelas de referência locais em Rust, sem precisar de internet)
-- [ ] Testes: sem histórico, uma série, empate, série apagada, mudança de semana
+- [x] Testes: sem histórico, uma série, empate, série apagada, mudança de semana
 
 **Feito quando:** cada número no ecrã pode ser confirmado à mão.
 
