@@ -46,11 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             RiseTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Column(modifier = Modifier.padding(innerPadding)) {
-                        GreetingScreen()
-                        SetTestScreen()
-                        ExerciseScreen()
-                    }
+                    RiseApp(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
