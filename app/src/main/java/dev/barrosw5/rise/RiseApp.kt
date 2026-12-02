@@ -146,6 +146,7 @@ fun RiseApp() {
                     BackButton(onBack = { navController.popBackStack() })
                     WorkoutScreen(
                         onAddExercise = { navController.navigate(Routes.PICK_EXERCISE) },
+                        onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
                         // Finishing returns to Home
                         onFinished = { navController.popBackStack() },
                         viewModel = viewModel(factory = WorkoutViewModel.Factory)

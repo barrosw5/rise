@@ -140,6 +140,7 @@ fun HomeScreen(
 @Composable
 fun WorkoutScreen(
     onAddExercise: () -> Unit,
+    onOpenExercise: (String) -> Unit,
     onFinished: () -> Unit,
     viewModel: WorkoutViewModel,
     modifier: Modifier = Modifier
@@ -214,6 +215,7 @@ fun WorkoutScreen(
                     workout.exercises.forEach { item ->
                         ExerciseCard(
                             item = item,
+                            onOpenExercise = { onOpenExercise(item.exerciseId) },
                             weightStep = weightStep,
                             onAddSet = { weight, reps, seconds, warmUp ->
                                 viewModel.addSet(
@@ -278,6 +280,7 @@ private fun RestTimerBar(endsAtMs: Long, onAddSeconds: (Int) -> Unit, onSkip: ()
 @Composable
 private fun ExerciseCard(
     item: WorkoutExerciseItem,
+    onOpenExercise: () -> Unit,
     weightStep: Double,
     onAddSet: (weight: String, reps: String, seconds: String, warmUp: Boolean) -> Unit,
     onUpdateSet: (
@@ -310,12 +313,18 @@ private fun ExerciseCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // Tap the picture or the name to see the instructions and more images
             Row(
+                modifier = Modifier.clickable(onClick = onOpenExercise),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ExerciseThumb(item.imagePath, size = 56.dp)
-                Text(item.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    item.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
 
             // What the routine asks for, for example "Target: 3 x 10" or "Target: 3 x 30 s"
