@@ -445,7 +445,7 @@ template          set_entry              (optional template_id)
 
 **You learn:** ViewModel, `StateFlow`, coroutines, navigation and lists in Compose.
 
-- [ ] Create a Kotlin repository class that is the only one calling Rust (`RiseStore` and catalogue)
+- [x] Create a Kotlin repository class that is the only one calling Rust (`RiseStore` and catalogue)
 - [x] Make those calls on `Dispatchers.IO`
 - [x] Represent screen state: loading, ready, error
 - [x] Read the data again after each save

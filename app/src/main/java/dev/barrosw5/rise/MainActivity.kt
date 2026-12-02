@@ -36,44 +36,25 @@ import uniffi.rise_core.Force
 import uniffi.rise_core.Level
 import uniffi.rise_core.Mechanic
 import uniffi.rise_core.Muscle
-import uniffi.rise_core.RiseStore
-import uniffi.rise_core.StoreException
 import uniffi.rise_core.greeting
-import android.content.Context
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        var store: RiseStore? = null
-        val dbStatus = try {
-            val opened = openStore(this)
-            store = opened
-            "DB ready (${opened.exerciseCount()} exercises)"
-        } catch (e: StoreException) {
-            "DB error: ${e.message}"
-        }
-
         setContent {
             RiseTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
-                        Text(dbStatus)
                         GreetingScreen()
                         SetTestScreen()
-                        ExerciseScreen(store = store)
+                        ExerciseScreen()
                     }
                 }
             }
         }
     }
-}
-
-fun openStore(context: Context): RiseStore {
-    val dbFile = context.getDatabasePath("rise.db")
-    dbFile.parentFile?.mkdirs()
-    return RiseStore.open(dbFile.absolutePath)
 }
 
 @Composable
@@ -90,59 +71,49 @@ fun GreetingScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ExerciseScreen(store: RiseStore?, modifier: Modifier = Modifier) {
-    // Exercise name the user typed
-    var query by remember { mutableStateOf("") }
-    // Values chosen in each dropdown (empty means "do not filter")
-    var muscles by remember { mutableStateOf(emptyList<Muscle>()) }
-    var equipment by remember { mutableStateOf(emptyList<Equipment>()) }
-    var forces by remember { mutableStateOf(emptyList<Force>()) }
-    var levels by remember { mutableStateOf(emptyList<Level>()) }
-    var mechanics by remember { mutableStateOf(emptyList<Mechanic>()) }
-    var categories by remember { mutableStateOf(emptyList<Category>()) }
-
-    // Recomputed when the query or any filter changes, querying SQLite directly
-    val exercises = remember(store, query, muscles, equipment, forces, levels, mechanics, categories) {
-        if (store == null) {
-            null
-        } else {
-            try {
-                store.searchExercises(
-                    query = query,
-                    muscles = muscles,
-                    equipment = equipment,
-                    forces = forces,
-                    levels = levels,
-                    mechanics = mechanics,
-                    categories = categories
-                )
-            } catch (_: StoreException) {
-                null
-            }
-        }
-    }
+fun ExerciseScreen(
+    modifier: Modifier = Modifier,
+    viewModel: ExercisesViewModel = viewModel(factory = ExercisesViewModel.Factory)
+) {
+    val filters by viewModel.filters.collectAsState()
+    val state by viewModel.state.collectAsState()
 
     Column(modifier = modifier) {
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
+            value = filters.query,
+            // copy() builds a new filters object with only this field changed
+            onValueChange = { viewModel.setFilters(filters.copy(query = it)) },
             label = { Text("Search by exercise name...") },
             singleLine = true
         )
         // Buttons move to the next line when they do not fit
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EnumFilter("Muscles", Muscle.entries, muscles) { muscles = it }
-            EnumFilter("Equipment", Equipment.entries, equipment) { equipment = it }
-            EnumFilter("Force", Force.entries, forces) { forces = it }
-            EnumFilter("Level", Level.entries, levels) { levels = it }
-            EnumFilter("Mechanic", Mechanic.entries, mechanics) { mechanics = it }
-            EnumFilter("Category", Category.entries, categories) { categories = it }
+            EnumFilter("Muscles", Muscle.entries, filters.muscles) {
+                viewModel.setFilters(filters.copy(muscles = it))
+            }
+            EnumFilter("Equipment", Equipment.entries, filters.equipment) {
+                viewModel.setFilters(filters.copy(equipment = it))
+            }
+            EnumFilter("Force", Force.entries, filters.forces) {
+                viewModel.setFilters(filters.copy(forces = it))
+            }
+            EnumFilter("Level", Level.entries, filters.levels) {
+                viewModel.setFilters(filters.copy(levels = it))
+            }
+            EnumFilter("Mechanic", Mechanic.entries, filters.mechanics) {
+                viewModel.setFilters(filters.copy(mechanics = it))
+            }
+            EnumFilter("Category", Category.entries, filters.categories) {
+                viewModel.setFilters(filters.copy(categories = it))
+            }
         }
-        if (exercises == null) {
-            Text("Could not load the exercises.")
-        } else {
-            NumberOfExercises(count = exercises.size)
-            ExercisesList(exercises = exercises)
+        when (val current = state) {
+            ExercisesUiState.Loading -> Text("Loading...")
+            is ExercisesUiState.Error -> Text("Error: ${current.message}")
+            is ExercisesUiState.Ready -> {
+                NumberOfExercises(count = current.exercises.size)
+                ExercisesList(exercises = current.exercises)
+            }
         }
     }
 }
@@ -196,7 +167,7 @@ fun <T : Enum<T>> EnumFilter(
 
 // TEMPORARY test screen: it only draws the state and forwards button clicks
 @Composable
-fun SetTestScreen(modifier: Modifier = Modifier, viewModel: WorkoutViewModel = viewModel()) {
+fun SetTestScreen(modifier: Modifier = Modifier, viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory)) {
     // Compose redraws this screen every time the ViewModel publishes a new state
     val state by viewModel.state.collectAsState()
 

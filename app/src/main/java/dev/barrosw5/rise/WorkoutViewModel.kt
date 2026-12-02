@@ -1,8 +1,9 @@
 package dev.barrosw5.rise
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,45 +18,44 @@ sealed interface WorkoutUiState {
 }
 
 // Holds the screen state. It survives screen rotation, unlike a plain composable.
-class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
+class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
 
     private val _state = MutableStateFlow<WorkoutUiState>(WorkoutUiState.Loading)
     val state: StateFlow<WorkoutUiState> = _state.asStateFlow()
 
-    private var repository: RiseRepository? = null
-
     init {
-        viewModelScope.launch {
-            try {
-                val dbFile = application.getDatabasePath("rise.db")
-                dbFile.parentFile?.mkdirs()
-                repository = RiseRepository.open(dbFile.absolutePath)
-                refresh()
-            } catch (e: StoreException) {
-                _state.value = WorkoutUiState.Error(e.message ?: "Could not open the database")
-            }
-        }
+        viewModelScope.launch { refresh() }
     }
 
-    fun logTestSet() = run { it.logTestSet() }
+    fun logTestSet() = run { repository.logTestSet() }
 
-    fun finishWorkout() = run { it.finishWorkout() }
+    fun finishWorkout() = run { repository.finishWorkout() }
 
     // Runs a write, then reads the data again so the screen shows what is really saved
-    private fun run(action: suspend (RiseRepository) -> Unit) {
-        val repo = repository ?: return
+    private fun run(action: suspend () -> Unit) {
         viewModelScope.launch {
             try {
-                action(repo)
-                refresh()
+                action()
             } catch (e: StoreException) {
                 _state.value = WorkoutUiState.Error(e.message ?: "Database error")
+                return@launch
             }
+            refresh()
         }
     }
 
     private suspend fun refresh() {
-        val repo = repository ?: return
-        _state.value = WorkoutUiState.Ready(repo.loadActiveWorkout())
+        _state.value = try {
+            WorkoutUiState.Ready(repository.loadActiveWorkout())
+        } catch (e: StoreException) {
+            WorkoutUiState.Error(e.message ?: "Could not open the database")
+        }
+    }
+
+    companion object {
+        // Tells Android how to build this ViewModel (it needs the repository)
+        val Factory = viewModelFactory {
+            initializer { WorkoutViewModel(riseApplication().repository) }
+        }
     }
 }

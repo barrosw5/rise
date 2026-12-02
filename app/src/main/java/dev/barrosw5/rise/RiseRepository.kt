@@ -2,6 +2,13 @@ package dev.barrosw5.rise
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import uniffi.rise_core.Category
+import uniffi.rise_core.Equipment
+import uniffi.rise_core.Exercise
+import uniffi.rise_core.Force
+import uniffi.rise_core.Level
+import uniffi.rise_core.Mechanic
+import uniffi.rise_core.Muscle
 import uniffi.rise_core.RiseStore
 import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
@@ -9,15 +16,36 @@ import uniffi.rise_core.SetValue
 // What the screen needs to know about the active workout
 data class ActiveWorkoutSummary(val workoutId: Long, val setCount: Int)
 
+// Everything the user can type or tick to narrow down the exercise list
+data class ExerciseFilters(
+    val query: String = "",
+    val muscles: List<Muscle> = emptyList(),
+    val equipment: List<Equipment> = emptyList(),
+    val forces: List<Force> = emptyList(),
+    val levels: List<Level> = emptyList(),
+    val mechanics: List<Mechanic> = emptyList(),
+    val categories: List<Category> = emptyList()
+)
+
 // The only class that talks to Rust. Every call runs on Dispatchers.IO,
 // so the UI thread is never blocked by the database.
-class RiseRepository private constructor(private val store: RiseStore) {
+class RiseRepository(private val dbPath: String) {
 
-    companion object {
-        suspend fun open(path: String): RiseRepository = withContext(Dispatchers.IO) {
-            RiseRepository(RiseStore.open(path))
+    // Opened on first use (always inside withContext(IO) below). `lazy` is thread-safe.
+    private val store: RiseStore by lazy { RiseStore.open(dbPath) }
+
+    suspend fun searchExercises(filters: ExerciseFilters): List<Exercise> =
+        withContext(Dispatchers.IO) {
+            store.searchExercises(
+                query = filters.query,
+                muscles = filters.muscles,
+                equipment = filters.equipment,
+                forces = filters.forces,
+                levels = filters.levels,
+                mechanics = filters.mechanics,
+                categories = filters.categories
+            )
         }
-    }
 
     // Null when there is no unfinished workout
     suspend fun loadActiveWorkout(): ActiveWorkoutSummary? = withContext(Dispatchers.IO) {
