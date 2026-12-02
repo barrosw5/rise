@@ -57,14 +57,14 @@ class ExercisesViewModel(
                 repository.createCustomExercise(exercise.copy(images = savedImages))
                 // Search again so the new exercise shows up in the list
                 search()
-                "Exercise created"
+                appString(R.string.exercise_created)
             } catch (e: StoreException) {
                 // Nothing was saved, so the copied images would be orphans
                 savedImages.forEach { imageStore.delete(it) }
-                e.message ?: "Could not create the exercise"
+                storeMessage(e, R.string.create_exercise_failed)
             } catch (e: IOException) {
                 savedImages.forEach { imageStore.delete(it) }
-                "Could not save the images"
+                appString(R.string.save_images_failed)
             }
         }
     }
@@ -79,7 +79,7 @@ class ExercisesViewModel(
             _state.value = try {
                 ExercisesUiState.Ready(repository.searchExercises(_filters.value))
             } catch (e: StoreException) {
-                ExercisesUiState.Error(e.message ?: "Could not load the exercises")
+                ExercisesUiState.Error(storeMessage(e, R.string.load_exercises_failed))
             }
         }
     }

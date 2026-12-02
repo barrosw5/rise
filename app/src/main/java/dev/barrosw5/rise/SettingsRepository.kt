@@ -36,6 +36,15 @@ class SettingsRepository(context: Context) {
         _defaultRestSeconds.value = seconds
     }
 
+    private val _language = MutableStateFlow(AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, null)))
+    // The language of the whole app (see LocaleHelper)
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
+    fun setLanguage(language: AppLanguage) {
+        prefs.edit().putString(KEY_LANGUAGE, language.code).apply()
+        _language.value = language
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         // apply() writes to disk in the background
         prefs.edit().putString(KEY_THEME, mode.name).apply()
@@ -50,6 +59,7 @@ class SettingsRepository(context: Context) {
 
     private companion object {
         const val KEY_THEME = "theme_mode"
+        const val KEY_LANGUAGE = "language"
         const val KEY_WEIGHT_STEP = "weight_step_kg"
         const val KEY_REST = "default_rest_seconds"
     }

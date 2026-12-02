@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -45,11 +46,12 @@ fun ProfileScreen(
     val state by viewModel.state.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val weightStep by viewModel.weightStepKg.collectAsState()
+    val language by viewModel.language.collectAsState()
     val restSeconds by viewModel.defaultRestSeconds.collectAsState()
 
     when (val current = state) {
-        ProfileUiState.Loading -> Text("Loading...", modifier = modifier.padding(16.dp))
-        is ProfileUiState.Error -> Text("Error: ${current.message}", modifier = modifier.padding(16.dp))
+        ProfileUiState.Loading -> Text(appString(R.string.loading), modifier = modifier.padding(16.dp))
+        is ProfileUiState.Error -> Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ProfileUiState.Ready -> ProfileContent(
             profile = current.profile,
             weights = current.weights,
@@ -59,6 +61,8 @@ fun ProfileScreen(
             themeMode = themeMode,
             onThemeChange = viewModel::setThemeMode,
             weightStep = weightStep,
+            language = language,
+            onLanguageChange = viewModel::setLanguage,
             onWeightStepChange = viewModel::setWeightStepKg,
             restSeconds = restSeconds,
             onRestSecondsChange = viewModel::setDefaultRestSeconds,
@@ -77,6 +81,8 @@ private fun ProfileContent(
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
     weightStep: Double,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
     onWeightStepChange: (Double) -> Unit,
     restSeconds: Int,
     onRestSecondsChange: (Int) -> Unit,
@@ -100,30 +106,42 @@ private fun ProfileContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Profile", style = MaterialTheme.typography.headlineMedium)
+        Text(appString(R.string.profile_title), style = MaterialTheme.typography.headlineMedium)
 
         // The theme applies immediately, with no Save button
-        Text("Theme", style = MaterialTheme.typography.titleSmall)
+        Text(appString(R.string.theme), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = themeMode == ThemeMode.SYSTEM,
                 onClick = { onThemeChange(ThemeMode.SYSTEM) },
-                label = { Text("System") }
+                label = { Text(appString(R.string.theme_system)) }
             )
             FilterChip(
                 selected = themeMode == ThemeMode.LIGHT,
                 onClick = { onThemeChange(ThemeMode.LIGHT) },
-                label = { Text("Light") }
+                label = { Text(appString(R.string.theme_light)) }
             )
             FilterChip(
                 selected = themeMode == ThemeMode.DARK,
                 onClick = { onThemeChange(ThemeMode.DARK) },
-                label = { Text("Dark") }
+                label = { Text(appString(R.string.theme_dark)) }
             )
         }
 
         // Used by the + and - buttons when you log a set
-        Text("Weight step in a workout (kg)", style = MaterialTheme.typography.titleSmall)
+        Text(appString(R.string.language), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppLanguage.entries.forEach { option ->
+                FilterChip(
+                    selected = language == option,
+                    // The screen is recreated in the new language right after the tap
+                    onClick = { onLanguageChange(option) },
+                    label = { Text(option.pretty()) }
+                )
+            }
+        }
+
+        Text(appString(R.string.weight_step_title), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1.0, 1.25, 2.5, 5.0).forEach { step ->
                 FilterChip(
@@ -134,7 +152,7 @@ private fun ProfileContent(
             }
         }
 
-        Text("Rest between sets", style = MaterialTheme.typography.titleSmall)
+        Text(appString(R.string.rest_title), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(60, 90, 120, 180).forEach { seconds ->
                 FilterChip(
@@ -148,7 +166,7 @@ private fun ProfileContent(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
         ) {
-            Text("The rest alert may be a little late. Allow exact alarms for it to be on time.")
+            Text(appString(R.string.exact_alarms_hint))
             OutlinedButton(onClick = {
                 context.startActivity(
                     Intent(
@@ -156,62 +174,62 @@ private fun ProfileContent(
                         Uri.parse("package:${context.packageName}")
                     )
                 )
-            }) { Text("Allow exact alarms") }
+            }) { Text(appString(R.string.allow_exact_alarms)) }
         }
 
         if (message != null) {
             Text(message, color = MaterialTheme.colorScheme.primary)
         }
 
-        Text("Sex (optional)", style = MaterialTheme.typography.titleSmall)
+        Text(appString(R.string.sex_optional), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = sex == Sex.MALE,
                 // Tapping the selected chip again clears the choice
                 onClick = { sex = if (sex == Sex.MALE) null else Sex.MALE },
-                label = { Text("Male") }
+                label = { Text(appString(R.string.male)) }
             )
             FilterChip(
                 selected = sex == Sex.FEMALE,
                 onClick = { sex = if (sex == Sex.FEMALE) null else Sex.FEMALE },
-                label = { Text("Female") }
+                label = { Text(appString(R.string.female)) }
             )
         }
 
         OutlinedTextField(
             value = birthYear,
             onValueChange = { birthYear = it },
-            label = { Text("Birth year (optional)") },
+            label = { Text(appString(R.string.birth_year)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true
         )
         OutlinedTextField(
             value = height,
             onValueChange = { height = it },
-            label = { Text("Height in cm (optional)") },
+            label = { Text(appString(R.string.height_cm)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true
         )
 
-        Text("Dumbbell weight is logged as", style = MaterialTheme.typography.titleSmall)
+        Text(appString(R.string.dumbbell_logged), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = mode == DumbbellWeightMode.PER_DUMBBELL,
                 onClick = { mode = DumbbellWeightMode.PER_DUMBBELL },
-                label = { Text("Per dumbbell") }
+                label = { Text(appString(R.string.per_dumbbell)) }
             )
             FilterChip(
                 selected = mode == DumbbellWeightMode.TOTAL,
                 onClick = { mode = DumbbellWeightMode.TOTAL },
-                label = { Text("Total of both") }
+                label = { Text(appString(R.string.total_both)) }
             )
         }
 
         Button(onClick = { onSaveProfile(sex, birthYear, height, mode) }) {
-            Text("Save profile")
+            Text(appString(R.string.save_profile))
         }
 
-        Text("Body weight", style = MaterialTheme.typography.titleLarge)
+        Text(appString(R.string.body_weight), style = MaterialTheme.typography.titleLarge)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
@@ -219,7 +237,7 @@ private fun ProfileContent(
             OutlinedTextField(
                 value = weightText,
                 onValueChange = { weightText = it },
-                label = { Text("Weight in kg") },
+                label = { Text(appString(R.string.weight_in_kg)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.weight(1f)
@@ -227,11 +245,11 @@ private fun ProfileContent(
             Button(onClick = {
                 onAddWeight(weightText)
                 weightText = ""
-            }) { Text("Add") }
+            }) { Text(appString(R.string.add)) }
         }
 
         if (weights.isEmpty()) {
-            Text("No weigh-ins yet.")
+            Text(appString(R.string.no_weighins))
         } else {
             // Newest first, as Rust returns them
             weights.take(10).forEach { entry ->

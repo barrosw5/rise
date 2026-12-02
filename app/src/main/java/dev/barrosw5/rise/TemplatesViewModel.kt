@@ -59,10 +59,10 @@ class TemplatesViewModel(private val repository: RiseRepository) : ViewModel() {
                 action()
             } catch (e: StoreException.Validation) {
                 // For example "there is already an active workout": tell, do not crash
-                showMessage(e.message ?: "Invalid action")
+                showMessage(storeMessage(e, R.string.invalid_action))
                 return@launch
             } catch (e: StoreException) {
-                _state.value = TemplatesUiState.Error(e.message ?: "Database error")
+                _state.value = TemplatesUiState.Error(storeMessage(e, R.string.db_error))
                 return@launch
             }
             load()
@@ -79,7 +79,7 @@ class TemplatesViewModel(private val repository: RiseRepository) : ViewModel() {
         _state.value = try {
             TemplatesUiState.Ready(repository.loadTemplates())
         } catch (e: StoreException) {
-            TemplatesUiState.Error(e.message ?: "Could not load the workouts")
+            TemplatesUiState.Error(storeMessage(e, R.string.load_workouts_failed))
         }
     }
 
@@ -147,10 +147,10 @@ class TemplateEditorViewModel(
                 action()
             } catch (e: StoreException.Validation) {
                 val detail = (_state.value as? TemplateEditorUiState.Ready)?.detail
-                _state.value = TemplateEditorUiState.Ready(detail, e.message ?: "Invalid value")
+                _state.value = TemplateEditorUiState.Ready(detail, storeMessage(e, R.string.invalid_value))
                 return@launch
             } catch (e: StoreException) {
-                _state.value = TemplateEditorUiState.Error(e.message ?: "Database error")
+                _state.value = TemplateEditorUiState.Error(storeMessage(e, R.string.db_error))
                 return@launch
             }
             load()
@@ -162,7 +162,7 @@ class TemplateEditorViewModel(
         _state.value = try {
             TemplateEditorUiState.Ready(repository.loadTemplate(templateId))
         } catch (e: StoreException) {
-            TemplateEditorUiState.Error(e.message ?: "Could not load the workout")
+            TemplateEditorUiState.Error(storeMessage(e, R.string.load_workout_failed))
         }
     }
 

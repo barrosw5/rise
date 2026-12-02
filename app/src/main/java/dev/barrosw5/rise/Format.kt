@@ -23,10 +23,6 @@ fun formatDuration(totalSeconds: Int): String {
     }
 }
 
-// BODY_ONLY -> "Body only", LOWER_BACK -> "Lower back"
-fun Enum<*>.pretty(): String =
-    name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
-
 // A small square picture of an exercise, or an empty grey square when it has none,
 // so rows stay aligned.
 @Composable

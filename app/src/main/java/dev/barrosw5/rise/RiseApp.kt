@@ -58,13 +58,13 @@ object Routes {
 }
 
 // One button of the bottom bar
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab(Routes.HOME, "Home", Icons.Filled.Home),
-    Tab(Routes.WORKOUTS, "Workouts", Icons.AutoMirrored.Filled.List),
-    Tab(Routes.STATS, "Stats", Icons.Filled.Info),
-    Tab(Routes.PROFILE, "Profile", Icons.Filled.Person)
+    Tab(Routes.HOME, R.string.tab_home, Icons.Filled.Home),
+    Tab(Routes.WORKOUTS, R.string.tab_workouts, Icons.AutoMirrored.Filled.List),
+    Tab(Routes.STATS, R.string.tab_stats, Icons.Filled.Info),
+    Tab(Routes.PROFILE, R.string.tab_profile, Icons.Filled.Person)
 )
 
 // The root of the app: bottom bar + the screen of the current route
@@ -97,8 +97,8 @@ fun RiseApp() {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
+                            icon = { Icon(tab.icon, contentDescription = appString(tab.label)) },
+                            label = { Text(appString(tab.label)) }
                         )
                     }
                 }
@@ -181,7 +181,7 @@ fun RiseApp() {
                 Column {
                     BackButton(onBack = { navController.popBackStack() })
                     Text(
-                        "Tap an exercise to add it to the workout",
+                        appString(R.string.tap_to_add),
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     ExerciseScreen(
@@ -203,7 +203,7 @@ fun RiseApp() {
                 Column {
                     BackButton(onBack = { navController.popBackStack() })
                     Text(
-                        "Tap an exercise to add it to the workout",
+                        appString(R.string.tap_to_add),
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     ExerciseScreen(
@@ -221,12 +221,12 @@ fun RiseApp() {
 @Composable
 fun StatsScreen(modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(16.dp)) {
-        Text("Stats", style = MaterialTheme.typography.headlineMedium)
-        Text("Body weight and strength progress will show here.")
+        Text(appString(R.string.stats_title), style = MaterialTheme.typography.headlineMedium)
+        Text(appString(R.string.stats_placeholder))
     }
 }
 
 @Composable
 fun BackButton(onBack: () -> Unit) {
-    TextButton(onClick = onBack) { Text("< Back") }
+    TextButton(onClick = onBack) { Text(appString(R.string.back)) }
 }

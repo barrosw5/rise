@@ -56,7 +56,7 @@ class ExerciseDetailViewModel(
                     repository.exerciseLogType(exerciseId)
                 )
             } catch (e: StoreException) {
-                ExerciseDetailUiState.Error(e.message ?: "Could not load the exercise")
+                ExerciseDetailUiState.Error(storeMessage(e, R.string.load_exercise_failed))
             }
         }
     }
@@ -80,9 +80,9 @@ fun ExerciseDetailScreen(
     val state by viewModel.state.collectAsState()
 
     when (val current = state) {
-        ExerciseDetailUiState.Loading -> Text("Loading...", modifier = modifier.padding(16.dp))
+        ExerciseDetailUiState.Loading -> Text(appString(R.string.loading), modifier = modifier.padding(16.dp))
         is ExerciseDetailUiState.Error ->
-            Text("Error: ${current.message}", modifier = modifier.padding(16.dp))
+            Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ExerciseDetailUiState.Ready ->
             ExerciseDetailContent(current.exercise, current.logType, modifier)
     }
@@ -118,22 +118,22 @@ private fun ExerciseDetailContent(
 
         // Small facts as chips. Optional ones only appear when the exercise has them.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tag("Level: ${exercise.level.pretty()}")
-            Tag("Category: ${exercise.category.pretty()}")
-            exercise.equipment?.let { Tag("Equipment: ${it.pretty()}") }
-            exercise.force?.let { Tag("Force: ${it.pretty()}") }
-            exercise.mechanic?.let { Tag("Mechanic: ${it.pretty()}") }
-            Tag("Logged as: ${logType.pretty()}")
-            if (exercise.id.startsWith("custom_")) Tag("Custom exercise")
+            Tag(appString(R.string.tag_level, exercise.level.pretty()))
+            Tag(appString(R.string.tag_category, exercise.category.pretty()))
+            exercise.equipment?.let { Tag(appString(R.string.tag_equipment, it.pretty())) }
+            exercise.force?.let { Tag(appString(R.string.tag_force, it.pretty())) }
+            exercise.mechanic?.let { Tag(appString(R.string.tag_mechanic, it.pretty())) }
+            Tag(appString(R.string.tag_logged_as, logType.pretty()))
+            if (exercise.id.startsWith("custom_")) Tag(appString(R.string.tag_custom))
         }
 
-        Section("Primary muscles", exercise.primaryMuscles.joinToString { it.pretty() })
+        Section(appString(R.string.primary_muscles), exercise.primaryMuscles.joinToString { it.pretty() })
         if (exercise.secondaryMuscles.isNotEmpty()) {
-            Section("Secondary muscles", exercise.secondaryMuscles.joinToString { it.pretty() })
+            Section(appString(R.string.secondary_muscles), exercise.secondaryMuscles.joinToString { it.pretty() })
         }
 
         if (exercise.instructions.isNotEmpty()) {
-            Text("Instructions", style = MaterialTheme.typography.titleMedium)
+            Text(appString(R.string.instructions), style = MaterialTheme.typography.titleMedium)
             exercise.instructions.forEachIndexed { index, step ->
                 Text("${index + 1}. $step", modifier = Modifier.fillMaxWidth())
             }

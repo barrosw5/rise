@@ -21,7 +21,9 @@ class RestAlarmReceiver : BroadcastReceiver() {
         val endsAt = prefs.getLong(RestTimer.KEY_END, 0L)
         if (endsAt == 0L || endsAt > System.currentTimeMillis() + 2_000) return
 
-        createChannel(context)
+        // The texts in the language chosen in the Profile
+        val localized = LocaleHelper.wrap(context)
+        createChannel(context, localized)
         val manager = NotificationManagerCompat.from(context)
         // False when the user did not allow notifications
         if (!manager.areNotificationsEnabled()) return
@@ -34,8 +36,8 @@ class RestAlarmReceiver : BroadcastReceiver() {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Rest finished")
-            .setContentText("Time for your next set")
+            .setContentTitle(localized.getString(R.string.rest_finished_title))
+            .setContentText(localized.getString(R.string.rest_finished_text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openApp)
             .setAutoCancel(true)
@@ -44,13 +46,13 @@ class RestAlarmReceiver : BroadcastReceiver() {
     }
 
     // Since Android 8 every notification needs a channel (the user can mute it by channel)
-    private fun createChannel(context: Context) {
+    private fun createChannel(context: Context, localized: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Rest timer",
+            localized.getString(R.string.rest_channel_name),
             NotificationManager.IMPORTANCE_HIGH
-        ).apply { description = "Tells you when the rest between sets is over" }
+        ).apply { description = localized.getString(R.string.rest_channel_description) }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 

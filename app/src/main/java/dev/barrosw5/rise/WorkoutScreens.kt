@@ -97,24 +97,24 @@ fun HomeScreen(
         Text("Rise", style = MaterialTheme.typography.headlineMedium)
 
         when (val current = state) {
-            WorkoutUiState.Loading -> Text("Loading...")
-            is WorkoutUiState.Error -> Text("Error: ${current.message}")
+            WorkoutUiState.Loading -> Text(appString(R.string.loading))
+            is WorkoutUiState.Error -> Text(appString(R.string.error_prefix, current.message))
             is WorkoutUiState.Ready -> {
                 val workout = current.workout
                 if (workout == null) {
                     // Navigates only after Rust has created the workout
                     Button(onClick = { viewModel.startWorkout(onStarted = onOpenWorkout) }) {
-                        Text("Start empty workout")
+                        Text(appString(R.string.home_start_empty))
                     }
                     OutlinedButton(onClick = { templatesViewModel.copyLastWorkout(onOpenWorkout) }) {
-                        Text("Repeat last workout")
+                        Text(appString(R.string.home_repeat_last))
                     }
 
                     // Favourite routines: one tap to start
                     val favorites = (templatesState as? TemplatesUiState.Ready)
                         ?.templates?.filter { it.template.isFavorite } ?: emptyList()
                     if (favorites.isNotEmpty()) {
-                        Text("Favourites", style = MaterialTheme.typography.titleMedium)
+                        Text(appString(R.string.home_favourites), style = MaterialTheme.typography.titleMedium)
                         favorites.forEach { summary ->
                             Button(
                                 onClick = {
@@ -123,7 +123,7 @@ fun HomeScreen(
                                     )
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("${summary.template.name} (${if (summary.exerciseCount == 1) "1 exercise" else "${summary.exerciseCount} exercises"})") }
+                            ) { Text(appString(R.string.name_with_count, summary.template.name, exerciseCountText(summary.exerciseCount))) }
                         }
                     }
                     val message = (templatesState as? TemplatesUiState.Ready)?.message
@@ -131,8 +131,8 @@ fun HomeScreen(
                         Text(message, color = MaterialTheme.colorScheme.error)
                     }
                 } else {
-                    Text("Workout in progress: ${if (workout.exercises.size == 1) "1 exercise" else "${workout.exercises.size} exercises"}")
-                    Button(onClick = onOpenWorkout) { Text("Resume workout") }
+                    Text(appString(R.string.home_in_progress, exerciseCountText(workout.exercises.size)))
+                    Button(onClick = onOpenWorkout) { Text(appString(R.string.home_resume)) }
                 }
             }
         }
@@ -193,12 +193,12 @@ fun WorkoutScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         when (val current = state) {
-            WorkoutUiState.Loading -> Text("Loading...")
-            is WorkoutUiState.Error -> Text("Error: ${current.message}")
+            WorkoutUiState.Loading -> Text(appString(R.string.loading))
+            is WorkoutUiState.Error -> Text(appString(R.string.error_prefix, current.message))
             is WorkoutUiState.Ready -> {
                 val workout = current.workout
                 if (workout == null) {
-                    Text("No workout in progress.")
+                    Text(appString(R.string.workout_none))
                 } else {
                     RestTimerBar(
                         endsAtMs = restEndsAt,
@@ -207,7 +207,7 @@ fun WorkoutScreen(
                     )
 
                     Text(workout.name, style = MaterialTheme.typography.headlineMedium)
-                    Text("Started ${formatTime(workout.startedAt)}")
+                    Text(appString(R.string.workout_started, formatTime(workout.startedAt)))
 
                     if (current.message != null) {
                         Text(current.message, color = MaterialTheme.colorScheme.error)
@@ -215,13 +215,13 @@ fun WorkoutScreen(
 
                     if (current.deletedSet != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Set deleted.")
-                            TextButton(onClick = viewModel::undoDelete) { Text("Undo") }
+                            Text(appString(R.string.set_deleted))
+                            TextButton(onClick = viewModel::undoDelete) { Text(appString(R.string.undo)) }
                         }
                     }
 
                     if (workout.exercises.isEmpty()) {
-                        Text("No exercises yet. Add the first one.")
+                        Text(appString(R.string.workout_no_exercises))
                     }
                     workout.exercises.forEach { item ->
                         ExerciseCard(
@@ -243,9 +243,9 @@ fun WorkoutScreen(
                         )
                     }
 
-                    Button(onClick = onAddExercise) { Text("Add exercise") }
+                    Button(onClick = onAddExercise) { Text(appString(R.string.add_exercise)) }
                     OutlinedButton(onClick = { viewModel.finishWorkout(onFinished) }) {
-                        Text("Finish workout")
+                        Text(appString(R.string.finish_workout))
                     }
                 }
             }
@@ -276,13 +276,13 @@ private fun RestTimerBar(endsAtMs: Long, onAddSeconds: (Int) -> Unit, onSkip: ()
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                if (remaining > 0) "Rest  %d:%02d".format(remaining / 60, remaining % 60)
-                else "Rest over. Next set!",
+                if (remaining > 0) appString(R.string.rest_remaining, remaining / 60, remaining % 60)
+                else appString(R.string.rest_over),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = { onAddSeconds(30) }) { Text("+30 s") }
-            TextButton(onClick = onSkip) { Text(if (remaining > 0) "Skip" else "Close") }
+            TextButton(onClick = onSkip) { Text(if (remaining > 0) appString(R.string.skip) else appString(R.string.close)) }
         }
     }
 }
@@ -346,7 +346,7 @@ private fun ExerciseCard(
                     item.targetValue.toString()
                 }
                 Text(
-                    "Target: ${item.targetSets} x $target",
+                    appString(R.string.target_line, item.targetSets, target),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -354,7 +354,7 @@ private fun ExerciseCard(
 
             if (item.lastTime.isNotEmpty()) {
                 Text(
-                    "Last time: " + item.lastTime.joinToString(" | ") { describeSet(it) },
+                    appString(R.string.last_time, item.lastTime.joinToString(" | ") { describeSet(it) }),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -364,14 +364,14 @@ private fun ExerciseCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Tap a set to edit or delete it
                     Text(
-                        "${index + 1}. ${describeSet(set)}" + if (set.confirmed) "" else "  (planned)",
+                        "${index + 1}. ${describeSet(set)}" + if (set.confirmed) "" else "  " + appString(R.string.planned),
                         modifier = Modifier
                             .weight(1f)
                             .clickable { editing = set }
                     )
                     // A copied set only counts once you confirm you really did it
                     if (!set.confirmed) {
-                        TextButton(onClick = { onConfirmSet(set.id) }) { Text("Done") }
+                        TextButton(onClick = { onConfirmSet(set.id) }) { Text(appString(R.string.done)) }
                     }
                 }
             }
@@ -379,13 +379,13 @@ private fun ExerciseCard(
             // Only the fields this exercise needs
             when (item.logType) {
                 LogType.WEIGHT_REPS -> {
-                    NumberField("Weight (kg)", weight, step = weightStep, decimal = true) {
+                    NumberField(appString(R.string.weight_kg), weight, step = weightStep, decimal = true) {
                         weight = it
                     }
-                    NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
+                    NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
                 }
                 LogType.REPS_ONLY ->
-                    NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
+                    NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
                 // Time is picked with two wheels (minutes and seconds), not typed
                 LogType.TIME ->
                     DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
@@ -398,10 +398,10 @@ private fun ExerciseCard(
                 FilterChip(
                     selected = warmUp,
                     onClick = { warmUp = !warmUp },
-                    label = { Text("Warm-up") }
+                    label = { Text(appString(R.string.warm_up)) }
                 )
                 Button(onClick = { onAddSet(weight, reps, seconds, warmUp) }) {
-                    Text("Add set")
+                    Text(appString(R.string.add_set))
                 }
             }
         }
@@ -443,35 +443,35 @@ private fun EditSetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit set") },
+        title = { Text(appString(R.string.edit_set)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (logType) {
                     LogType.WEIGHT_REPS -> {
-                        NumberField("Weight (kg)", weight, step = weightStep, decimal = true) {
+                        NumberField(appString(R.string.weight_kg), weight, step = weightStep, decimal = true) {
                             weight = it
                         }
-                        NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
+                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
                     }
                     LogType.REPS_ONLY ->
-                        NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
+                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
                     LogType.TIME ->
                         DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
                 }
                 FilterChip(
                     selected = warmUp,
                     onClick = { warmUp = !warmUp },
-                    label = { Text("Warm-up") }
+                    label = { Text(appString(R.string.warm_up)) }
                 )
                 TextButton(onClick = onDelete) {
-                    Text("Delete set", color = MaterialTheme.colorScheme.error)
+                    Text(appString(R.string.delete_set), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(weight, reps, seconds, warmUp) }) { Text("Save") }
+            TextButton(onClick = { onSave(weight, reps, seconds, warmUp) }) { Text(appString(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.cancel)) } }
     )
 }
 
@@ -539,10 +539,10 @@ private fun initialSeconds(last: SetEntry?): String =
 
 // One line of text for a saved set, for example "W  20 kg x 10"
 private fun describeSet(set: SetEntry): String {
-    val warm = if (set.setType == SetType.WARM_UP) "(warm-up) " else ""
+    val warm = if (set.setType == SetType.WARM_UP) appString(R.string.warm_up_paren) + " " else ""
     val text = when (val v = set.value) {
         is SetValue.WeightReps -> "${formatNumber(v.weightGrams.toDouble() / 1000)} kg x ${v.reps}"
-        is SetValue.RepsOnly -> "${v.reps} reps"
+        is SetValue.RepsOnly -> appString(R.string.reps_count, v.reps.toInt())
         is SetValue.Time -> formatDuration(v.durationSeconds.toInt())
     }
     return warm + text

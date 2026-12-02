@@ -33,16 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import uniffi.rise_core.LogType
 
-// "1 exercise", "3 exercises"
-private fun exerciseCountText(count: Int): String =
-    if (count == 1) "1 exercise" else "$count exercises"
-
 // The heart icon: filled in the accent colour for a favourite, grey otherwise
 @Composable
 private fun FavoriteIcon(favorite: Boolean) {
     Icon(
         Icons.Filled.Favorite,
-        contentDescription = if (favorite) "Remove from favourites" else "Add to favourites",
+        contentDescription = if (favorite) appString(R.string.fav_remove) else appString(R.string.fav_add),
         tint = if (favorite) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.outlineVariant
     )
@@ -68,25 +64,25 @@ fun WorkoutsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Workouts", style = MaterialTheme.typography.headlineMedium)
+        Text(appString(R.string.workouts_title), style = MaterialTheme.typography.headlineMedium)
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { showNewDialog = true }) { Text("New workout") }
+            Button(onClick = { showNewDialog = true }) { Text(appString(R.string.new_workout)) }
             OutlinedButton(onClick = { viewModel.copyLastWorkout(onWorkoutStarted) }) {
-                Text("Repeat last workout")
+                Text(appString(R.string.home_repeat_last))
             }
-            OutlinedButton(onClick = onOpenCatalogue) { Text("Exercise catalogue") }
+            OutlinedButton(onClick = onOpenCatalogue) { Text(appString(R.string.exercise_catalogue)) }
         }
 
         when (val current = state) {
-            TemplatesUiState.Loading -> Text("Loading...")
-            is TemplatesUiState.Error -> Text("Error: ${current.message}")
+            TemplatesUiState.Loading -> Text(appString(R.string.loading))
+            is TemplatesUiState.Error -> Text(appString(R.string.error_prefix, current.message))
             is TemplatesUiState.Ready -> {
                 if (current.message != null) {
                     Text(current.message, color = MaterialTheme.colorScheme.error)
                 }
                 if (current.templates.isEmpty()) {
-                    Text("No workouts yet. Create one to start in a few taps.")
+                    Text(appString(R.string.workouts_empty))
                 }
                 current.templates.forEach { summary ->
                     Card(
@@ -115,7 +111,7 @@ fun WorkoutsScreen(
                             }
                             Button(onClick = {
                                 viewModel.startFromTemplate(summary.template.id, onWorkoutStarted)
-                            }) { Text("Start") }
+                            }) { Text(appString(R.string.start)) }
                         }
                     }
                 }
@@ -140,21 +136,21 @@ private fun NewTemplateDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit)
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New workout") },
+        title = { Text(appString(R.string.new_workout)) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name (for example Push day)") },
+                label = { Text(appString(R.string.new_workout_hint)) },
                 singleLine = true
             )
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = { onCreate(name) }) {
-                Text("Create")
+                Text(appString(R.string.create))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.cancel)) } }
     )
 }
 
@@ -176,12 +172,12 @@ fun TemplateEditorScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         when (val current = state) {
-            TemplateEditorUiState.Loading -> Text("Loading...")
-            is TemplateEditorUiState.Error -> Text("Error: ${current.message}")
+            TemplateEditorUiState.Loading -> Text(appString(R.string.loading))
+            is TemplateEditorUiState.Error -> Text(appString(R.string.error_prefix, current.message))
             is TemplateEditorUiState.Ready -> {
                 val detail = current.detail
                 if (detail == null) {
-                    Text("This workout does not exist anymore.")
+                    Text(appString(R.string.template_missing))
                 } else {
                     TemplateEditorContent(
                         detail = detail,
@@ -212,7 +208,7 @@ private fun TemplateEditorContent(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Name") },
+            label = { Text(appString(R.string.name)) },
             singleLine = true,
             modifier = Modifier.weight(1f)
         )
@@ -222,7 +218,7 @@ private fun TemplateEditorContent(
     }
     if (name.trim() != detail.template.name) {
         Button(onClick = { viewModel.rename(name) }, enabled = name.isNotBlank()) {
-            Text("Save name")
+            Text(appString(R.string.save_name))
         }
     }
 
@@ -231,7 +227,7 @@ private fun TemplateEditorContent(
     }
 
     if (detail.items.isEmpty()) {
-        Text("No exercises yet. Add the first one.")
+        Text(appString(R.string.workout_no_exercises))
     }
     detail.items.forEachIndexed { index, item ->
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -252,13 +248,13 @@ private fun TemplateEditorContent(
                     TextButton(
                         enabled = index > 0,
                         onClick = { viewModel.move(item.id, up = true) }
-                    ) { Text("Up") }
+                    ) { Text(appString(R.string.up)) }
                     TextButton(
                         enabled = index < detail.items.size - 1,
                         onClick = { viewModel.move(item.id, up = false) }
-                    ) { Text("Down") }
+                    ) { Text(appString(R.string.down)) }
                     TextButton(onClick = { viewModel.removeExercise(item.id) }) {
-                        Text("Remove", color = MaterialTheme.colorScheme.error)
+                        Text(appString(R.string.remove), color = MaterialTheme.colorScheme.error)
                     }
                 }
 
@@ -268,42 +264,42 @@ private fun TemplateEditorContent(
                 val value = item.targetValue ?: if (timed) 30 else 10
                 val rest = item.restSeconds ?: 90
                 val valueStep = if (timed) 5 else 1
-                Stepper("Sets", "$sets",
+                Stepper(appString(R.string.sets), "$sets",
                     onMinus = { viewModel.updateTargets(item, sets - 1, value, rest) },
                     onPlus = { viewModel.updateTargets(item, sets + 1, value, rest) })
                 if (timed) {
                     // Minutes and seconds on two wheels
-                    Text("Time")
+                    Text(appString(R.string.time))
                     DurationPicker(value, { viewModel.updateTargets(item, sets, it, rest) })
                 } else {
-                    Stepper("Reps", "$value",
+                    Stepper(appString(R.string.reps), "$value",
                         onMinus = { viewModel.updateTargets(item, sets, value - valueStep, rest) },
                         onPlus = { viewModel.updateTargets(item, sets, value + valueStep, rest) })
                 }
-                Stepper("Rest", formatDuration(rest),
+                Stepper(appString(R.string.rest), formatDuration(rest),
                     onMinus = { viewModel.updateTargets(item, sets, value, rest - 15) },
                     onPlus = { viewModel.updateTargets(item, sets, value, rest + 15) })
             }
         }
     }
 
-    Button(onClick = onAddExercise) { Text("Add exercise") }
+    Button(onClick = onAddExercise) { Text(appString(R.string.add_exercise)) }
     TextButton(onClick = { confirmDelete = true }) {
-        Text("Delete this workout", color = MaterialTheme.colorScheme.error)
+        Text(appString(R.string.delete_this_workout), color = MaterialTheme.colorScheme.error)
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete workout?") },
-            text = { Text("The workouts you already did with it are kept.") },
+            title = { Text(appString(R.string.delete_workout_title)) },
+            text = { Text(appString(R.string.delete_workout_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     viewModel.delete(onDeleted)
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(appString(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(appString(R.string.cancel)) } }
         )
     }
 }

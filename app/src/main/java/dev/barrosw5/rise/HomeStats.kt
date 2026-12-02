@@ -56,7 +56,7 @@ class HomeStatsViewModel(private val repository: RiseRepository) : ViewModel() {
             _state.value = try {
                 HomeStatsUiState.Ready(repository.loadHomeStats())
             } catch (e: StoreException) {
-                HomeStatsUiState.Error(e.message ?: "Could not load the summary")
+                HomeStatsUiState.Error(storeMessage(e, R.string.load_summary_failed))
             }
         }
     }
@@ -77,18 +77,18 @@ fun HomeStatsSection(stats: HomeStats, modifier: Modifier = Modifier) {
     val summary = stats.summary
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Last 7 days", style = MaterialTheme.typography.titleMedium)
+        Text(appString(R.string.last_7_days), style = MaterialTheme.typography.titleMedium)
         WeekStrip(activeDays = summary.activeDays.toSet(), today = stats.todayDay)
 
-        Text("Last 30 days", style = MaterialTheme.typography.titleMedium)
+        Text(appString(R.string.last_30_days), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Workouts", summary.workouts.toString(), Modifier.weight(1f))
-            StatTile("Sets", summary.sets.toString(), Modifier.weight(1f))
-            StatTile("Time", formatTotalTime(summary.totalSeconds.toInt()), Modifier.weight(1f))
+            StatTile(appString(R.string.stat_workouts), summary.workouts.toString(), Modifier.weight(1f))
+            StatTile(appString(R.string.stat_sets), summary.sets.toString(), Modifier.weight(1f))
+            StatTile(appString(R.string.stat_time), formatTotalTime(summary.totalSeconds.toInt()), Modifier.weight(1f))
         }
 
         if (summary.muscles.isNotEmpty()) {
-            Text("Sets by muscle group", style = MaterialTheme.typography.titleMedium)
+            Text(appString(R.string.sets_by_muscle), style = MaterialTheme.typography.titleMedium)
             val most = summary.muscles.maxOf { it.sets }.coerceAtLeast(1u)
             summary.muscles.take(6).forEach { entry ->
                 Row(

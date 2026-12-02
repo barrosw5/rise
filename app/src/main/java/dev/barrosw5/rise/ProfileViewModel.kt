@@ -42,6 +42,10 @@ class ProfileViewModel(
 
     fun setWeightStepKg(step: Double) = settings.setWeightStepKg(step)
 
+    val language: StateFlow<AppLanguage> = settings.language
+
+    fun setLanguage(language: AppLanguage) = settings.setLanguage(language)
+
     val defaultRestSeconds: StateFlow<Int> = settings.defaultRestSeconds
 
     fun setDefaultRestSeconds(seconds: Int) = settings.setDefaultRestSeconds(seconds)
@@ -59,11 +63,11 @@ class ProfileViewModel(
         val birthYear = parseOptionalNumber(birthYearText)
         val height = parseOptionalNumber(heightText)
         if (birthYear.isFailure || height.isFailure) {
-            viewModelScope.launch { refresh("Birth year and height must be whole numbers") }
+            viewModelScope.launch { refresh(appString(R.string.profile_numbers)) }
             return
         }
 
-        write("Profile saved") {
+        write(appString(R.string.profile_saved)) {
             repository.saveProfile(sex, birthYear.getOrNull(), height.getOrNull(), mode)
         }
     }
@@ -72,13 +76,13 @@ class ProfileViewModel(
         // Accepts both 72.5 and 72,5
         val kg = kgText.trim().replace(',', '.').toDoubleOrNull()
         if (kg == null || kg <= 0.0 || kg > 500.0) {
-            viewModelScope.launch { refresh("Enter a weight in kg, for example 72,5") }
+            viewModelScope.launch { refresh(appString(R.string.weight_example)) }
             return
         }
 
         // Rust stores whole grams, so 72.5 kg becomes 72500
         val grams = (kg * 1000).roundToLong().toUInt()
-        write("Weight saved") { repository.addBodyWeight(grams) }
+        write(appString(R.string.weight_saved)) { repository.addBodyWeight(grams) }
     }
 
     // Runs a write, then reads everything again with a message for the user
@@ -89,7 +93,7 @@ class ProfileViewModel(
                 successMessage
             } catch (e: StoreException) {
                 // Rust validation errors carry a readable message
-                e.message ?: "Could not save"
+                storeMessage(e, R.string.save_failed)
             }
             refresh(message)
         }
@@ -103,7 +107,7 @@ class ProfileViewModel(
                 message = message
             )
         } catch (e: StoreException) {
-            ProfileUiState.Error(e.message ?: "Could not load the profile")
+            ProfileUiState.Error(storeMessage(e, R.string.load_profile_failed))
         }
     }
 

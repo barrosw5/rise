@@ -1,5 +1,6 @@
 package dev.barrosw5.rise
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,15 +19,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import dev.barrosw5.rise.ui.theme.RiseTheme
 import uniffi.rise_core.greeting
 
 class MainActivity : ComponentActivity() {
+
+    // Runs before anything is drawn: gives the activity the language chosen in the Profile
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val settings = (application as RiseApplication).settings
+
+        // When the language changes, rebuild the screen so every text is read again.
+        // drop(1) skips the value it has right now: only real changes matter.
+        lifecycleScope.launch {
+            settings.language.drop(1).collect { recreate() }
+        }
 
         setContent {
             val themeMode by settings.themeMode.collectAsState()

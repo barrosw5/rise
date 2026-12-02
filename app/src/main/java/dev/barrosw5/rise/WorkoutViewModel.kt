@@ -56,7 +56,7 @@ class WorkoutViewModel(
 
     // `onStarted` runs after the workout exists, so the screen can navigate to it
     fun startWorkout(onStarted: () -> Unit) {
-        write(onSuccess = onStarted) { repository.startWorkout("Workout") }
+        write(onSuccess = onStarted) { repository.startWorkout(appString(R.string.default_workout_name)) }
     }
 
     fun addExercise(exerciseId: String) {
@@ -75,7 +75,7 @@ class WorkoutViewModel(
     ) {
         val value = buildSetValue(logType, weightText, repsText, secondsText)
         if (value == null) {
-            showMessage("Fill in the fields of the set with numbers")
+            showMessage(appString(R.string.set_fields_numbers))
             return
         }
         val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
@@ -103,7 +103,7 @@ class WorkoutViewModel(
     ) {
         val value = buildSetValue(logType, weightText, repsText, secondsText)
         if (value == null) {
-            showMessage("Fill in the fields of the set with numbers")
+            showMessage(appString(R.string.set_fields_numbers))
             return
         }
         val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
@@ -141,10 +141,10 @@ class WorkoutViewModel(
                 action()
             } catch (e: StoreException.Validation) {
                 // A wrong value (for example 0 reps) is not a crash: keep the screen, say why
-                showMessage(e.message ?: "Invalid value")
+                showMessage(storeMessage(e, R.string.invalid_value))
                 return@launch
             } catch (e: StoreException) {
-                _state.value = WorkoutUiState.Error(e.message ?: "Database error")
+                _state.value = WorkoutUiState.Error(storeMessage(e, R.string.db_error))
                 return@launch
             }
             load()
@@ -190,7 +190,7 @@ class WorkoutViewModel(
         _state.value = try {
             WorkoutUiState.Ready(repository.loadActiveWorkout())
         } catch (e: StoreException) {
-            WorkoutUiState.Error(e.message ?: "Could not load the workout")
+            WorkoutUiState.Error(storeMessage(e, R.string.load_workout_failed))
         }
     }
 

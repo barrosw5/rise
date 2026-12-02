@@ -66,7 +66,7 @@ fun ExerciseScreen(
     var showDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.padding(horizontal = 16.dp)) {
-        Button(onClick = { showDialog = true }) { Text("New exercise") }
+        Button(onClick = { showDialog = true }) { Text(appString(R.string.new_exercise)) }
 
         if (message != null) {
             // Tapping the message hides it
@@ -81,35 +81,35 @@ fun ExerciseScreen(
             value = filters.query,
             // copy() builds a new filters object with only this field changed
             onValueChange = { viewModel.setFilters(filters.copy(query = it)) },
-            label = { Text("Search by exercise name...") },
+            label = { Text(appString(R.string.search_hint)) },
             singleLine = true
         )
         // Buttons move to the next line when they do not fit
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EnumFilter("Muscles", Muscle.entries, filters.muscles) {
+            EnumFilter(appString(R.string.filter_muscles), Muscle.entries, filters.muscles) {
                 viewModel.setFilters(filters.copy(muscles = it))
             }
-            EnumFilter("Equipment", Equipment.entries, filters.equipment) {
+            EnumFilter(appString(R.string.filter_equipment), Equipment.entries, filters.equipment) {
                 viewModel.setFilters(filters.copy(equipment = it))
             }
-            EnumFilter("Force", Force.entries, filters.forces) {
+            EnumFilter(appString(R.string.filter_force), Force.entries, filters.forces) {
                 viewModel.setFilters(filters.copy(forces = it))
             }
-            EnumFilter("Level", Level.entries, filters.levels) {
+            EnumFilter(appString(R.string.filter_level), Level.entries, filters.levels) {
                 viewModel.setFilters(filters.copy(levels = it))
             }
-            EnumFilter("Mechanic", Mechanic.entries, filters.mechanics) {
+            EnumFilter(appString(R.string.filter_mechanic), Mechanic.entries, filters.mechanics) {
                 viewModel.setFilters(filters.copy(mechanics = it))
             }
-            EnumFilter("Category", Category.entries, filters.categories) {
+            EnumFilter(appString(R.string.filter_category), Category.entries, filters.categories) {
                 viewModel.setFilters(filters.copy(categories = it))
             }
         }
         when (val current = state) {
-            ExercisesUiState.Loading -> Text("Loading...")
-            is ExercisesUiState.Error -> Text("Error: ${current.message}")
+            ExercisesUiState.Loading -> Text(appString(R.string.loading))
+            is ExercisesUiState.Error -> Text(appString(R.string.error_prefix, current.message))
             is ExercisesUiState.Ready -> {
-                Text("Number of Exercises: ${current.exercises.size}")
+                Text(appString(R.string.number_of_exercises, current.exercises.size))
                 ExercisesList(
                     exercises = current.exercises,
                     // A pick wins over opening the details
@@ -159,7 +159,7 @@ private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(exercise.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                exercise.primaryMuscles.joinToString { it.pretty() }.ifEmpty { "No muscle set" },
+                exercise.primaryMuscles.joinToString { it.pretty() }.ifEmpty { appString(R.string.no_muscle) },
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
@@ -198,7 +198,7 @@ private fun NewExerciseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New exercise") },
+        title = { Text(appString(R.string.new_exercise)) },
         text = {
             // The form is taller than a dialog, so it scrolls
             Column(
@@ -208,67 +208,67 @@ private fun NewExerciseDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(appString(R.string.name)) },
                     singleLine = true
                 )
 
                 // What is logged for each set
-                Text("Log", style = MaterialTheme.typography.titleSmall)
+                Text(appString(R.string.log_label), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = logType == LogType.WEIGHT_REPS,
                         onClick = { logType = LogType.WEIGHT_REPS },
-                        label = { Text("Weight + reps") }
+                        label = { Text(appString(R.string.log_weight_reps)) }
                     )
                     FilterChip(
                         selected = logType == LogType.REPS_ONLY,
                         onClick = { logType = LogType.REPS_ONLY },
-                        label = { Text("Reps only") }
+                        label = { Text(appString(R.string.log_reps_only)) }
                     )
                     FilterChip(
                         selected = logType == LogType.TIME,
                         onClick = { logType = LogType.TIME },
-                        label = { Text("Time") }
+                        label = { Text(appString(R.string.log_time)) }
                     )
                 }
 
-                EnumPicker("Category", Category.entries, category, allowNone = false) {
+                EnumPicker(appString(R.string.filter_category), Category.entries, category, allowNone = false) {
                     category = it ?: category
                 }
-                EnumPicker("Level", Level.entries, level, allowNone = false) {
+                EnumPicker(appString(R.string.filter_level), Level.entries, level, allowNone = false) {
                     level = it ?: level
                 }
-                EnumPicker("Equipment", Equipment.entries, equipment, allowNone = true) {
+                EnumPicker(appString(R.string.filter_equipment), Equipment.entries, equipment, allowNone = true) {
                     equipment = it
                 }
-                EnumPicker("Force", Force.entries, force, allowNone = true) { force = it }
-                EnumPicker("Mechanic", Mechanic.entries, mechanic, allowNone = true) {
+                EnumPicker(appString(R.string.filter_force), Force.entries, force, allowNone = true) { force = it }
+                EnumPicker(appString(R.string.filter_mechanic), Mechanic.entries, mechanic, allowNone = true) {
                     mechanic = it
                 }
 
-                EnumFilter("Primary muscles", Muscle.entries, primaryMuscles) {
+                EnumFilter(appString(R.string.primary_muscles), Muscle.entries, primaryMuscles) {
                     primaryMuscles = it
                 }
-                EnumFilter("Secondary muscles", Muscle.entries, secondaryMuscles) {
+                EnumFilter(appString(R.string.secondary_muscles), Muscle.entries, secondaryMuscles) {
                     secondaryMuscles = it
                 }
 
                 OutlinedTextField(
                     value = instructions,
                     onValueChange = { instructions = it },
-                    label = { Text("Instructions (one step per line)") },
+                    label = { Text(appString(R.string.instructions_hint)) },
                     minLines = 3
                 )
 
-                Text("Images (up to 5)", style = MaterialTheme.typography.titleSmall)
+                Text(appString(R.string.images_title), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         imagePicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
-                    }) { Text("Choose images (${imageUris.size})") }
+                    }) { Text(appString(R.string.choose_images, imageUris.size)) }
                     if (imageUris.isNotEmpty()) {
-                        TextButton(onClick = { imageUris = emptyList() }) { Text("Clear") }
+                        TextButton(onClick = { imageUris = emptyList() }) { Text(appString(R.string.clear)) }
                     }
                 }
             }
@@ -295,10 +295,10 @@ private fun NewExerciseDialog(
                     )
                     onCreate(exercise, imageUris)
                 }
-            ) { Text("Create") }
+            ) { Text(appString(R.string.create)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(appString(R.string.cancel)) }
         }
     )
 }
@@ -316,12 +316,12 @@ fun <T : Enum<T>> EnumPicker(
 
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text("$label: ${selected?.pretty() ?: "none"}")
+            Text("$label: ${selected?.pretty() ?: appString(R.string.none)}")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (allowNone) {
                 DropdownMenuItem(
-                    text = { Text("none") },
+                    text = { Text(appString(R.string.none)) },
                     onClick = {
                         onSelect(null)
                         expanded = false
