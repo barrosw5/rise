@@ -1,7 +1,10 @@
 package dev.barrosw5.rise
 
+import uniffi.rise_core.ExerciseProgress
+import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.TimeZone
 import uniffi.rise_core.BodyWeightEntry
 import uniffi.rise_core.Category
@@ -36,7 +39,9 @@ data class TemplateItem(
     val targetSets: Int?,
     // Reps, or seconds for timed exercises
     val targetValue: Int?,
-    val restSeconds: Int?
+    val restSeconds: Int?,
+    // Heaviest weight of the last finished workout with this exercise, in grams (null: none)
+    val lastWeightGrams: Int?
 )
 
 data class TemplateDetail(val template: Template, val items: List<TemplateItem>)
@@ -56,6 +61,22 @@ data class WorkoutExerciseItem(
     val targetValue: Int?,
     val restSeconds: Int?
 )
+
+// Sets that really happened (a planned set and a warm-up do not count)
+fun WorkoutExerciseItem.doneCount(): Int =
+    sets.count { it.confirmed && it.setType == SetType.NORMAL }
+
+// How many sets this exercise has in total: what the routine asks for, or more if the
+// workout already has more planned. Null for a free exercise with no plan.
+fun WorkoutExerciseItem.totalSets(): Int? {
+    val planned = doneCount() + sets.count { !it.confirmed }
+    return maxOf(targetSets ?: 0, planned).takeIf { it > 0 }
+}
+
+fun WorkoutExerciseItem.isDone(): Boolean = totalSets()?.let { doneCount() >= it } ?: false
+
+// A finished workout in the list of past workouts
+data class FinishedWorkoutSummary(val workout: uniffi.rise_core.Workout, val exerciseCount: Int)
 
 // What the workout screen needs: the unfinished workout and its exercises
 data class WorkoutDetail(
@@ -100,6 +121,29 @@ class RiseRepository(private val dbPath: String) {
             )
         }
 
+    // Writes the backup (JSON made by Rust) to a file the user chose. The Uri comes from the
+    // system file picker (Storage Access Framework), so no storage permission is needed.
+    suspend fun exportBackupTo(uri: Uri) = withContext(Dispatchers.IO) {
+        val json = store.exportBackup(nowSeconds())
+        val stream = RiseApplication.instance.contentResolver.openOutputStream(uri, "wt")
+            ?: throw IOException("cannot open $uri")
+        // "wt" truncates: an old, longer file does not leave garbage at the end
+        stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+    }
+
+    // Reads a backup file and REPLACES all user data with it (Rust validates first)
+    suspend fun importBackupFrom(uri: Uri) = withContext(Dispatchers.IO) {
+        val json = RiseApplication.instance.contentResolver.openInputStream(uri)
+            ?.use { it.readBytes().toString(Charsets.UTF_8) }
+            ?: throw IOException("cannot open $uri")
+        store.importBackup(json)
+    }
+
+    // Deletes all user data; only the catalogue and the starter routines are left
+    suspend fun resetAllData() = withContext(Dispatchers.IO) {
+        store.resetAllData()
+    }
+
     suspend fun getExercise(id: String): Exercise = withContext(Dispatchers.IO) {
         store.getExercise(id, language())
     }
@@ -131,7 +175,11 @@ class RiseRepository(private val dbPath: String) {
                 logType = store.exerciseLogType(item.exerciseId),
                 targetSets = item.targetSets?.toInt(),
                 targetValue = item.targetValue?.toInt(),
-                restSeconds = item.restSeconds?.toInt()
+                restSeconds = item.restSeconds?.toInt(),
+                lastWeightGrams = store.lastPerformance(item.exerciseId)
+                    .filter { it.setType == SetType.NORMAL }
+                    .mapNotNull { (it.value as? SetValue.WeightReps)?.weightGrams?.toInt() }
+                    .maxOrNull()
             )
         }
         TemplateDetail(template, items)
@@ -179,13 +227,9 @@ class RiseRepository(private val dbPath: String) {
         )
     }
 
-    // Both return the id of the new workout
+    // Returns the id of the new workout
     suspend fun startWorkoutFromTemplate(templateId: Long): Long = withContext(Dispatchers.IO) {
         store.startWorkoutFromTemplate(templateId, nowSeconds())
-    }
-
-    suspend fun copyLastWorkout(): Long = withContext(Dispatchers.IO) {
-        store.copyLastWorkout(nowSeconds())
     }
 
     // Returns the id of the new exercise
@@ -204,6 +248,25 @@ class RiseRepository(private val dbPath: String) {
             summary = store.homeSummary(since, offsetSeconds),
             todayDay = Math.floorDiv(nowMs / 1000 + offsetSeconds, 86_400L)
         )
+    }
+
+    // The Stats tab for the last `days` days (null = everything)
+    suspend fun loadStats(days: Int?): StatsData = withContext(Dispatchers.IO) {
+        val nowMs = System.currentTimeMillis()
+        val offsetSeconds = TimeZone.getDefault().getOffset(nowMs) / 1000
+        val now = nowMs / 1000
+        val since = if (days == null) 0L else now - days * 86_400L
+        StatsData(
+            overview = store.statsOverview(since, now, offsetSeconds, language()),
+            weights = store.listBodyWeights(),
+            todayDay = Math.floorDiv(now + offsetSeconds, 86_400L),
+            since = since
+        )
+    }
+
+    // Records and history of one exercise
+    suspend fun exerciseProgress(exerciseId: String): ExerciseProgress = withContext(Dispatchers.IO) {
+        store.exerciseProgress(exerciseId)
     }
 
     // Null when the profile was never saved
@@ -231,7 +294,29 @@ class RiseRepository(private val dbPath: String) {
 
     // Null when there is no unfinished workout
     suspend fun loadActiveWorkout(): WorkoutDetail? = withContext(Dispatchers.IO) {
-        val workout = store.getActiveWorkout() ?: return@withContext null
+        store.getActiveWorkout()?.let { buildWorkoutDetail(it) }
+    }
+
+    // The most recent finished workouts, newest first, each with its exercise count
+    suspend fun loadFinishedWorkouts(limit: Int = 30): List<FinishedWorkoutSummary> =
+        withContext(Dispatchers.IO) {
+            store.listFinishedWorkouts(limit.toUInt()).map { workout ->
+                FinishedWorkoutSummary(workout, store.listWorkoutExercises(workout.id).size)
+            }
+        }
+
+    // One finished workout with everything that was done in it. Null if it does not exist.
+    suspend fun loadWorkout(id: Long): WorkoutDetail? = withContext(Dispatchers.IO) {
+        store.getWorkout(id)?.let { buildWorkoutDetail(it) }
+    }
+
+    // Starts a new workout that repeats a finished one; returns the id of the new workout
+    suspend fun copyWorkout(sourceId: Long): Long = withContext(Dispatchers.IO) {
+        store.copyWorkout(sourceId, nowSeconds())
+    }
+
+    // Must run on the IO dispatcher (callers above do)
+    private fun buildWorkoutDetail(workout: uniffi.rise_core.Workout): WorkoutDetail {
         // exercise id -> what the routine asks for, when the workout came from a routine
         val targets = workout.templateId
             ?.let { store.listTemplateExercises(it) }
@@ -253,7 +338,7 @@ class RiseRepository(private val dbPath: String) {
                 restSeconds = targets[entry.exerciseId]?.restSeconds?.toInt()
             )
         }
-        WorkoutDetail(workout.id, workout.name, workout.startedAt, exercises)
+        return WorkoutDetail(workout.id, workout.name, workout.startedAt, exercises)
     }
 
     suspend fun startWorkout(name: String): Long = withContext(Dispatchers.IO) {

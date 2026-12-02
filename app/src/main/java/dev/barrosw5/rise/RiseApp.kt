@@ -1,19 +1,26 @@
 package dev.barrosw5.rise
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,10 +56,19 @@ object Routes {
 
     fun exerciseDetail(id: String) = "exercise/${Uri.encode(id)}"
 
-    // The editor of one routine, and the catalogue opened to add an exercise to it
+    // The list of past workouts, and one of them with what was done
+    const val HISTORY = "history"
+    const val HISTORY_DETAIL = "history/{id}"
+
+    fun historyDetail(id: Long) = "history/$id"
+
+    // The overview of one routine (what is in it, and Start), its editor, and the
+    // catalogue opened to add an exercise to it
+    const val TEMPLATE_VIEW = "template/{id}/view"
     const val TEMPLATE_EDITOR = "template/{id}"
     const val TEMPLATE_PICK = "template/{id}/pick"
 
+    fun templateView(id: Long) = "template/$id/view"
     fun templateEditor(id: Long) = "template/$id"
     fun templatePick(id: Long) = "template/$id/pick"
 }
@@ -61,10 +77,10 @@ object Routes {
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab(Routes.HOME, R.string.tab_home, Icons.Filled.Home),
-    Tab(Routes.WORKOUTS, R.string.tab_workouts, Icons.AutoMirrored.Filled.List),
-    Tab(Routes.STATS, R.string.tab_stats, Icons.Filled.Info),
-    Tab(Routes.PROFILE, R.string.tab_profile, Icons.Filled.Person)
+    Tab(Routes.HOME, R.string.tab_home, RiseIcons.Home),
+    Tab(Routes.WORKOUTS, R.string.tab_workouts, RiseIcons.Dumbbell),
+    Tab(Routes.STATS, R.string.tab_stats, RiseIcons.Chart),
+    Tab(Routes.PROFILE, R.string.tab_profile, RiseIcons.Person)
 )
 
 // The root of the app: bottom bar + the screen of the current route
@@ -77,31 +93,24 @@ fun RiseApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    // Opens a tab the way the bottom bar does (also used by "See stats" on Home)
+    val openTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            // Tabs do not pile up: going back from any tab returns to Home
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            // Tapping the current tab again does not open a copy
+            launchSingleTop = true
+            // Coming back to a tab restores what it showed before
+            restoreState = true
+        }
+    }
+
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             // Hidden on full-screen pages such as the active workout
             if (tabs.any { it.route == currentRoute }) {
-                NavigationBar {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    // Tabs do not pile up: going back from any tab returns to Home
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    // Tapping the current tab again does not open a copy
-                                    launchSingleTop = true
-                                    // Coming back to a tab restores what it showed before
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = appString(tab.label)) },
-                            label = { Text(appString(tab.label)) }
-                        )
-                    }
-                }
+                RiseBottomBar(currentRoute = currentRoute, onSelect = openTab)
             }
         }
     ) { innerPadding ->
@@ -112,21 +121,32 @@ fun RiseApp() {
         ) {
             composable(Routes.HOME) {
                 // Screens receive plain lambdas, not the navController
-                HomeScreen(onOpenWorkout = { navController.navigate(Routes.WORKOUT) })
+                HomeScreen(
+                    onOpenWorkout = { navController.navigate(Routes.WORKOUT) },
+                    onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    onOpenStats = { openTab(Routes.STATS) }
+                )
             }
             composable(Routes.WORKOUTS) {
                 WorkoutsScreen(
-                    onOpenTemplate = { navController.navigate(Routes.templateEditor(it)) },
+                    onOpenTemplate = { navController.navigate(Routes.templateView(it)) },
+                    onEditTemplate = { navController.navigate(Routes.templateEditor(it)) },
                     onOpenCatalogue = { navController.navigate(Routes.EXERCISES) },
+                    onOpenHistory = { navController.navigate(Routes.HISTORY) },
                     onWorkoutStarted = { navController.navigate(Routes.WORKOUT) }
                 )
             }
-            composable(Routes.STATS) { StatsScreen() }
+            composable(Routes.STATS) {
+                StatsScreen(onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) })
+            }
             composable(Routes.PROFILE) { ProfileScreen() }
 
             composable(Routes.EXERCISES) {
                 Column {
-                    BackButton(onBack = { navController.popBackStack() })
+                    BackButton(
+                        onBack = { navController.popBackStack() },
+                        title = appString(R.string.exercise_catalogue)
+                    )
                     ExerciseScreen(
                         onOpen = { navController.navigate(Routes.exerciseDetail(it.id)) }
                     )
@@ -153,6 +173,45 @@ fun RiseApp() {
                     )
                 }
             }
+            composable(Routes.HISTORY) {
+                HistoryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenWorkout = { navController.navigate(Routes.historyDetail(it)) }
+                )
+            }
+            composable(
+                route = Routes.HISTORY_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                PastWorkoutScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
+                    // The repeated workout replaces this page, so finishing returns to the list
+                    onStarted = {
+                        navController.navigate(Routes.WORKOUT) {
+                            popUpTo(Routes.HISTORY_DETAIL) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(
+                route = Routes.TEMPLATE_VIEW,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) { entry ->
+                val templateId = entry.arguments?.getLong("id") ?: 0L
+                TemplateOverviewScreen(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate(Routes.templateEditor(templateId)) },
+                    onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
+                    // The overview is replaced by the workout, so finishing goes back to the list
+                    onStarted = {
+                        navController.navigate(Routes.WORKOUT) {
+                            popUpTo(Routes.TEMPLATE_VIEW) { inclusive = true }
+                        }
+                    },
+                    onDeleted = { navController.popBackStack() }
+                )
+            }
             composable(
                 route = Routes.TEMPLATE_EDITOR,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
@@ -162,7 +221,9 @@ fun RiseApp() {
                     BackButton(onBack = { navController.popBackStack() })
                     TemplateEditorScreen(
                         onAddExercise = { navController.navigate(Routes.templatePick(templateId)) },
-                        onDeleted = { navController.popBackStack() }
+                        onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
+                        // The overview below it would show a missing routine, so skip both
+                        onDeleted = { navController.popBackStack(Routes.WORKOUTS, inclusive = false) }
                     )
                 }
             }
@@ -179,12 +240,16 @@ fun RiseApp() {
                     factory = TemplateEditorViewModel.Factory
                 )
                 Column {
-                    BackButton(onBack = { navController.popBackStack() })
-                    Text(
+                    BackButton(
+                        onBack = { navController.popBackStack() },
+                        title = appString(R.string.add_exercise)
+                    )
+                    EmptyNote(
                         appString(R.string.tap_to_add),
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = ScreenPadding)
                     )
                     ExerciseScreen(
+                        onOpen = { navController.navigate(Routes.exerciseDetail(it.id)) },
                         onPick = { exercise ->
                             editorViewModel.addExercise(exercise.id)
                             navController.popBackStack()
@@ -201,12 +266,16 @@ fun RiseApp() {
                     factory = WorkoutViewModel.Factory
                 )
                 Column {
-                    BackButton(onBack = { navController.popBackStack() })
-                    Text(
+                    BackButton(
+                        onBack = { navController.popBackStack() },
+                        title = appString(R.string.add_exercise)
+                    )
+                    EmptyNote(
                         appString(R.string.tap_to_add),
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = ScreenPadding)
                     )
                     ExerciseScreen(
+                        onOpen = { navController.navigate(Routes.exerciseDetail(it.id)) },
                         onPick = { exercise ->
                             workoutViewModel.addExercise(exercise.id)
                             navController.popBackStack()
@@ -218,15 +287,53 @@ fun RiseApp() {
     }
 }
 
+// The bar at the top of pages without a bottom bar
 @Composable
-fun StatsScreen(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(16.dp)) {
-        Text(appString(R.string.stats_title), style = MaterialTheme.typography.headlineMedium)
-        Text(appString(R.string.stats_placeholder))
-    }
+fun BackButton(onBack: () -> Unit, title: String? = null) {
+    TopBar(onBack = onBack, title = title)
 }
 
+// Our own bottom bar: an icon and a short name per tab. The open tab is drawn in the accent,
+// with a short line above it.
 @Composable
-fun BackButton(onBack: () -> Unit) {
-    TextButton(onClick = onBack) { Text(appString(R.string.back)) }
+private fun RiseBottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.background(colors.background)) {
+        Hairline()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(64.dp)
+        ) {
+            tabs.forEach { tab ->
+                val selected = tab.route == currentRoute
+                val tint = if (selected) colors.primary else colors.onSurfaceVariant
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable { onSelect(tab.route) },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(28.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                            .background(if (selected) colors.primary else Color.Transparent)
+                    )
+                    Box(Modifier.weight(1f))
+                    Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                    Text(
+                        appString(tab.label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tint,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Box(Modifier.weight(1f))
+                }
+            }
+        }
+    }
 }
