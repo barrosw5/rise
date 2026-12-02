@@ -23,4 +23,7 @@ app/src/main/java/uniffi/
 # Kotlin local build files
 .kotlin/
 
-*.apkrust/data/pt/.pending.json
+*.apk
+
+# Work file of the translation tool
+rust/data/pt/.pending.json
