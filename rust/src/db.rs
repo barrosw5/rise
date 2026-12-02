@@ -3,7 +3,7 @@ use crate::model::{
     BodyWeightEntry, DumbbellWeightMode, SetEntry, SetType, SetValue, Sex, UserProfile, Workout,
     WorkoutExercise, validate_birth_year, validate_height_cm, validate_set_value,
 };
-use crate::model::{Category, Equipment, Exercise, Force, Level, Mechanic, Muscle};
+use crate::model::{Category, Equipment, Exercise, Force, Level, Mechanic, Muscle, NewExercise};
 use crate::rules::{LogType, log_type};
 use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
@@ -159,22 +159,60 @@ fn row_to_exercise(row: &rusqlite::Row) -> Result<Exercise, rusqlite::Error> {
     })
 }
 
+// Serializes an enum to the same text the catalogue uses ("body only", "lower back"...)
+fn enum_text<T: serde::Serialize>(value: &T) -> Result<String, rusqlite::Error> {
+    serde_json::to_string(value)
+        .map(|text| text.trim_matches('"').to_string())
+        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
+}
+
+fn json_text<T: serde::Serialize>(value: &T) -> Result<String, rusqlite::Error> {
+    serde_json::to_string(value).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
+}
+
+// Keeps only the non-empty lines, without surrounding spaces
+fn clean_lines(lines: &[String]) -> Vec<String> {
+    lines
+        .iter()
+        .map(|line| line.trim().to_string())
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+
 pub fn create_custom_exercise(
     conn: &Connection,
-    name: &str,
-    log_type: &str,
-    primary_muscles: &[Muscle],
+    exercise: &NewExercise,
 ) -> Result<String, rusqlite::Error> {
     // Generate a unique ID (e.g. "custom_" + sanitized name)
-    let id = format!("custom_{}", name.trim().to_lowercase().replace(' ', "_"));
-    let muscles_json = serde_json::to_string(primary_muscles)
-        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    let id = format!(
+        "custom_{}",
+        exercise.name.trim().to_lowercase().replace(' ', "_")
+    );
+    let log_type_text = match exercise.log_type {
+        LogType::WeightReps => "WeightReps",
+        LogType::RepsOnly => "RepsOnly",
+        LogType::Time => "Time",
+    };
 
     conn.execute(
         "INSERT INTO exercise (
-            id, name, category, level, primary_muscles, secondary_muscles, instructions, images, log_type, is_custom
-        ) VALUES (?1, ?2, 'strength', 'beginner', ?3, '[]', '[]', '[]', ?4, 1);",
-        rusqlite::params![id, name.trim(), muscles_json, log_type],
+            id, name, category, equipment, force, level, mechanic,
+            primary_muscles, secondary_muscles, instructions, images, log_type, is_custom
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1);",
+        rusqlite::params![
+            id,
+            exercise.name.trim(),
+            enum_text(&exercise.category)?,
+            exercise.equipment.as_ref().map(enum_text).transpose()?,
+            exercise.force.as_ref().map(enum_text).transpose()?,
+            enum_text(&exercise.level)?,
+            exercise.mechanic.as_ref().map(enum_text).transpose()?,
+            json_text(&exercise.primary_muscles)?,
+            json_text(&exercise.secondary_muscles)?,
+            json_text(&clean_lines(&exercise.instructions))?,
+            json_text(&clean_lines(&exercise.images))?,
+            log_type_text,
+        ],
     )?;
 
     Ok(id)
@@ -612,24 +650,14 @@ impl RiseStore {
     }
 
     // Creates a custom exercise in the database and returns its ID
-    pub fn create_custom_exercise(
-        &self,
-        name: String,
-        log_type: LogType,
-        primary_muscles: Vec<Muscle>,
-    ) -> Result<String, StoreError> {
-        if name.trim().is_empty() {
+    pub fn create_custom_exercise(&self, exercise: NewExercise) -> Result<String, StoreError> {
+        if exercise.name.trim().is_empty() {
             return Err(StoreError::Validation(
                 "exercise name cannot be empty".to_string(),
             ));
         }
-        let log_type_str = match log_type {
-            LogType::WeightReps => "WeightReps",
-            LogType::RepsOnly => "RepsOnly",
-            LogType::Time => "Time",
-        };
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
-        match create_custom_exercise(&conn, &name, log_type_str, &primary_muscles) {
+        match create_custom_exercise(&conn, &exercise) {
             Ok(id) => Ok(id),
             // The id comes from the name, so a repeated name breaks the PRIMARY KEY
             Err(rusqlite::Error::SqliteFailure(err, _))
@@ -856,9 +884,7 @@ mod tests {
 
         let custom_id = create_custom_exercise(
             &conn,
-            "My Special Curl",
-            "WeightReps",
-            &[crate::model::Muscle::Biceps],
+            &NewExercise::simple("My Special Curl", LogType::WeightReps, vec![Muscle::Biceps]),
         )
         .expect("should insert custom exercise");
 
@@ -967,10 +993,16 @@ mod tests {
         assert_eq!(active.finished_at, None);
 
         // Exercises keep their order
-        let curl = create_custom_exercise(&conn, "Test Curl", "WeightReps", &[Muscle::Biceps])
-            .expect("should create");
-        let plank = create_custom_exercise(&conn, "Test Plank", "Time", &[Muscle::Abdominals])
-            .expect("should create");
+        let curl = create_custom_exercise(
+            &conn,
+            &NewExercise::simple("Test Curl", LogType::WeightReps, vec![Muscle::Biceps]),
+        )
+        .expect("should create");
+        let plank = create_custom_exercise(
+            &conn,
+            &NewExercise::simple("Test Plank", LogType::Time, vec![Muscle::Abdominals]),
+        )
+        .expect("should create");
         let we_curl = add_workout_exercise(&conn, workout_id, &curl).expect("should add");
         let we_plank = add_workout_exercise(&conn, workout_id, &plank).expect("should add");
         let exercises = list_workout_exercises(&conn, workout_id).expect("should list");
@@ -1048,7 +1080,11 @@ mod tests {
         );
 
         let exercise_id = store
-            .create_custom_exercise("Test Squat".to_string(), LogType::WeightReps, vec![])
+            .create_custom_exercise(NewExercise::simple(
+                "Test Squat",
+                LogType::WeightReps,
+                vec![],
+            ))
             .expect("should create");
         let we = store
             .add_workout_exercise(workout_id, exercise_id)
@@ -1096,7 +1132,11 @@ mod tests {
                 .start_workout("Reopen test".to_string(), None, 1_000)
                 .expect("should start");
             let exercise_id = store
-                .create_custom_exercise("Reopen Curl".to_string(), LogType::WeightReps, vec![])
+                .create_custom_exercise(NewExercise::simple(
+                    "Reopen Curl",
+                    LogType::WeightReps,
+                    vec![],
+                ))
                 .expect("should create");
             let we_id = store
                 .add_workout_exercise(workout_id, exercise_id)
@@ -1133,6 +1173,62 @@ mod tests {
     }
 
     #[test]
+    fn custom_exercise_keeps_every_field() {
+        let store = RiseStore::open_in_memory().expect("should open store");
+        let id = store
+            .create_custom_exercise(NewExercise {
+                name: "  Zzyzx Squat  ".to_string(),
+                category: Category::Powerlifting,
+                equipment: Some(Equipment::Barbell),
+                force: Some(Force::Push),
+                level: Level::Expert,
+                mechanic: Some(Mechanic::Compound),
+                primary_muscles: vec![Muscle::Quadriceps],
+                secondary_muscles: vec![Muscle::LowerBack, Muscle::Glutes],
+                // Blank lines and extra spaces are dropped
+                instructions: vec![
+                    " Hold the bar in the elbows ".to_string(),
+                    "".to_string(),
+                    "Squat down".to_string(),
+                ],
+                images: vec!["exercise_images/a.jpg".to_string()],
+                log_type: LogType::WeightReps,
+            })
+            .expect("should create");
+
+        let results = store
+            .search_exercises(
+                "zzyzx".to_string(),
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+            )
+            .expect("should search");
+        assert_eq!(results.len(), 1);
+        let ex = &results[0];
+        assert_eq!(ex.id, id);
+        assert_eq!(ex.name, "Zzyzx Squat");
+        assert_eq!(ex.category, Category::Powerlifting);
+        assert_eq!(ex.equipment, Some(Equipment::Barbell));
+        assert_eq!(ex.force, Some(Force::Push));
+        assert_eq!(ex.level, Level::Expert);
+        assert_eq!(ex.mechanic, Some(Mechanic::Compound));
+        assert_eq!(ex.primary_muscles, vec![Muscle::Quadriceps]);
+        assert_eq!(
+            ex.secondary_muscles,
+            vec![Muscle::LowerBack, Muscle::Glutes]
+        );
+        assert_eq!(
+            ex.instructions,
+            vec!["Hold the bar in the elbows", "Squat down"]
+        );
+        assert_eq!(ex.images, vec!["exercise_images/a.jpg"]);
+    }
+
+    #[test]
     fn rise_store_counts_exercises() {
         let store = RiseStore::open_in_memory().expect("should open in-memory store");
         let count = store.exercise_count().expect("should count exercises");
@@ -1144,11 +1240,11 @@ mod tests {
         let store = RiseStore::open_in_memory().expect("should open in-memory store");
 
         let custom_id = store
-            .create_custom_exercise(
-                "My Unique Rise Curl".to_string(),
+            .create_custom_exercise(NewExercise::simple(
+                "My Unique Rise Curl",
                 LogType::WeightReps,
                 vec![Muscle::Biceps],
-            )
+            ))
             .expect("should create custom exercise");
 
         // Search custom exercise
@@ -1186,16 +1282,19 @@ mod tests {
         );
 
         // The same name twice is a validation error, not a storage error
-        let duplicate = store.create_custom_exercise(
-            "My Unique Rise Curl".to_string(),
+        let duplicate = store.create_custom_exercise(NewExercise::simple(
+            "My Unique Rise Curl",
             LogType::WeightReps,
             vec![Muscle::Biceps],
-        );
+        ));
         assert!(matches!(duplicate, Err(StoreError::Validation(_))));
 
         // Empty name should fail validation
-        let empty_err =
-            store.create_custom_exercise("   ".to_string(), LogType::RepsOnly, vec![Muscle::Chest]);
+        let empty_err = store.create_custom_exercise(NewExercise::simple(
+            "   ",
+            LogType::RepsOnly,
+            vec![Muscle::Chest],
+        ));
         assert!(matches!(empty_err, Err(StoreError::Validation(_))));
     }
 }

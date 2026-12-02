@@ -1,3 +1,4 @@
+use crate::rules::LogType;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
@@ -97,6 +98,44 @@ pub struct Exercise {
     pub category: Category,
     pub images: Vec<String>,
     pub id: String,
+}
+
+// Everything the user can fill in when creating a custom exercise.
+// It has the same fields as a catalogue exercise, plus how its sets are logged.
+#[derive(Debug, uniffi::Record)]
+pub struct NewExercise {
+    pub name: String,
+    pub category: Category,
+    pub equipment: Option<Equipment>,
+    pub force: Option<Force>,
+    pub level: Level,
+    pub mechanic: Option<Mechanic>,
+    pub primary_muscles: Vec<Muscle>,
+    pub secondary_muscles: Vec<Muscle>,
+    pub instructions: Vec<String>,
+    // Paths of image files saved by the app (not the catalogue's relative names)
+    pub images: Vec<String>,
+    pub log_type: LogType,
+}
+
+#[cfg(test)]
+impl NewExercise {
+    // Shortcut for tests: only the fields that matter, sensible defaults for the rest
+    pub fn simple(name: &str, log_type: LogType, primary_muscles: Vec<Muscle>) -> Self {
+        Self {
+            name: name.to_string(),
+            category: Category::Strength,
+            equipment: None,
+            force: None,
+            level: Level::Beginner,
+            mechanic: None,
+            primary_muscles,
+            secondary_muscles: vec![],
+            instructions: vec![],
+            images: vec![],
+            log_type,
+        }
+    }
 }
 
 // User biological sex for normative strength references
