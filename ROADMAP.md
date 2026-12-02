@@ -421,21 +421,21 @@ template          set_entry              (optional template_id)
 
 ### 3.6 User profile and body weight
 
-- [ ] Implement saving/reading `user_profile` (optional `sex`, `birth_year`, `height_cm` + `dumbbell_weight_mode`) using SQL parameters
-- [ ] Implement logging/listing `body_weight_entry` (weight in grams + UTC instant) with in-memory tests
+- [x] Implement saving/reading `user_profile` (optional `sex`, `birth_year`, `height_cm` + `dumbbell_weight_mode`) using SQL parameters
+- [x] Implement logging/listing `body_weight_entry` (weight in grams + UTC instant) with in-memory tests
 
 ### 3.7 Full workout lifecycle (save immediately)
 
-- [ ] Start a workout (`workout`) and return the active workout (`finished_at IS NULL`) so it can be resumed
-- [ ] Add exercises to the workout (`workout_exercise`) preserving order (`position`)
-- [ ] Save **each set right away** (`set_entry`), edit, delete and finish the workout (`finished_at`)
-- [ ] Always use query parameters (never concatenate text) and test the full lifecycle in memory
+- [x] Start a workout (`workout`) and return the active workout (`finished_at IS NULL`) so it can be resumed
+- [x] Add exercises to the workout (`workout_exercise`) preserving order (`position`)
+- [x] Save **each set right away** (`set_entry`), edit, delete and finish the workout (`finished_at`)
+- [x] Always use query parameters (never concatenate text) and test the full lifecycle in memory
 
 ### 3.8 Persistence and tidy up
 
-- [ ] Write a migration/reopen test confirming saved data is still there after closing and reopening `RiseStore`
-- [ ] Wire a minimal test flow on the phone (e.g. a temporary button/screen) to confirm saving a set, force-closing the app and reopening keeps the data
-- [ ] `cargo fmt`, `cargo clippy` and `cargo test` with no warnings or errors
+- [x] Write a migration/reopen test confirming saved data is still there after closing and reopening `RiseStore`
+- [x] Wire a minimal test flow on the phone (e.g. a temporary button/screen) to confirm saving a set, force-closing the app and reopening keeps the data
+- [x] `cargo fmt`, `cargo clippy` and `cargo test` with no warnings or errors
 
 **Done when:** you save a set, force-close the app, reopen it and the set is there.
 
@@ -446,9 +446,9 @@ template          set_entry              (optional template_id)
 **You learn:** ViewModel, `StateFlow`, coroutines, navigation and lists in Compose.
 
 - [ ] Create a Kotlin repository class that is the only one calling Rust (`RiseStore` and catalogue)
-- [ ] Make those calls on `Dispatchers.IO`
-- [ ] Represent screen state: loading, ready, error
-- [ ] Read the data again after each save
+- [x] Make those calls on `Dispatchers.IO`
+- [x] Represent screen state: loading, ready, error
+- [x] Read the data again after each save
 - [ ] Set up the base screen navigation in Compose and test the flow with your friend
 - [ ] Home screen: start or resume a workout (and quick access to profile/body weight)
 - [ ] Exercise screen: create and pick

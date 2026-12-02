@@ -421,21 +421,21 @@ template          set_entry              (template_id opcional)
 
 ### 3.6 Perfil do utilizador e peso corporal
 
-- [ ] Implementar guardar/ler `user_profile` (`sex`, `birth_year`, `height_cm` opcionais + `dumbbell_weight_mode`) com parâmetros SQL
-- [ ] Implementar registar/listar `body_weight_entry` (peso em gramas + instante UTC) com testes em memória
+- [x] Implementar guardar/ler `user_profile` (`sex`, `birth_year`, `height_cm` opcionais + `dumbbell_weight_mode`) com parâmetros SQL
+- [x] Implementar registar/listar `body_weight_entry` (peso em gramas + instante UTC) com testes em memória
 
 ### 3.7 Ciclo completo do treino (gravação imediata)
 
-- [ ] Iniciar um treino (`workout`) e devolver o treino ativo (`finished_at IS NULL`) para poder ser retomado
-- [ ] Adicionar exercícios ao treino (`workout_exercise`) mantendo a ordem (`position`)
-- [ ] Gravar **cada série no momento** (`set_entry`), editar, apagar e terminar o treino (`finished_at`)
-- [ ] Usar sempre parâmetros nas queries (nunca concatenar texto) e testar o ciclo completo em memória
+- [x] Iniciar um treino (`workout`) e devolver o treino ativo (`finished_at IS NULL`) para poder ser retomado
+- [x] Adicionar exercícios ao treino (`workout_exercise`) mantendo a ordem (`position`)
+- [x] Gravar **cada série no momento** (`set_entry`), editar, apagar e terminar o treino (`finished_at`)
+- [x] Usar sempre parâmetros nas queries (nunca concatenar texto) e testar o ciclo completo em memória
 
 ### 3.8 Persistência e arrumação
 
-- [ ] Escrever um teste de migração/reabertura que confirma que os dados gravados continuam lá depois de fechar e reabrir o `RiseStore`
-- [ ] Ligar um fluxo mínimo de teste no telemóvel (ex.: botão/ecrã temporário ou ecrã simples) para confirmar que gravar uma série, forçar o fecho da app e reabrir mantém os dados
-- [ ] `cargo fmt`, `cargo clippy` e `cargo test` sem avisos nem erros
+- [x] Escrever um teste de migração/reabertura que confirma que os dados gravados continuam lá depois de fechar e reabrir o `RiseStore`
+- [x] Ligar um fluxo mínimo de teste no telemóvel (ex.: botão/ecrã temporário ou ecrã simples) para confirmar que gravar uma série, forçar o fecho da app e reabrir mantém os dados
+- [x] `cargo fmt`, `cargo clippy` e `cargo test` sem avisos nem erros
 
 **Feito quando:** gravas uma série, forças o fecho da app, reabres e ela está lá.
 
@@ -446,9 +446,9 @@ template          set_entry              (template_id opcional)
 **Aprendes:** ViewModel, `StateFlow`, coroutines, navegação e listas em Compose.
 
 - [ ] Criar um repositório Kotlin que é o único a chamar o Rust (`RiseStore` e catálogo)
-- [ ] Fazer essas chamadas com `Dispatchers.IO`
-- [ ] Representar o estado do ecrã: a carregar, pronto, erro
-- [ ] Voltar a ler os dados depois de cada gravação
+- [x] Fazer essas chamadas com `Dispatchers.IO`
+- [x] Representar o estado do ecrã: a carregar, pronto, erro
+- [x] Voltar a ler os dados depois de cada gravação
 - [ ] Montar a navegação base entre ecrãs no Compose e testar o fluxo com o teu amigo
 - [ ] Ecrã inicial: começar ou retomar um treino (e acesso rápido ao perfil/peso corporal)
 - [ ] Ecrã de exercícios: criar e escolher
