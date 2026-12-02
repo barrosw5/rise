@@ -616,6 +616,12 @@ impl RiseStore {
         })
     }
 
+    // Returns one exercise by id (used to show names inside a workout)
+    pub fn get_exercise(&self, id: String) -> Result<Exercise, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(get_exercise(&conn, &id)?)
+    }
+
     // Returns total number of exercises (catalogue + custom) in the database
     pub fn exercise_count(&self) -> Result<u32, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
@@ -1086,6 +1092,13 @@ mod tests {
                 vec![],
             ))
             .expect("should create");
+        // The exercise can be read back by id
+        let loaded = store
+            .get_exercise(exercise_id.clone())
+            .expect("should find");
+        assert_eq!(loaded.name, "Test Squat");
+        assert!(store.get_exercise("nope".to_string()).is_err());
+
         let we = store
             .add_workout_exercise(workout_id, exercise_id)
             .expect("should add");
