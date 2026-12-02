@@ -103,6 +103,26 @@ pub fn seed_exercises(conn: &mut Connection) -> Result<(), rusqlite::Error> {
     Ok(())
 }
 
+// Reads how the sets of an exercise are logged (stored as text in the exercise table)
+pub fn get_log_type(conn: &Connection, exercise_id: &str) -> Result<LogType, rusqlite::Error> {
+    let text: String = conn.query_row(
+        "SELECT log_type FROM exercise WHERE id = ?1;",
+        [exercise_id],
+        |row| row.get(0),
+    )?;
+
+    match text.as_str() {
+        "WeightReps" => Ok(LogType::WeightReps),
+        "RepsOnly" => Ok(LogType::RepsOnly),
+        "Time" => Ok(LogType::Time),
+        other => Err(rusqlite::Error::FromSqlConversionFailure(
+            0,
+            rusqlite::types::Type::Text,
+            format!("unknown log type: {other}").into(),
+        )),
+    }
+}
+
 pub fn count_exercises(conn: &Connection) -> Result<u32, rusqlite::Error> {
     conn.query_row("SELECT COUNT(*) FROM exercise;", [], |row| row.get(0))
 }
@@ -622,6 +642,12 @@ impl RiseStore {
         Ok(get_exercise(&conn, &id)?)
     }
 
+    // Tells which values a set of this exercise needs (weight + reps, reps only, or time)
+    pub fn exercise_log_type(&self, id: String) -> Result<LogType, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(get_log_type(&conn, &id)?)
+    }
+
     // Returns total number of exercises (catalogue + custom) in the database
     pub fn exercise_count(&self) -> Result<u32, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
@@ -1097,6 +1123,19 @@ mod tests {
             .get_exercise(exercise_id.clone())
             .expect("should find");
         assert_eq!(loaded.name, "Test Squat");
+        assert_eq!(
+            store
+                .exercise_log_type(exercise_id.clone())
+                .expect("should read"),
+            LogType::WeightReps
+        );
+        // A catalogue exercise has its log type computed by the rules
+        assert_eq!(
+            store
+                .exercise_log_type("Barbell_Deadlift".to_string())
+                .expect("should read"),
+            LogType::WeightReps
+        );
         assert!(store.get_exercise("nope".to_string()).is_err());
 
         let we = store
