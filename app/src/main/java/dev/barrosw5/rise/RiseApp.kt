@@ -48,6 +48,13 @@ object Routes {
     const val EXERCISE_DETAIL = "exercise/{id}"
 
     fun exerciseDetail(id: String) = "exercise/${Uri.encode(id)}"
+
+    // The editor of one routine, and the catalogue opened to add an exercise to it
+    const val TEMPLATE_EDITOR = "template/{id}"
+    const val TEMPLATE_PICK = "template/{id}/pick"
+
+    fun templateEditor(id: Long) = "template/$id"
+    fun templatePick(id: Long) = "template/$id/pick"
 }
 
 // One button of the bottom bar
@@ -108,7 +115,11 @@ fun RiseApp() {
                 HomeScreen(onOpenWorkout = { navController.navigate(Routes.WORKOUT) })
             }
             composable(Routes.WORKOUTS) {
-                WorkoutsScreen(onOpenExercises = { navController.navigate(Routes.EXERCISES) })
+                WorkoutsScreen(
+                    onOpenTemplate = { navController.navigate(Routes.templateEditor(it)) },
+                    onOpenCatalogue = { navController.navigate(Routes.EXERCISES) },
+                    onWorkoutStarted = { navController.navigate(Routes.WORKOUT) }
+                )
             }
             composable(Routes.STATS) { StatsScreen() }
             composable(Routes.PROFILE) { ProfileScreen() }
@@ -141,6 +152,45 @@ fun RiseApp() {
                     )
                 }
             }
+            composable(
+                route = Routes.TEMPLATE_EDITOR,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) { entry ->
+                val templateId = entry.arguments?.getLong("id") ?: 0L
+                Column {
+                    BackButton(onBack = { navController.popBackStack() })
+                    TemplateEditorScreen(
+                        onAddExercise = { navController.navigate(Routes.templatePick(templateId)) },
+                        onDeleted = { navController.popBackStack() }
+                    )
+                }
+            }
+            composable(
+                route = Routes.TEMPLATE_PICK,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                // Same idea as the workout picker: borrow the editor's ViewModel
+                val editorEntry = remember(it) {
+                    navController.getBackStackEntry(Routes.TEMPLATE_EDITOR)
+                }
+                val editorViewModel: TemplateEditorViewModel = viewModel(
+                    viewModelStoreOwner = editorEntry,
+                    factory = TemplateEditorViewModel.Factory
+                )
+                Column {
+                    BackButton(onBack = { navController.popBackStack() })
+                    Text(
+                        "Tap an exercise to add it to the workout",
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    ExerciseScreen(
+                        onPick = { exercise ->
+                            editorViewModel.addExercise(exercise.id)
+                            navController.popBackStack()
+                        }
+                    )
+                }
+            }
             composable(Routes.PICK_EXERCISE) {
                 // The workout screen is still on the back stack, so we borrow ITS ViewModel.
                 // That way the pick is saved by the same object that shows the workout.
@@ -164,19 +214,6 @@ fun RiseApp() {
                 }
             }
         }
-    }
-}
-
-// Templates (routines): view, create and edit them. For now it only opens the catalogue.
-@Composable
-fun WorkoutsScreen(onOpenExercises: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("Workouts", style = MaterialTheme.typography.headlineMedium)
-        Text("Your routines will live here.")
-        Button(onClick = onOpenExercises) { Text("Exercise catalogue") }
     }
 }
 

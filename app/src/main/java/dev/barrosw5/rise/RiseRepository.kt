@@ -17,8 +17,23 @@ import uniffi.rise_core.RiseStore
 import uniffi.rise_core.SetEntry
 import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
+import uniffi.rise_core.Template
 import uniffi.rise_core.Sex
 import uniffi.rise_core.UserProfile
+
+// A routine in the list, with how many exercises it has
+data class TemplateSummary(val template: Template, val exerciseCount: Int)
+
+// One exercise inside a routine, with its name already looked up
+data class TemplateItem(
+    val id: Long,
+    val exerciseId: String,
+    val name: String,
+    val targetSets: Int?,
+    val restSeconds: Int?
+)
+
+data class TemplateDetail(val template: Template, val items: List<TemplateItem>)
 
 // One exercise inside a workout, with its name already looked up
 data class WorkoutExerciseItem(
@@ -74,6 +89,74 @@ class RiseRepository(private val dbPath: String) {
 
     suspend fun exerciseLogType(id: String): LogType = withContext(Dispatchers.IO) {
         store.exerciseLogType(id)
+    }
+
+    // ---------- Templates (routines) ----------
+
+    suspend fun loadTemplates(): List<TemplateSummary> = withContext(Dispatchers.IO) {
+        store.listTemplates().map { template ->
+            TemplateSummary(template, store.listTemplateExercises(template.id).size)
+        }
+    }
+
+    // Null when the template does not exist (anymore)
+    suspend fun loadTemplate(id: Long): TemplateDetail? = withContext(Dispatchers.IO) {
+        val template = store.getTemplate(id) ?: return@withContext null
+        val items = store.listTemplateExercises(id).map { item ->
+            TemplateItem(
+                id = item.id,
+                exerciseId = item.exerciseId,
+                name = store.getExercise(item.exerciseId).name,
+                targetSets = item.targetSets?.toInt(),
+                restSeconds = item.restSeconds?.toInt()
+            )
+        }
+        TemplateDetail(template, items)
+    }
+
+    suspend fun createTemplate(name: String): Long = withContext(Dispatchers.IO) {
+        store.createTemplate(name, null, nowSeconds())
+    }
+
+    suspend fun renameTemplate(id: Long, name: String) = withContext(Dispatchers.IO) {
+        // Notes are not edited on screen yet, so keep the ones that exist
+        val notes = store.getTemplate(id)?.notes
+        store.updateTemplate(id, name, notes)
+    }
+
+    suspend fun setTemplateFavorite(id: Long, favorite: Boolean) = withContext(Dispatchers.IO) {
+        store.setTemplateFavorite(id, favorite)
+    }
+
+    suspend fun deleteTemplate(id: Long) = withContext(Dispatchers.IO) {
+        store.deleteTemplate(id)
+    }
+
+    suspend fun addTemplateExercise(templateId: Long, exerciseId: String) =
+        withContext(Dispatchers.IO) {
+            store.addTemplateExercise(templateId, exerciseId)
+        }
+
+    suspend fun removeTemplateExercise(itemId: Long) = withContext(Dispatchers.IO) {
+        store.removeTemplateExercise(itemId)
+    }
+
+    suspend fun moveTemplateExercise(itemId: Long, up: Boolean) = withContext(Dispatchers.IO) {
+        store.moveTemplateExercise(itemId, up)
+    }
+
+    suspend fun updateTemplateExercise(itemId: Long, targetSets: Int, restSeconds: Int) =
+        withContext(Dispatchers.IO) {
+            store.updateTemplateExercise(itemId, targetSets.toUInt(), restSeconds.toUInt())
+        }
+
+    // Both return the id of the new workout
+    suspend fun startWorkoutFromTemplate(templateId: Long): Long = withContext(Dispatchers.IO) {
+        store.startWorkoutFromTemplate(templateId, nowSeconds())
+    }
+
+    suspend fun copyLastWorkout(): Long = withContext(Dispatchers.IO) {
+        store.copyLastWorkout(nowSeconds())
     }
 
     // Returns the id of the new exercise

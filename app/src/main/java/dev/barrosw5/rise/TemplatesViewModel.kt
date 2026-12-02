@@ -1,0 +1,178 @@
+package dev.barrosw5.rise
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import uniffi.rise_core.StoreException
+
+// ---------------------------------------------------------------------------
+// The list of routines (used by the Workouts tab and by the Home shortcuts)
+// ---------------------------------------------------------------------------
+
+sealed interface TemplatesUiState {
+    data object Loading : TemplatesUiState
+    data class Ready(val templates: List<TemplateSummary>, val message: String? = null) :
+        TemplatesUiState
+    data class Error(val message: String) : TemplatesUiState
+}
+
+class TemplatesViewModel(private val repository: RiseRepository) : ViewModel() {
+
+    private val _state = MutableStateFlow<TemplatesUiState>(TemplatesUiState.Loading)
+    val state: StateFlow<TemplatesUiState> = _state.asStateFlow()
+
+    fun refresh() {
+        viewModelScope.launch { load() }
+    }
+
+    fun createTemplate(name: String, onCreated: (Long) -> Unit) {
+        var newId = 0L
+        write(onSuccess = { onCreated(newId) }) { newId = repository.createTemplate(name) }
+    }
+
+    fun toggleFavorite(summary: TemplateSummary) {
+        write { repository.setTemplateFavorite(summary.template.id, !summary.template.isFavorite) }
+    }
+
+    fun deleteTemplate(id: Long) {
+        write { repository.deleteTemplate(id) }
+    }
+
+    // Both start a workout and then call `onStarted`, so the screen can open it
+    fun startFromTemplate(templateId: Long, onStarted: () -> Unit) {
+        write(onSuccess = onStarted) { repository.startWorkoutFromTemplate(templateId) }
+    }
+
+    fun copyLastWorkout(onStarted: () -> Unit) {
+        write(onSuccess = onStarted) { repository.copyLastWorkout() }
+    }
+
+    private fun write(onSuccess: () -> Unit = {}, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: StoreException.Validation) {
+                // For example "there is already an active workout": tell, do not crash
+                showMessage(e.message ?: "Invalid action")
+                return@launch
+            } catch (e: StoreException) {
+                _state.value = TemplatesUiState.Error(e.message ?: "Database error")
+                return@launch
+            }
+            load()
+            onSuccess()
+        }
+    }
+
+    private fun showMessage(message: String) {
+        val templates = (_state.value as? TemplatesUiState.Ready)?.templates ?: emptyList()
+        _state.value = TemplatesUiState.Ready(templates, message)
+    }
+
+    private suspend fun load() {
+        _state.value = try {
+            TemplatesUiState.Ready(repository.loadTemplates())
+        } catch (e: StoreException) {
+            TemplatesUiState.Error(e.message ?: "Could not load the workouts")
+        }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { TemplatesViewModel(riseApplication().repository) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ONE routine being edited (its exercises, order, sets and rest)
+// ---------------------------------------------------------------------------
+
+sealed interface TemplateEditorUiState {
+    data object Loading : TemplateEditorUiState
+    // `detail` is null when the routine was deleted
+    data class Ready(val detail: TemplateDetail?, val message: String? = null) :
+        TemplateEditorUiState
+    data class Error(val message: String) : TemplateEditorUiState
+}
+
+class TemplateEditorViewModel(
+    private val repository: RiseRepository,
+    private val templateId: Long
+) : ViewModel() {
+
+    private val _state = MutableStateFlow<TemplateEditorUiState>(TemplateEditorUiState.Loading)
+    val state: StateFlow<TemplateEditorUiState> = _state.asStateFlow()
+
+    fun refresh() {
+        viewModelScope.launch { load() }
+    }
+
+    fun rename(name: String) = write { repository.renameTemplate(templateId, name) }
+
+    fun toggleFavorite() {
+        val template = (_state.value as? TemplateEditorUiState.Ready)?.detail?.template ?: return
+        write { repository.setTemplateFavorite(templateId, !template.isFavorite) }
+    }
+
+    fun addExercise(exerciseId: String) =
+        write { repository.addTemplateExercise(templateId, exerciseId) }
+
+    fun removeExercise(itemId: Long) = write { repository.removeTemplateExercise(itemId) }
+
+    fun move(itemId: Long, up: Boolean) = write { repository.moveTemplateExercise(itemId, up) }
+
+    fun updateTargets(item: TemplateItem, targetSets: Int, restSeconds: Int) {
+        // Never below 1 set or 0 seconds
+        write {
+            repository.updateTemplateExercise(
+                item.id, maxOf(1, targetSets), maxOf(0, restSeconds)
+            )
+        }
+    }
+
+    fun delete(onDeleted: () -> Unit) {
+        write(onSuccess = onDeleted) { repository.deleteTemplate(templateId) }
+    }
+
+    private fun write(onSuccess: () -> Unit = {}, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: StoreException.Validation) {
+                val detail = (_state.value as? TemplateEditorUiState.Ready)?.detail
+                _state.value = TemplateEditorUiState.Ready(detail, e.message ?: "Invalid value")
+                return@launch
+            } catch (e: StoreException) {
+                _state.value = TemplateEditorUiState.Error(e.message ?: "Database error")
+                return@launch
+            }
+            load()
+            onSuccess()
+        }
+    }
+
+    private suspend fun load() {
+        _state.value = try {
+            TemplateEditorUiState.Ready(repository.loadTemplate(templateId))
+        } catch (e: StoreException) {
+            TemplateEditorUiState.Error(e.message ?: "Could not load the workout")
+        }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer {
+                // The route argument "id" arrives in a SavedStateHandle
+                val id = createSavedStateHandle().get<Long>("id") ?: 0L
+                TemplateEditorViewModel(riseApplication().repository, id)
+            }
+        }
+    }
+}

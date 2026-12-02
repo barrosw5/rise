@@ -467,8 +467,8 @@ template          set_entry              (template_id opcional)
 
 **Aprendes:** transações com várias tabelas, e notificações e ciclo de vida no Android.
 
-- [ ] Criar, editar e ordenar templates
-- [ ] Começar um treino a partir de um template
+- [x] Criar, editar e ordenar templates
+- [x] Começar um treino a partir de um template
 - [ ] Copiar o último treino (numa transação; as séries copiadas só contam depois de confirmadas)
 - [ ] Mostrar "da última vez fizeste X" ao lado de cada exercício
 - [ ] Pré-preencher a série com esses valores

@@ -467,8 +467,8 @@ template          set_entry              (optional template_id)
 
 **You learn:** transactions across several tables, plus notifications and lifecycle on Android.
 
-- [ ] Create, edit and reorder templates
-- [ ] Start a workout from a template
+- [x] Create, edit and reorder templates
+- [x] Start a workout from a template
 - [ ] Copy the last workout (in a transaction; copied sets only count once confirmed)
 - [ ] Show "last time you did X" next to each exercise
 - [ ] Pre-fill the set with those values

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,7 +49,7 @@ import java.util.Date
 // Runs `onResume` every time this screen becomes visible again (for example after
 // coming back from another screen), so it never shows old data.
 @Composable
-private fun RefreshOnResume(onResume: () -> Unit) {
+fun RefreshOnResume(onResume: () -> Unit) {
     // Inside a NavHost, this owner is the screen itself, not the whole activity
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -66,13 +67,18 @@ private fun RefreshOnResume(onResume: () -> Unit) {
 fun HomeScreen(
     onOpenWorkout: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory)
+    viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory),
+    templatesViewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
+    val templatesState by templatesViewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
+    RefreshOnResume(templatesViewModel::refresh)
 
     Column(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Rise", style = MaterialTheme.typography.headlineMedium)
@@ -85,7 +91,31 @@ fun HomeScreen(
                 if (workout == null) {
                     // Navigates only after Rust has created the workout
                     Button(onClick = { viewModel.startWorkout(onStarted = onOpenWorkout) }) {
-                        Text("Start workout")
+                        Text("Start empty workout")
+                    }
+                    OutlinedButton(onClick = { templatesViewModel.copyLastWorkout(onOpenWorkout) }) {
+                        Text("Repeat last workout")
+                    }
+
+                    // Favourite routines: one tap to start
+                    val favorites = (templatesState as? TemplatesUiState.Ready)
+                        ?.templates?.filter { it.template.isFavorite } ?: emptyList()
+                    if (favorites.isNotEmpty()) {
+                        Text("Favourites", style = MaterialTheme.typography.titleMedium)
+                        favorites.forEach { summary ->
+                            Button(
+                                onClick = {
+                                    templatesViewModel.startFromTemplate(
+                                        summary.template.id, onOpenWorkout
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("${summary.template.name} (${summary.exerciseCount} exercises)") }
+                        }
+                    }
+                    val message = (templatesState as? TemplatesUiState.Ready)?.message
+                    if (message != null) {
+                        Text(message, color = MaterialTheme.colorScheme.error)
                     }
                 } else {
                     Text("Workout in progress: ${workout.exercises.size} exercises")
