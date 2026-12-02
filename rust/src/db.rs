@@ -11,12 +11,15 @@ use std::sync::Mutex;
 
 const MIGRATION_001: &str = include_str!("../migrations/001_init.sql");
 const MIGRATION_002: &str = include_str!("../migrations/002_templates_and_confirmed_sets.sql");
+const MIGRATION_003: &str = include_str!("../migrations/003_template_targets.sql");
 
 // Helper that opens a connection and configures it
 fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Error> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     migrate(&conn)?;
     seed_exercises(&mut conn)?;
+    // After the exercises: the starter routines point at catalogue exercises
+    crate::starter::seed_starter_templates(&conn)?;
     Ok(conn)
 }
 
@@ -40,6 +43,9 @@ pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
         // ALTER TABLE ADD COLUMN cannot run twice, so the version check above is essential.
         // The transaction makes both columns appear together, or neither.
         conn.execute_batch(&format!("BEGIN;\n{MIGRATION_002}\nCOMMIT;"))?;
+    }
+    if current_version < 3 {
+        conn.execute_batch(&format!("BEGIN;\n{MIGRATION_003}\nCOMMIT;"))?;
     }
 
     Ok(())
@@ -982,12 +988,13 @@ mod tests {
         )
         .expect("template");
 
-        migrate(&conn).expect("should migrate to 2");
+        migrate(&conn).expect("should migrate up");
 
         let version: u32 = conn
             .query_row("PRAGMA user_version;", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 2);
+        // migrate() stops at 3: version 4 is the starter routines, created when opening
+        assert_eq!(version, 3);
         // Old rows survive, with the defaults of the new columns
         let confirmed: bool = conn
             .query_row("SELECT confirmed FROM set_entry;", [], |row| row.get(0))
@@ -1003,11 +1010,11 @@ mod tests {
     fn migration_applies_and_is_idempotent() {
         let conn = open_in_memory().expect("should open db");
 
-        // Check that user_version is now 1
+        // Opening runs every migration and creates the starter routines: version 4
         let version: u32 = conn
             .query_row("PRAGMA user_version;", [], |row| row.get(0))
             .expect("should read version");
-        assert_eq!(version, 2);
+        assert_eq!(version, 4);
 
         // Running migrate a second time must not fail (idempotence)
         assert!(migrate(&conn).is_ok());
@@ -1015,7 +1022,7 @@ mod tests {
         let version_after: u32 = conn
             .query_row("PRAGMA user_version;", [], |row| row.get(0))
             .expect("should read version");
-        assert_eq!(version_after, 2);
+        assert_eq!(version_after, 4);
     }
 
     #[test]

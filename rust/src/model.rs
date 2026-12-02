@@ -204,6 +204,8 @@ pub struct TemplateExercise {
     pub exercise_id: String,
     pub position: u32,
     pub target_sets: Option<u32>,
+    // Reps, or seconds for timed exercises. None: not set.
+    pub target_value: Option<u32>,
     pub rest_seconds: Option<u32>,
 }
 

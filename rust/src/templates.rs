@@ -19,6 +19,7 @@ fn row_to_template_exercise(row: &rusqlite::Row) -> Result<TemplateExercise, rus
         exercise_id: row.get("exercise_id")?,
         position: row.get("position")?,
         target_sets: row.get("target_sets")?,
+        target_value: row.get("target_value")?,
         rest_seconds: row.get("rest_seconds")?,
     })
 }
@@ -121,7 +122,7 @@ impl RiseStore {
     ) -> Result<Vec<TemplateExercise>, StoreError> {
         let conn = self.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT id, template_id, exercise_id, position, target_sets, rest_seconds
+            "SELECT id, template_id, exercise_id, position, target_sets, target_value, rest_seconds
              FROM template_exercise WHERE template_id = ?1
              ORDER BY position ASC;",
         )?;
@@ -131,7 +132,8 @@ impl RiseStore {
         Ok(items)
     }
 
-    // Adds an exercise at the end, with 3 sets and 90 s of rest as a starting point
+    // Adds an exercise at the end: 3 sets, 90 s of rest, and a target of 10 reps
+    // (30 seconds for timed exercises) as a starting point
     pub fn add_template_exercise(
         &self,
         template_id: i64,
@@ -139,8 +141,11 @@ impl RiseStore {
     ) -> Result<i64, StoreError> {
         let conn = self.lock()?;
         conn.execute(
-            "INSERT INTO template_exercise (template_id, exercise_id, position, target_sets, rest_seconds)
-             SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, 3, 90
+            "INSERT INTO template_exercise
+                 (template_id, exercise_id, position, target_sets, rest_seconds, target_value)
+             SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, 3, 90,
+                    (SELECT CASE log_type WHEN 'Time' THEN 30 ELSE 10 END
+                     FROM exercise WHERE id = ?2)
              FROM template_exercise WHERE template_id = ?1;",
             params![template_id, exercise_id],
         )?;
@@ -151,12 +156,14 @@ impl RiseStore {
         &self,
         item_id: i64,
         target_sets: Option<u32>,
+        target_value: Option<u32>,
         rest_seconds: Option<u32>,
     ) -> Result<(), StoreError> {
         let conn = self.lock()?;
         let changed = conn.execute(
-            "UPDATE template_exercise SET target_sets = ?1, rest_seconds = ?2 WHERE id = ?3;",
-            params![target_sets, rest_seconds, item_id],
+            "UPDATE template_exercise
+             SET target_sets = ?1, target_value = ?2, rest_seconds = ?3 WHERE id = ?4;",
+            params![target_sets, target_value, rest_seconds, item_id],
         )?;
         if changed == 0 {
             return Err(validation("template exercise not found"));
@@ -415,11 +422,14 @@ mod tests {
             Err(StoreError::Validation(_))
         ));
 
+        // The starter routines are already there, so count only what this test adds
+        let baseline = store.list_templates().expect("should list").len();
+
         let push = store
-            .create_template("Push".to_string(), Some("chest day".to_string()), 1)
+            .create_template("Test push".to_string(), Some("chest day".to_string()), 1)
             .expect("should create");
         let legs = store
-            .create_template("Legs".to_string(), None, 2)
+            .create_template("Test legs".to_string(), None, 2)
             .expect("should create");
 
         // Alphabetical until one is a favourite
@@ -428,22 +438,23 @@ mod tests {
             .expect("should list")
             .into_iter()
             .map(|t| t.name)
+            .filter(|name| name.starts_with("Test"))
             .collect();
-        assert_eq!(names, vec!["Legs", "Push"]);
+        assert_eq!(names, vec!["Test legs", "Test push"]);
         store.set_template_favorite(push, true).expect("should set");
         let first = &store.list_templates().expect("should list")[0];
         assert_eq!(first.id, push);
         assert!(first.is_favorite);
 
         store
-            .update_template(push, "Push A".to_string(), None)
+            .update_template(push, "Test push A".to_string(), None)
             .expect("should update");
         assert_eq!(
             store
                 .get_template(push)
                 .expect("should read")
                 .map(|t| t.name),
-            Some("Push A".to_string())
+            Some("Test push A".to_string())
         );
 
         // Exercises keep their order, can be moved, removed, and edited
@@ -470,12 +481,16 @@ mod tests {
         assert_eq!(ids(&store), vec![b, a]);
 
         store
-            .update_template_exercise(a, Some(5), Some(120))
+            .update_template_exercise(a, Some(5), Some(8), Some(120))
             .expect("should update");
         let items = store.list_template_exercises(push).expect("should list");
         assert_eq!(
-            (items[1].target_sets, items[1].rest_seconds),
-            (Some(5), Some(120))
+            (
+                items[1].target_sets,
+                items[1].target_value,
+                items[1].rest_seconds
+            ),
+            (Some(5), Some(8), Some(120))
         );
 
         store.remove_template_exercise(b).expect("should remove");
@@ -492,8 +507,101 @@ mod tests {
                 .expect("should list")
                 .is_empty()
         );
-        assert_eq!(store.list_templates().expect("should list").len(), 1);
+        assert_eq!(
+            store.list_templates().expect("should list").len(),
+            baseline + 1
+        );
         let _ = legs;
+    }
+
+    #[test]
+    fn starter_routines_exist_with_targets_and_can_be_deleted() {
+        let store = RiseStore::open_in_memory().expect("should open");
+        let templates = store.list_templates().expect("should list");
+        let names: Vec<&str> = templates.iter().map(|t| t.name.as_str()).collect();
+        for expected in [
+            "Push",
+            "Pull",
+            "Legs",
+            "Flexibility",
+            "Abs",
+            "Knee recovery",
+        ] {
+            assert!(
+                names.contains(&expected),
+                "missing starter routine {expected}"
+            );
+        }
+
+        // Every starter exercise has sets and a target; rep-based ones are 3 x 10
+        let push = templates.iter().find(|t| t.name == "Push").expect("Push");
+        let items = store.list_template_exercises(push.id).expect("items");
+        assert!(items.len() >= 5);
+        for item in &items {
+            assert_eq!(item.target_sets, Some(3));
+            assert_eq!(item.target_value, Some(10));
+        }
+
+        // Timed exercises use seconds instead of reps
+        let flexibility = templates
+            .iter()
+            .find(|t| t.name == "Flexibility")
+            .expect("Flexibility");
+        for item in store
+            .list_template_exercises(flexibility.id)
+            .expect("items")
+        {
+            assert_eq!(item.target_value, Some(30));
+        }
+
+        // A starter routine can be deleted like any other
+        store.delete_template(push.id).expect("should delete");
+        assert!(store.get_template(push.id).expect("read").is_none());
+    }
+
+    #[test]
+    fn deleted_starter_routines_do_not_come_back() {
+        let path = std::env::temp_dir().join(format!("rise_starters_{}.db", std::process::id()));
+        let path_text = path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&path);
+
+        {
+            let store = RiseStore::open(path_text.clone()).expect("open");
+            for template in store.list_templates().expect("list") {
+                store.delete_template(template.id).expect("delete");
+            }
+            assert!(store.list_templates().expect("list").is_empty());
+        }
+
+        // Opening again must not create them again
+        let reopened = RiseStore::open(path_text).expect("reopen");
+        assert!(reopened.list_templates().expect("list").is_empty());
+        drop(reopened);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn new_template_exercises_get_a_default_target() {
+        let store = RiseStore::open_in_memory().expect("should open");
+        let template = store
+            .create_template("Targets".to_string(), None, 1)
+            .expect("create");
+        let reps_item = store
+            .add_template_exercise(template, DEADLIFT.to_string())
+            .expect("add");
+        let timed_item = store
+            .add_template_exercise(template, "Plank".to_string())
+            .expect("add");
+        let items = store.list_template_exercises(template).expect("list");
+        let by_id = |id: i64| {
+            items
+                .iter()
+                .find(|i| i.id == id)
+                .expect("item")
+                .target_value
+        };
+        assert_eq!(by_id(reps_item), Some(10));
+        assert_eq!(by_id(timed_item), Some(30));
     }
 
     #[test]
