@@ -3087,5 +3087,654 @@
 "Eleva lentamente o tronco de volta à posição inicial enquanto expiras. Dica: resiste à tentação de arquear as costas para além de uma linha reta. Além disso, não balances o tronco em momento algum, para proteger as costas de lesões.",
 "Repete o número de repetições recomendado."
 ]
+},
+"IT_Band_and_Glute_Stretch": {
+"name": "Alongamento da banda iliotibial e dos glúteos",
+"instructions": [
+"Passa um cinto, uma corda ou um elástico à volta de um dos pés e balança essa perna por cima do corpo para o lado oposto, mantendo a perna estendida enquanto estás deitado no chão. Esta será a tua posição inicial.",
+"Mantendo o pé fora do chão, puxa o cinto, usando a tensão para puxar os dedos dos pés para cima. Mantém 10 a 20 segundos e repete do outro lado."
+]
+},
+"Iliotibial_Tract-SMR": {
+"name": "Banda iliotibial com rolo de espuma",
+"instructions": [
+"Deita-te de lado, com a perna de baixo apoiada num rolo de espuma entre a anca e o joelho. A outra perna pode ficar cruzada à tua frente.",
+"Coloca o máximo de peso que conseguires tolerar na perna de baixo; não é preciso manter a perna de baixo em contacto com o chão. Garante que relaxas os músculos da perna que estás a alongar.",
+"Faz rolar a perna sobre o rolo desde a anca até ao joelho, fazendo uma pausa de 10 a 30 segundos nos pontos de tensão. Repete com a perna oposta."
+]
+},
+"Inchworm": {
+"name": "Lagarta (inchworm)",
+"instructions": [
+"Fica de pé com os pés juntos. Mantendo as pernas esticadas, inclina-te para baixo e coloca as mãos no chão, mesmo à tua frente. Esta será a tua posição inicial.",
+"Começa por caminhar lentamente com as mãos para a frente, alternando a esquerda e a direita. Ao fazê-lo, flete apenas a anca, mantendo as pernas esticadas.",
+"Continua até o corpo ficar paralelo ao chão, numa posição de flexão.",
+"Agora, mantendo as mãos no sítio, dá lentamente passos curtos com os pés, avançando apenas alguns centímetros de cada vez.",
+"Continua a caminhar até os pés ficarem junto às mãos, mantendo as pernas esticadas ao fazê-lo."
+]
+},
+"Incline_Barbell_Triceps_Extension": {
+"name": "Extensão de tríceps com barra em banco inclinado",
+"instructions": [
+"Segura uma barra com uma pegada por cima (palmas para baixo) ligeiramente mais fechada do que a largura dos ombros.",
+"Deita-te de costas num banco inclinado, com um ângulo entre 45 e 75 graus.",
+"Leva a barra por cima da cabeça, com os braços estendidos e os cotovelos para dentro. Os braços devem ficar alinhados com o tronco, acima da cabeça. Esta será a tua posição inicial.",
+"Agora baixa a barra num movimento semicircular por trás da cabeça, até os antebraços tocarem nos bíceps. Inspira durante este movimento. Dica: mantém a parte superior dos braços parada e junto à cabeça o tempo todo. Só os antebraços se devem mover.",
+"Regressa à posição inicial enquanto expiras e contrais os tríceps. Mantém a contração durante um segundo.",
+"Repete o número de repetições recomendado."
+]
+},
+"Incline_Bench_Pull": {
+"name": "Remada em banco inclinado de barriga para baixo",
+"instructions": [
+"Pega num haltere em cada mão e deita-te de barriga para baixo num banco inclinado a cerca de 30 graus.",
+"Deixa os braços pendurados ao teu lado, totalmente estendidos, a apontar para o chão.",
+"Roda os pulsos até as mãos ficarem com uma pegada em pronação (palmas para baixo).",
+"Agora abre os cotovelos para fora. Esta será a tua posição inicial.",
+"Ao expirares, começa a puxar os halteres para cima como se estivesses a fazer um supino invertido. Fá-lo fletindo os cotovelos e levando a parte superior dos braços para cima, deixando os antebraços pendurados. Continua este movimento até a parte superior dos braços ficar ao mesmo nível das costas. Dica: os cotovelos saem para o lado e a parte superior dos braços e o tronco devem formar a letra \"T\" no topo do movimento. Mantém a contração no topo durante um segundo.",
+"Baixa lentamente de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Incline_Cable_Chest_Press": {
+"name": "Press de peito inclinado na polia",
+"instructions": [
+"Ajusta o peso para uma quantidade adequada e senta-te, agarrando as pegas. A parte superior dos braços deve formar cerca de 45 graus com o corpo, com a cabeça e o peito levantados. Os cotovelos devem estar fletidos a cerca de 90 graus. Esta será a tua posição inicial.",
+"Começa estendendo os cotovelos, empurrando as pegas uma contra a outra, em linha reta à tua frente. Mantém as omoplatas retraídas durante o movimento.",
+"Depois de uma pausa na extensão total, regressa à posição inicial, mantendo a tensão nos cabos."
+]
+},
+"Incline_Cable_Flye": {
+"name": "Abertura na polia em banco inclinado",
+"instructions": [
+"Para ficares na posição inicial, coloca as polias ao nível do chão (o nível mais baixo possível na máquina, abaixo do teu tronco).",
+"Coloca um banco inclinado (a 45 graus) entre as polias, seleciona um peso em cada uma e agarra uma polia em cada mão.",
+"Com uma pega em cada mão, deita-te no banco inclinado e junta as mãos, com os braços estendidos, à frente da cara. Esta será a tua posição inicial.",
+"Com uma ligeira flexão nos cotovelos (para evitar sobrecarga no tendão do bíceps), baixa os braços para os dois lados num arco largo, até sentires um alongamento no peito. Inspira durante esta fase do movimento. Dica: tem em conta que, durante todo o movimento, os braços devem manter-se parados. O movimento só deve ocorrer na articulação do ombro.",
+"Regressa com os braços à posição inicial enquanto apertas os músculos do peito e expiras. Mantém a posição contraída durante um segundo. Dica: garante que usas o mesmo arco de movimento que usaste para baixar os pesos.",
+"Repete o movimento o número de repetições prescrito."
+]
+},
+"Incline_Dumbbell_Bench_With_Palms_Facing_In": {
+"name": "Supino inclinado com halteres e palmas para dentro",
+"instructions": [
+"Deita-te de costas num banco inclinado, com um haltere em cada mão, em cima das coxas. As palmas das mãos ficam viradas uma para a outra.",
+"Usando as coxas para ajudar a levantar os halteres, faz o clean dos halteres, um braço de cada vez, para os poderes segurar à largura dos ombros.",
+"Quando estiveres à largura dos ombros, mantém as palmas das mãos com uma pegada neutra (palmas viradas uma para a outra). Mantém os cotovelos abertos, com a parte superior dos braços alinhada com os ombros (perpendicular ao tronco) e os cotovelos fletidos, formando um ângulo de 90 graus entre a parte superior do braço e o antebraço. Esta será a tua posição inicial.",
+"Agora baixa lentamente os pesos para o teu lado enquanto inspiras. Mantém o controlo total dos halteres o tempo todo.",
+"Ao expirares, empurra os halteres para cima usando os músculos peitorais. Bloqueia os braços na posição contraída, mantém durante um segundo e depois começa a descer lentamente. Dica: descer deve demorar pelo menos o dobro do tempo de subir.",
+"Repete o movimento o número de repetições prescrito.",
+"Quando terminares, volta a colocar os halteres em cima das coxas e depois no chão. Esta é a forma mais segura de os pousar."
+]
+},
+"Incline_Dumbbell_Curl": {
+"name": "Rosca com halteres em banco inclinado",
+"instructions": [
+"Senta-te de costas num banco inclinado, com um haltere em cada mão, segurados com os braços estendidos. Mantém os cotovelos junto ao tronco e roda as palmas das mãos até ficarem viradas para a frente. Esta será a tua posição inicial.",
+"Mantendo a parte superior do braço parada, faz a rosca dos pesos para a frente, contraindo o bíceps, enquanto expiras. Só os antebraços se devem mover. Continua o movimento até o bíceps estar totalmente contraído e os halteres ao nível dos ombros. Mantém a posição contraída durante um segundo.",
+"Começa a trazer lentamente os halteres de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Incline_Dumbbell_Flyes": {
+"name": "Aberturas com halteres em banco inclinado",
+"instructions": [
+"Segura um haltere em cada mão e deita-te num banco inclinado, com um ângulo de inclinação não superior a 30 graus.",
+"Estende os braços por cima de ti, com uma ligeira flexão nos cotovelos.",
+"Agora roda os pulsos de forma a que as palmas das mãos fiquem viradas para ti. Dica: os dedos mindinhos devem ficar um junto ao outro. Esta será a tua posição inicial.",
+"Ao inspirares, começa a baixar lentamente os braços para os lados, mantendo-os estendidos e rodando os pulsos até as palmas das mãos ficarem viradas uma para a outra. Dica: no fim do movimento, os braços ficam ao teu lado com as palmas viradas para o teto.",
+"Ao expirares, começa a trazer os halteres de volta à posição inicial, invertendo o movimento e rodando as mãos de forma a que os dedos mindinhos fiquem de novo um junto ao outro. Dica: tem em conta que o movimento só ocorre na articulação do ombro e no pulso. Não há qualquer movimento na articulação do cotovelo.",
+"Repete o número de repetições recomendado."
+]
+},
+"Incline_Dumbbell_Flyes_-_With_A_Twist": {
+"name": "Aberturas com halteres em banco inclinado, com rotação",
+"instructions": [
+"Segura um haltere em cada mão e deita-te num banco inclinado, com um ângulo de inclinação não superior a 30 graus.",
+"Estende os braços por cima de ti, com uma ligeira flexão nos cotovelos.",
+"Agora roda os pulsos de forma a que as palmas das mãos fiquem viradas para ti. Dica: os dedos mindinhos devem ficar um junto ao outro. Esta será a tua posição inicial.",
+"Ao inspirares, começa a baixar lentamente os braços para os lados, mantendo-os estendidos e rodando os pulsos até as palmas das mãos ficarem viradas uma para a outra. Dica: no fim do movimento, os braços ficam ao teu lado com as palmas viradas para o teto.",
+"Ao expirares, começa a trazer os halteres de volta à posição inicial, invertendo o movimento e rodando as mãos de forma a que os dedos mindinhos fiquem de novo um junto ao outro. Dica: tem em conta que o movimento só ocorre na articulação do ombro e no pulso. Não há qualquer movimento na articulação do cotovelo.",
+"Repete o número de repetições recomendado."
+]
+},
+"Incline_Dumbbell_Press": {
+"name": "Press inclinado com halteres",
+"instructions": [
+"Deita-te de costas num banco inclinado, com um haltere em cada mão, em cima das coxas. As palmas das mãos ficam viradas uma para a outra.",
+"Depois, usando as coxas para ajudar a empurrar os halteres para cima, levanta-os um de cada vez, para os poderes segurar à largura dos ombros.",
+"Quando tiveres os halteres elevados à largura dos ombros, roda os pulsos para a frente, de forma a que as palmas das mãos fiquem viradas para longe de ti. Esta será a tua posição inicial.",
+"Garante que manténs o controlo total dos halteres o tempo todo. Depois expira e empurra os halteres para cima com o peito.",
+"Bloqueia os braços no topo, mantém durante um segundo e depois começa a baixar lentamente o peso. Dica: idealmente, baixar os pesos deve demorar cerca do dobro do tempo de os subir.",
+"Repete o movimento o número de repetições prescrito.",
+"Quando terminares, volta a colocar os halteres em cima das coxas e depois no chão. Esta é a forma mais segura de largar os halteres."
+]
+},
+"Incline_Hammer_Curls": {
+"name": "Rosca martelo em banco inclinado",
+"instructions": [
+"Senta-te num banco inclinado com um haltere em cada mão. Deves ficar bem encostado ao encosto, com os pés juntos. Deixa os halteres pendurados na vertical ao teu lado, segurando-os com uma pegada neutra. Esta será a tua posição inicial.",
+"Inicia o movimento fletindo o cotovelo, tentando manter a parte superior do braço parada.",
+"Continua até ao topo do movimento e faz uma pausa, depois regressa lentamente à posição inicial."
+]
+},
+"Incline_Inner_Biceps_Curl": {
+"name": "Rosca interior de bíceps em banco inclinado",
+"instructions": [
+"Segura um haltere em cada mão e deita-te de costas num banco inclinado.",
+"Os halteres devem ficar pendurados ao teu lado, com os braços estendidos, e as palmas das mãos viradas para fora. Esta será a tua posição inicial.",
+"Agora, ao expirares, faz a rosca do peso para fora e para cima, mantendo os antebraços alinhados com os deltoides laterais. Continua a rosca até os halteres ficarem à altura dos ombros e ao lado dos deltoides. Dica: o fim do movimento deve parecer uma pose de duplo bíceps.",
+"Depois de uma contração de um segundo no topo do movimento, começa a inspirar e baixa lentamente os pesos de volta à posição inicial, pelo mesmo caminho que usaste para os levar para cima.",
+"Repete o número de repetições recomendado."
+]
+},
+"Incline_Push-Up": {
+"name": "Flexão inclinada",
+"instructions": [
+"Fica de pé, virado para um banco ou uma plataforma elevada e firme. Coloca as mãos na borda do banco ou da plataforma, ligeiramente mais afastadas do que a largura dos ombros.",
+"Posiciona a parte da frente dos pés atrás do banco ou da plataforma, com os braços e o corpo esticados. Os braços devem ficar perpendiculares ao corpo. Mantendo o corpo reto, baixa o peito até à borda da caixa ou da plataforma fletindo os braços.",
+"Empurra o corpo para cima até os braços ficarem estendidos. Repete."
+]
+},
+"Incline_Push-Up_Close-Grip": {
+"name": "Flexão inclinada - pegada fechada",
+"instructions": [
+"Fica de pé, virado para a barra de uma máquina Smith ou para uma plataforma elevada e firme, a uma altura adequada.",
+"Coloca as mãos uma junto à outra na barra.",
+"Posiciona os pés atrás da barra, com os braços e o corpo esticados. Esta será a tua posição inicial.",
+"Mantendo o corpo reto, baixa o peito até à barra fletindo os braços.",
+"Regressa à posição inicial estendendo os cotovelos, empurrando-te de volta para cima."
+]
+},
+"Incline_Push-Up_Depth_Jump": {
+"name": "Flexão inclinada com salto em profundidade",
+"instructions": [
+"Para este exercício vais precisar de uma caixa com cerca de 30 cm de altura e de dois tapetes grossos ou steps de aeróbica.",
+"Coloca os steps logo por fora dos ombros e coloca os pés em cima da caixa, de forma a ficares numa posição de flexão inclinada, com as mãos logo por dentro dos steps. Esta será a tua posição inicial.",
+"Começa fletindo os cotovelos para baixar o corpo, invertendo rapidamente a posição para empurrar o corpo para fora do chão. Ao sair do chão, move as mãos para os steps, fletindo os cotovelos para absorver o impacto.",
+"Repete o movimento para regressar à posição inicial."
+]
+},
+"Incline_Push-Up_Medium": {
+"name": "Flexão inclinada - pegada média",
+"instructions": [
+"Fica de pé, virado para a barra de uma máquina Smith ou para uma plataforma elevada e firme, a uma altura adequada.",
+"Coloca as mãos na barra, afastadas cerca da largura dos ombros.",
+"Posiciona os pés atrás da barra, com os braços e o corpo esticados. Esta será a tua posição inicial.",
+"Mantendo o corpo reto, baixa o peito até à barra fletindo os braços.",
+"Regressa à posição inicial estendendo os cotovelos, empurrando-te de volta para cima."
+]
+},
+"Incline_Push-Up_Reverse_Grip": {
+"name": "Flexão inclinada - pegada invertida",
+"instructions": [
+"Fica de pé, virado para a barra de uma máquina Smith ou para uma plataforma elevada e firme, a uma altura adequada.",
+"Coloca as mãos na barra com as palmas para cima, afastadas cerca da largura dos ombros.",
+"Posiciona os pés atrás da barra, com os braços e o corpo esticados. Esta será a tua posição inicial.",
+"Mantendo o corpo reto, baixa o peito até à barra fletindo os braços.",
+"Regressa à posição inicial estendendo os cotovelos, empurrando-te de volta para cima."
+]
+},
+"Incline_Push-Up_Wide": {
+"name": "Flexão inclinada - pegada larga",
+"instructions": [
+"Fica de pé, virado para a barra de uma máquina Smith ou para uma plataforma elevada e firme, a uma altura adequada.",
+"Coloca as mãos na barra, mais afastadas do que a largura dos ombros.",
+"Posiciona os pés atrás da barra, com os braços e o corpo esticados. Os braços devem ficar perpendiculares ao corpo. Esta será a tua posição inicial.",
+"Mantendo o corpo reto, baixa o peito até à barra fletindo os braços.",
+"Regressa à posição inicial estendendo os cotovelos, empurrando-te de volta para cima."
+]
+},
+"Intermediate_Groin_Stretch": {
+"name": "Alongamento intermédio da virilha",
+"instructions": [
+"Deita-te de costas com as pernas estendidas. Passa um cinto, uma corda ou um elástico à volta de um dos pés e balança essa perna o mais possível para o lado. Esta será a tua posição inicial.",
+"Puxa suavemente o cinto para criar tensão nos músculos da virilha e dos isquiotibiais. Mantém 10 a 20 segundos e repete do outro lado."
+]
+},
+"Intermediate_Hip_Flexor_and_Quad_Stretch": {
+"name": "Alongamento intermédio dos flexores da anca e do quadríceps",
+"instructions": [
+"Deita-te de barriga para baixo no chão, com uma corda, um cinto ou um elástico passado à volta de um pé.",
+"Flete o joelho e estende a anca da perna que vais alongar, usando as duas mãos para puxar o cinto. O joelho e a anca devem sair do chão, criando tensão nos flexores da anca e nos quadríceps. Mantém o alongamento durante 10 a 20 segundos e repete com a outra perna."
+]
+},
+"Internal_Rotation_with_Band": {
+"name": "Rotação interna com elástico",
+"instructions": [
+"Prende o elástico a um poste. O elástico deve ficar à mesma altura do teu cotovelo. Fica com o lado direito virado para o elástico, a cerca de 60 cm de distância.",
+"Agarra a ponta do elástico com a mão direita e mantém o cotovelo bem apertado contra o corpo. Recomendamos que prendas uma almofada ou um rolo de espuma com o cotovelo, para o manteres firme na posição.",
+"Com a parte superior do braço na posição, o cotovelo deve estar fletido a 90 graus, com a mão a afastar-se do tronco. Esta será a tua posição inicial.",
+"Executa o movimento rodando o braço num movimento de palma da mão, mantendo o cotovelo no sítio.",
+"Continua até onde conseguires, faz uma pausa e depois regressa à posição inicial."
+]
+},
+"Inverted_Row": {
+"name": "Remada invertida",
+"instructions": [
+"Posiciona uma barra num rack, mais ou menos à altura da cintura. Também podes usar uma máquina Smith.",
+"Agarra a barra com uma pegada mais larga do que a largura dos ombros e posiciona-te pendurado por baixo dela. O corpo deve ficar reto, com os calcanhares no chão e os braços totalmente estendidos. Esta será a tua posição inicial.",
+"Começa fletindo o cotovelo, puxando o peito em direção à barra. Retrai as omoplatas durante o movimento.",
+"Faz uma pausa no topo do movimento e regressa à posição inicial.",
+"Repete o número de repetições desejado."
+]
+},
+"Inverted_Row_with_Straps": {
+"name": "Remada invertida com correias",
+"instructions": [
+"Pendura uma corda ou umas correias de suspensão num rack ou noutro objeto estável. Agarra as pontas e posiciona-te em decúbito dorsal, pendurado nas cordas. O corpo deve ficar reto, com os calcanhares no chão e os braços totalmente estendidos. Esta será a tua posição inicial.",
+"Começa fletindo o cotovelo, puxando o peito até às mãos. Retrai as omoplatas durante o movimento.",
+"Faz uma pausa no topo do movimento e regressa à posição inicial.",
+"Repete o número de repetições desejado."
+]
+},
+"Iron_Cross": {
+"name": "Cruz de ferro",
+"instructions": []
+},
+"Iron_Crosses_stretch": {
+"name": "Cruzes de ferro (alongamento)",
+"instructions": [
+"Deita-te de barriga para baixo no chão, com os braços estendidos para os lados e as palmas pressionadas contra o chão. Esta será a tua posição inicial.",
+"Para começar, flete um joelho e leva essa perna por trás do corpo, tentando tocar no chão perto da mão oposta.",
+"Regressa de imediato com a perna à posição inicial e repete rapidamente com a outra perna. Continua a alternar 10 a 20 vezes."
+]
+},
+"Isometric_Chest_Squeezes": {
+"name": "Compressões isométricas do peito",
+"instructions": [
+"Sentado ou de pé, flete os braços num ângulo de 90 graus e junta as palmas das mãos à frente do peito. Dica: as mãos devem ficar abertas, com as palmas juntas e os dedos a apontar para a frente (perpendiculares ao tronco).",
+"Empurra as duas mãos uma contra a outra enquanto contrais o peito. Começa com uma tensão lenta e aumenta devagar. Continua a respirar normalmente enquanto executas esta contração.",
+"Mantém o número de segundos recomendado.",
+"Agora liberta a tensão lentamente.",
+"Descansa o tempo recomendado e repete."
+]
+},
+"Isometric_Neck_Exercise_-_Front_And_Back": {
+"name": "Exercício isométrico do pescoço - frente e trás",
+"instructions": [
+"Com a cabeça e o pescoço numa posição neutra (posição normal, com a cabeça direita virada para a frente), coloca as duas mãos na parte da frente da cabeça.",
+"Agora empurra suavemente para a frente enquanto contrais os músculos do pescoço, mas resistindo a qualquer movimento da cabeça. Começa com uma tensão lenta e aumenta devagar. Continua a respirar normalmente enquanto executas esta contração.",
+"Mantém o número de segundos recomendado.",
+"Agora liberta a tensão lentamente.",
+"Descansa o tempo recomendado e repete com as mãos colocadas na parte de trás da cabeça."
+]
+},
+"Isometric_Neck_Exercise_-_Sides": {
+"name": "Exercício isométrico do pescoço - lados",
+"instructions": [
+"Com a cabeça e o pescoço numa posição neutra (posição normal, com a cabeça direita virada para a frente), coloca a mão esquerda no lado esquerdo da cabeça.",
+"Agora empurra suavemente para a esquerda enquanto contrais os músculos esquerdos do pescoço, mas resistindo a qualquer movimento da cabeça. Começa com uma tensão lenta e aumenta devagar. Continua a respirar normalmente enquanto executas esta contração.",
+"Mantém o número de segundos recomendado.",
+"Agora liberta a tensão lentamente.",
+"Descansa o tempo recomendado e repete com a mão direita colocada no lado direito da cabeça."
+]
+},
+"Isometric_Wipers": {
+"name": "Limpa-vidros isométricos",
+"instructions": [
+"Adota uma posição de flexão, apoiando o peso nas mãos e nas pontas dos pés, mantendo o corpo reto. As mãos devem ficar logo por fora da largura dos ombros. Esta será a tua posição inicial.",
+"Começa por deslocar o peso do corpo o mais possível para um dos lados, deixando o cotovelo desse lado fletir ao baixares o corpo.",
+"Inverte o movimento estendendo o braço fletido, empurrando-te para cima e depois descendo para o outro lado.",
+"Repete o número de repetições desejado."
+]
+},
+"JM_Press": {
+"name": "JM press",
+"instructions": [
+"Começa o exercício da mesma forma que um supino de pegada fechada. Deita-te num banco plano a segurar uma barra com os braços estendidos (totalmente esticados) e os cotovelos para dentro. No entanto, em vez de teres os braços perpendiculares ao tronco, garante que a barra fica numa linha direta por cima da parte superior do peito. Esta será a tua posição inicial.",
+"Agora, a partir de uma posição totalmente estendida, baixa a barra como se estivesses a fazer uma extensão de tríceps deitado. Inspira durante este movimento. Quando chegares a meio do caminho, deixa a barra rolar para trás cerca de 2,5 cm, movendo a parte superior dos braços em direção às pernas até ficarem perpendiculares ao tronco. Dica: mantém constante a flexão nos cotovelos ao levares a parte superior dos braços para a frente.",
+"Ao expirares, empurra a barra de volta para cima usando os tríceps para fazer um supino de pegada fechada.",
+"Agora regressa à posição inicial e recomeça.",
+"Repete o número de repetições recomendado."
+]
+},
+"Jackknife_Sit-Up": {
+"name": "Abdominal canivete",
+"instructions": [
+"Deita-te de costas no chão (ou num tapete de exercício), com os braços estendidos para trás, por cima da cabeça, e as pernas também estendidas. Esta será a tua posição inicial.",
+"Ao expirares, flete a cintura enquanto levantas em simultâneo as pernas e os braços até se encontrarem numa posição de canivete. Dica: as pernas devem ficar estendidas e levantadas a cerca de 35 a 45 graus do chão e os braços estendidos e paralelos às pernas. A parte superior do tronco deve ficar fora do chão.",
+"Ao inspirares, baixa os braços e as pernas de volta à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Janda_Sit-Up": {
+"name": "Abdominal Janda",
+"instructions": [
+"Posiciona o corpo no chão na posição básica de abdominal; joelhos a noventa graus, com os pés assentes no chão e os braços cruzados sobre o peito ou ao lado do corpo. Esta será a tua posição inicial.",
+"Enquanto aperta com força os glúteos e os isquiotibiais, enche os pulmões de ar e, numa subida lenta (contagem de três a seis segundos), expira lentamente. Dica: é importante apertar os glúteos e os isquiotibiais, pois isso faz com que os flexores da anca fiquem inativos, num processo chamado inibição recíproca, o que basicamente significa que os músculos opostos aos contraídos vão relaxar.",
+"Ao inspirares, regressa lentamente, de forma controlada, à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Jefferson_Squats": {
+"name": "Agachamento Jefferson",
+"instructions": [
+"Coloca uma barra no chão.",
+"Fica de pé a meio da barra, ao comprido dela.",
+"Inclina-te fletindo os joelhos e mantendo as costas retas, e agarra a frente da barra com a mão direita. A palma deve ficar para dentro (pegada neutra), virada para o lado esquerdo.",
+"Agarra a parte de trás da barra com a mão esquerda. A palma da mão deve ficar numa pegada neutra (palmas viradas para o lado direito). Dica: garante que a pegada está equilibrada na barra. O tronco deve ficar posicionado mesmo a meio da barra e a distância entre o tronco e a mão direita (que deve ficar à frente) deve ser igual à distância entre o tronco e a mão esquerda (que deve ficar atrás).",
+"Agora levanta-te na vertical com o peso. Dica: os pés devem ficar afastados à largura dos ombros e as pontas dos pés ligeiramente para fora.",
+"Agacha-te fletindo os joelhos e mantendo as costas retas, até a parte superior das coxas ficar paralela ao chão. Dica: mantém as costas o mais verticais possível em relação ao chão e a cabeça levantada. Lembra-te também de não deixar os joelhos passar as pontas dos pés. Inspira durante esta fase do movimento.",
+"Agora impulsiona-te de volta à posição inicial empurrando com os pés. Dica: mantém a barra pendurada com os braços estendidos e os cotovelos bloqueados com uma ligeira flexão. Os braços servem apenas de ganchos. Evita levantar qualquer peso com eles. Faz o levantamento com as coxas, não com os braços."
+]
+},
+"Jerk_Balance": {
+"name": "Jerk balance",
+"instructions": [
+"Este exercício ajuda-te a aprender a descer o suficiente durante o jerk e corrige quem se desloca para trás durante o movimento. Começa com a barra apoiada na posição de jerk, com os ombros para a frente, o tronco direito e os pés ligeiramente afastados, um à frente do outro.",
+"Inicia o movimento como num jerk normal, fletindo os joelhos mantendo o tronco vertical, e impulsiona-te de volta para cima com força, usando o impulso e não os braços para elevar o peso.",
+"Mantém o pé de trás no sítio, usando-o para impulsionar o corpo para a frente até uma abertura completa de pernas enquanto fazes o jerk do peso. Recupera levantando-te com o peso por cima da cabeça."
+]
+},
+"Jerk_Dip_Squat": {
+"name": "Agachamento de impulso do jerk (dip squat)",
+"instructions": [
+"Este movimento fortalece a fase de flexão do jerk. Começa com a barra apoiada na posição de jerk, com os ombros para a frente para criar uma prateleira e a barra a tocar ligeiramente na garganta. Os pés devem ficar diretamente por baixo das ancas, virados para fora de forma confortável.",
+"Mantendo o tronco vertical, desce fletindo os joelhos, deixando-os avançar e sem levar as ancas para trás. A descida não deve ser excessiva. Devolve o peso à posição inicial empurrando com força através dos pés."
+]
+},
+"Jogging_Treadmill": {
+"name": "Corrida leve na passadeira",
+"instructions": [
+"Para começar, sobe para a passadeira e seleciona no menu a opção desejada. A maioria das passadeiras tem um modo manual, ou podes escolher um programa. Normalmente, podes introduzir a idade e o peso para estimar as calorias gastas durante o exercício. A inclinação pode ser ajustada para alterar a intensidade do treino.",
+"As passadeiras oferecem comodidade e benefícios cardiovasculares, e normalmente têm menos impacto do que correr ao ar livre. Uma pessoa de 68 kg gasta quase 250 calorias a fazer corrida leve durante 30 minutos, em comparação com mais de 450 calorias a correr. Mantém uma postura correta enquanto corres e só te agarres às pegas quando for necessário, como ao descer ou ao verificar a frequência cardíaca."
+]
+},
+"Keg_Load": {
+"name": "Carga de barris (keg load)",
+"instructions": [
+"Para carregar barris, coloca o número desejado a uma certa distância da plataforma de carga, normalmente 9 a 15 metros.",
+"Começa por agarrar a pega mais próxima do primeiro barril, inclinando-o para o lado para agarrares a borda oposta da base do barril. Levanta o barril até ao peito.",
+"Quanto mais alto conseguires colocar o barril, mais depressa deves conseguir deslocar-te até à plataforma. Normalmente, não é permitido pôr o barril ao ombro. Garante que manténs uma pega firme no barril. Desloca-te o mais depressa possível até à plataforma e carrega-o, estendendo as ancas, os joelhos e os tornozelos para o levares o mais alto possível.",
+"Volta ao ponto de partida para ires buscar o barril seguinte e repete até a prova estar concluída."
+]
+},
+"Kettlebell_Arnold_Press": {
+"name": "Press Arnold com kettlebell",
+"instructions": [
+"Faz um clean com uma kettlebell até ao ombro. Leva a kettlebell ao ombro estendendo as pernas e as ancas enquanto a elevas em direção ao ombro. A palma deve ficar virada para dentro.",
+"Olhando em frente, empurra a kettlebell para fora e para cima da cabeça, rodando o pulso de forma a que a palma fique virada para a frente no topo do movimento.",
+"Devolve a kettlebell à posição inicial, com a palma virada para dentro."
+]
+},
+"Kettlebell_Dead_Clean": {
+"name": "Dead clean com kettlebell",
+"instructions": [
+"Coloca a kettlebell entre os pés. Para ficares na posição inicial, empurra as nádegas para trás e olha em frente.",
+"Faz o clean da kettlebell até ao ombro. Leva a kettlebell aos ombros estendendo as pernas e as ancas enquanto a elevas em direção ao ombro. O pulso deve rodar ao mesmo tempo.",
+"Baixa a kettlebell, mantendo os isquiotibiais carregados, com as costas retas e as nádegas para fora."
+]
+},
+"Kettlebell_Figure_8": {
+"name": "Oito com kettlebell",
+"instructions": [
+"Coloca uma kettlebell entre as pernas e adota uma posição mais larga do que a largura dos ombros. Inclina-te empurrando as nádegas para fora e mantendo as costas planas.",
+"Pega numa kettlebell e passa-a para a outra mão, entre as pernas. A mão que recebe deve ir buscá-la por trás das pernas. Vai e volta durante várias repetições."
+]
+},
+"Kettlebell_Halo": {
+"name": "Halo com kettlebell",
+"instructions": [
+"Fica bem direito, com os pés afastados à largura das ancas. Segura uma kettlebell ao contrário, pelos \"chifres\", com o corpo da kettlebell por cima das mãos e junto ao peito. Contrai os abdominais e aperta os glúteos para que a caixa torácica se mantenha em baixo. Esta é a tua posição inicial.",
+"Mantendo os cotovelos junto à cabeça, leva a kettlebell para cima, passando por uma orelha, e à volta, por trás da cabeça.",
+"Continua o círculo passando pela orelha oposta e volta a descer até à posição inicial, à frente do peito, deixando a kettlebell passar junto ao corpo durante todo o movimento.",
+"Completa o número de círculos prescrito num sentido e depois repete o mesmo número no sentido oposto.",
+"Move-te devagar e mantém a cabeça, as ancas e a zona lombar quietas. Se a zona lombar arquear ou a kettlebell se afastar muito da cabeça, usa um peso mais leve."
+]
+},
+"Kettlebell_Halo_With_Overhead_Extension": {
+"name": "Halo com kettlebell e extensão por cima da cabeça",
+"instructions": [
+"Fica bem direito, com os pés afastados à largura das ancas. Segura uma kettlebell ao contrário, pelos \"chifres\", com o corpo da kettlebell por cima das mãos e junto ao peito. Contrai os abdominais e aperta os glúteos para que a caixa torácica se mantenha em baixo. Esta é a tua posição inicial.",
+"Mantendo os cotovelos junto à cabeça, leva a kettlebell para cima, passando por uma orelha, e à volta, até ficar atrás da cabeça. Faz uma pausa aqui.",
+"A partir desta posição, estende os cotovelos para empurrar a kettlebell para cima, por cima da cabeça, até os braços ficarem esticados, mantendo a parte superior dos braços ao lado da cabeça.",
+"Flete os cotovelos para baixar a kettlebell de volta à posição de pausa, atrás da cabeça, de forma controlada.",
+"Continua o círculo passando pela orelha oposta e volta a descer até à posição inicial, à frente do peito, para completar uma repetição.",
+"Alterna o sentido do círculo em cada repetição. Mantém a cabeça, as ancas e a zona lombar quietas durante todo o movimento; se a zona lombar arquear ou não conseguires chegar à posição por cima da cabeça sem te inclinares para trás, usa um peso mais leve ou faz o halo e a extensão como exercícios separados."
+]
+},
+"Kettlebell_Hang_Clean": {
+"name": "Hang clean com kettlebell",
+"instructions": [
+"Coloca a kettlebell entre os pés. Para ficares na posição inicial, empurra as nádegas para trás e olha em frente.",
+"Faz o clean da kettlebell até ao ombro. Leva a kettlebell aos ombros estendendo as pernas e as ancas enquanto a elevas em direção ao ombro. O pulso deve rodar ao mesmo tempo.",
+"Baixa a kettlebell até uma posição pendurada entre as pernas, mantendo os isquiotibiais carregados. Mantém sempre a cabeça levantada."
+]
+},
+"Kettlebell_One-Legged_Deadlift": {
+"name": "Peso morto a uma perna com kettlebell",
+"instructions": [
+"Segura uma kettlebell pela pega com uma mão. Fica apoiado numa perna, a do mesmo lado em que seguras a kettlebell.",
+"Mantendo esse joelho ligeiramente fletido, faz um peso morto com pernas esticadas, fletindo a anca e estendendo a perna livre atrás de ti para equilíbrio.",
+"Continua a baixar a kettlebell até ficares paralelo ao chão e depois regressa à posição vertical."
+]
+},
+"Kettlebell_Overhead_Triceps_Extension": {
+"name": "Extensão de tríceps acima da cabeça com kettlebell",
+"instructions": [
+"Fica de pé com os pés afastados à largura das ancas, a segurar uma kettlebell pelos \"chifres\" com as duas mãos. Empurra-a por cima da cabeça até os braços ficarem estendidos, com a kettlebell pendurada atrás das mãos.",
+"Contrai os abdominais e mantém a parte superior dos braços na vertical e junto à cabeça. Esta é a tua posição inicial.",
+"Flete os cotovelos para baixar a kettlebell por trás da cabeça, indo até onde a mobilidade dos ombros permitir sem os cotovelos se abrirem para fora.",
+"Estende os cotovelos para empurrar a kettlebell de volta à posição inicial, mantendo a parte superior dos braços parada durante todo o movimento.",
+"Mantém a caixa torácica em baixo e evita arquear a zona lombar ao estenderes."
+]
+},
+"Kettlebell_Pass_Between_The_Legs": {
+"name": "Passagem da kettlebell entre as pernas",
+"instructions": [
+"Coloca uma kettlebell entre as pernas e adota uma posição confortável. Inclina-te empurrando as nádegas para fora e mantendo as costas planas.",
+"Pega numa kettlebell e passa-a para a outra mão, entre as pernas, em forma de \"W\". Vai e volta durante várias repetições."
+]
+},
+"Kettlebell_Pirate_Ships": {
+"name": "Navios piratas com kettlebell",
+"instructions": [
+"Com uma posição larga, segura uma kettlebell com as duas mãos. Deixa-a pendurar à altura da cintura, com os braços estendidos. Esta será a tua posição inicial.",
+"Inicia o movimento virando-te para um lado, balançando a kettlebell até à altura da cabeça. Faz uma breve pausa no topo do movimento.",
+"Deixa a kettlebell cair enquanto rodas para o lado oposto, voltando a elevá-la até à altura da cabeça.",
+"Repete o número de repetições desejado."
+]
+},
+"Kettlebell_Pistol_Squat": {
+"name": "Agachamento pistol com kettlebell",
+"instructions": [
+"Pega numa kettlebell com as duas mãos e segura-a pelos \"chifres\". Mantém uma perna fora do chão e agacha-te sobre a outra.",
+"Agacha-te fletindo o joelho e sentando-te para trás com as ancas, segurando a kettlebell à tua frente.",
+"Mantém a posição de baixo durante um segundo e depois inverte o movimento, empurrando com o calcanhar e mantendo a cabeça e o peito levantados.",
+"Desce outra vez e repete."
+]
+},
+"Kettlebell_Seated_Press": {
+"name": "Press sentado com kettlebell",
+"instructions": [
+"Senta-te no chão e afasta as pernas de forma confortável.",
+"Faz o clean de uma kettlebell até ao ombro.",
+"Empurra a kettlebell para cima e para fora até ficar bloqueada por cima da cabeça. Regressa à posição inicial."
+]
+},
+"Kettlebell_Seesaw_Press": {
+"name": "Press em gangorra com kettlebell",
+"instructions": [
+"Faz o clean de duas kettlebells até aos ombros.",
+"Empurra uma kettlebell.",
+"Baixa a kettlebell e empurra de imediato a outra. Garante que fazes o mesmo número de repetições dos dois lados."
+]
+},
+"Kettlebell_Sumo_High_Pull": {
+"name": "Remada alta sumo com kettlebell",
+"instructions": [
+"Coloca uma kettlebell no chão, entre os pés. Posiciona os pés numa posição larga e agarra a kettlebell com as duas mãos. Leva as ancas o mais para trás possível, com os joelhos fletidos. Mantém o peito e a cabeça levantados. Esta será a tua posição inicial.",
+"Começa estendendo as ancas e os joelhos, puxando em simultâneo a kettlebell para os ombros, elevando os cotovelos ao fazê-lo. Inverte o movimento para regressares à posição inicial."
+]
+},
+"Kettlebell_Thruster": {
+"name": "Thruster com kettlebell",
+"instructions": [
+"Faz o clean de duas kettlebells até aos ombros. Leva as kettlebells aos ombros estendendo as pernas e as ancas enquanto as puxas em direção aos ombros. Roda os pulsos ao mesmo tempo. Esta será a tua posição inicial.",
+"Começa a agachar fletindo as ancas e os joelhos, baixando as ancas entre as pernas. Mantém as costas direitas e retas ao descer o mais baixo que conseguires.",
+"Em baixo, inverte a direção e sobe estendendo os joelhos e as ancas, empurrando com os calcanhares. Ao fazê-lo, empurra as duas kettlebells por cima da cabeça, estendendo os braços na vertical, usando o impulso do agachamento para ajudar a levar os pesos para cima.",
+"Ao começares a repetição seguinte, devolve os pesos aos ombros."
+]
+},
+"Kettlebell_Turkish_Get-Up_Lunge_style": {
+"name": "Turkish get-up com kettlebell (estilo avanço)",
+"instructions": [
+"Deita-te de costas no chão e empurra uma kettlebell até à posição de cima, estendendo o cotovelo. Flete o joelho do mesmo lado da kettlebell.",
+"Mantendo a kettlebell sempre bloqueada, roda para o lado oposto e usa o braço que não trabalha para te ajudar a avançar até à posição de avanço. Com a mão livre, empurra-te até ficares sentado e depois passa para um joelho.",
+"Olhando para a kettlebell, levanta-te lentamente. Inverte o movimento até à posição inicial e repete."
+]
+},
+"Kettlebell_Turkish_Get-Up_Squat_style": {
+"name": "Turkish get-up com kettlebell (estilo agachamento)",
+"instructions": [
+"Deita-te de costas no chão e empurra uma kettlebell até à posição de cima, estendendo o cotovelo. Flete o joelho do mesmo lado da kettlebell.",
+"Mantendo a kettlebell sempre bloqueada, roda para o lado oposto e usa o braço que não trabalha para te ajudar a avançar até à posição de avanço.",
+"Com a mão livre, empurra-te até ficares sentado e depois passa para os pés. Olhando para a kettlebell, levanta-te lentamente. Inverte o movimento até à posição inicial e repete."
+]
+},
+"Kettlebell_Windmill": {
+"name": "Moinho de vento com kettlebell",
+"instructions": [
+"Coloca uma kettlebell à frente do pé da frente e faz um clean e um press por cima da cabeça com o braço oposto. Leva a kettlebell ao ombro estendendo as pernas e as ancas enquanto a puxas em direção aos ombros. Roda o pulso ao mesmo tempo, de forma a que a palma fique virada para a frente. Empurra-a por cima da cabeça estendendo o cotovelo.",
+"Mantendo a kettlebell sempre bloqueada, empurra as nádegas na direção da kettlebell bloqueada. Roda os pés para fora, a 45 graus em relação ao braço com a kettlebell bloqueada. Fletindo a anca para um lado, empurrando as nádegas para fora, inclina-te lentamente até conseguires tocar no chão com a mão livre. Mantém os olhos sempre na kettlebell que seguras por cima da cabeça.",
+"Faz uma pausa de um segundo depois de chegares ao chão e inverte o movimento até à posição inicial."
+]
+},
+"Kipping_Muscle_Up": {
+"name": "Muscle-up com kipping",
+"instructions": [
+"Agarra as argolas com uma pegada falsa (false grip), com a base das palmas por cima das argolas.",
+"Começa com um movimento de balanço das pernas ligeiramente para trás.",
+"Contraria esse movimento balançando as pernas para a frente e para cima, lançando o queixo e o peito para trás, puxando-te para cima com os dois braços. Ao chegares à posição de cima da elevação, puxa as argolas até às axilas enquanto rolas os ombros para a frente, deixando os cotovelos irem diretamente para trás de ti. Isto coloca-te na posição certa para continuares para a fase de mergulho do movimento.",
+"Mantendo o controlo e a estabilidade, estende os cotovelos para completar o movimento.",
+"Tem cuidado ao descer até ao chão."
+]
+},
+"Knee_Across_The_Body": {
+"name": "Joelho cruzado sobre o corpo",
+"instructions": [
+"Deita-te no chão com a perna direita esticada. Flete a perna esquerda e baixa-a por cima do corpo, segurando o joelho em direção ao chão com a mão direita. (O joelho não precisa de tocar no chão, se estiveres rígido.)",
+"Coloca o braço esquerdo confortavelmente ao teu lado e vira a cabeça para a esquerda. Imagina que tens um peso preso ao cóccix. Deixa o cóccix cair para trás, em direção ao chão, enquanto o peito vai na direção oposta, para alongar a zona lombar. Troca de lado."
+]
+},
+"Knee_Circles": {
+"name": "Círculos com os joelhos",
+"instructions": [
+"Fica de pé com as pernas juntas e as mãos junto à cintura.",
+"Agora move os joelhos num movimento circular enquanto respiras normalmente.",
+"Repete o número de repetições recomendado."
+]
+},
+"Knee_Hip_Raise_On_Parallel_Bars": {
+"name": "Elevação de joelhos/ancas nas paralelas",
+"instructions": [
+"Posiciona o corpo no banco de elevação vertical de pernas, de forma a que os antebraços fiquem apoiados nas almofadas, ao lado do tronco, e a agarrar as pegas. Os braços ficarão fletidos a um ângulo de 90 graus.",
+"O tronco deve ficar reto, com a zona lombar encostada à almofada da máquina e as pernas estendidas, a apontar para o chão. Esta será a tua posição inicial.",
+"Agora, ao expirares, levanta as pernas mantendo-as estendidas. Continua este movimento até as pernas ficarem mais ou menos paralelas ao chão e mantém a contração durante um segundo. Dica: não uses qualquer impulso ou balanço ao fazeres este exercício.",
+"Regressa lentamente à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Knee_Tuck_Jump": {
+"name": "Salto com joelhos ao peito",
+"instructions": [
+"Começa numa posição de pé confortável, com os joelhos ligeiramente fletidos. Segura as mãos à tua frente, com as palmas para baixo e as pontas dos dedos juntas, à altura do peito. Esta será a tua posição inicial.",
+"Desce rapidamente para um quarto de agachamento e explode de imediato para cima. Leva os joelhos em direção ao peito, tentando tocar nas palmas das mãos.",
+"Salta o mais alto que conseguires, elevando os joelhos, e depois garante uma boa aterragem voltando a estender as pernas e absorvendo o impacto, deixando os joelhos fletir de novo."
+]
+},
+"Kneeling_Arm_Drill": {
+"name": "Exercício de braços de joelhos",
+"instructions": [
+"Este exercício ajuda a aumentar a eficiência dos braços durante a corrida. Começa de joelhos, com o pé esquerdo à frente e o joelho direito no chão. Aplica pressão através do calcanhar da frente para manteres os glúteos e os isquiotibiais ativos.",
+"Começa por bloquear os braços em balanços longos, como um pêndulo. Fecha o ângulo dos braços, bloqueando com os braços como farias ao correr devagar, progredindo para uma corrida e por fim para um sprint.",
+"Assim que as mãos passarem a anca, acelera-as para a frente durante o movimento de sprint, para as moveres o mais depressa possível.",
+"Troca de joelho e repete."
+]
+},
+"Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists": {
+"name": "Abdominal de joelhos na polia com rotações oblíquas alternadas",
+"instructions": [
+"Liga uma corda a um cabo de polia alta e coloca um tapete no chão à frente dela.",
+"Agarra a corda com as duas mãos e ajoelha-te a cerca de 60 cm da torre.",
+"Posiciona a corda atrás da cabeça, com as mãos junto às orelhas.",
+"Mantendo as mãos no mesmo sítio, contrai os abdominais e puxa a corda para baixo num movimento de abdominal até os cotovelos chegarem aos joelhos.",
+"Faz uma breve pausa em baixo e sobe de forma lenta e controlada até chegares à posição inicial.",
+"Repete o mesmo movimento para baixo até chegares a meio, e nesse momento começa a rodar um dos cotovelos em direção ao joelho oposto.",
+"Mais uma vez, faz uma breve pausa em baixo e sobe de forma lenta e controlada até chegares à posição inicial.",
+"Repete o mesmo movimento de antes, mas alterna o outro cotovelo para o joelho oposto.",
+"Continua esta série de movimentos até à falha."
+]
+},
+"Kneeling_Cable_Triceps_Extension": {
+"name": "Extensão de tríceps de joelhos na polia",
+"instructions": [
+"Coloca um banco de lado, à frente de uma máquina de polia alta.",
+"Segura uma barra reta acima da cabeça, com as mãos afastadas cerca de 15 cm e as palmas viradas para baixo.",
+"Fica de costas para a máquina e ajoelha-te.",
+"Apoia a cabeça e a parte de trás da parte superior dos braços no banco. Os cotovelos devem ficar fletidos, com os antebraços a apontar para a polia alta. Esta será a tua posição inicial.",
+"Mantendo sempre a parte superior dos braços junto à cabeça e os cotovelos para dentro, empurra a barra para fora num movimento semicircular, até os cotovelos ficarem bloqueados e os braços paralelos ao chão. Contrai os tríceps com força e mantém esta posição durante um segundo. Expira durante este movimento.",
+"Regressa lentamente à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Kneeling_Forearm_Stretch": {
+"name": "Alongamento dos antebraços de joelhos",
+"instructions": [
+"Começa de joelhos num tapete, com as palmas assentes no chão e os dedos a apontar para trás, em direção aos joelhos.",
+"Inclina-te lentamente para trás, mantendo as palmas assentes no chão, até sentires um alongamento nos pulsos e nos antebraços. Mantém 20 a 30 segundos."
+]
+},
+"Kneeling_High_Pulley_Row": {
+"name": "Remada de joelhos na polia alta",
+"instructions": [
+"Seleciona o peso adequado usando uma polia que fique acima da tua cabeça. Prende uma corda ao cabo e ajoelha-te a cerca de 60 cm, segurando a corda à tua frente com os dois braços estendidos. Esta será a tua posição inicial.",
+"Inicia o movimento fletindo os cotovelos e retraindo totalmente os ombros, puxando a corda em direção à parte superior do peito, com os cotovelos para fora.",
+"Depois de uma breve pausa, regressa lentamente à posição inicial."
+]
+},
+"Kneeling_Hip_Flexor": {
+"name": "Alongamento dos flexores da anca de joelhos",
+"instructions": [
+"Ajoelha-te num tapete e leva o joelho direito para cima, de forma a que a planta do pé fique no chão, e estende a perna esquerda atrás de ti, de forma a que o peito do pé fique no chão.",
+"Desloca o peso para a frente até sentires um alongamento na anca. Mantém 15 segundos e depois repete do outro lado."
+]
+},
+"Kneeling_Jump_Squat": {
+"name": "Agachamento com salto a partir de joelhos",
+"instructions": [
+"Começa de joelhos no chão, com uma barra apoiada na parte de trás dos ombros, ou podes usar o peso do corpo neste exercício. Pode ser feito dentro de um power rack para facilitar a retirada da barra.",
+"Senta-te para trás com as ancas até os glúteos tocarem nos pés, mantendo a cabeça e o peito levantados.",
+"Explode para cima com as ancas, gerando força suficiente para aterrares com os pés assentes no chão.",
+"Continua o agachamento empurrando com os calcanhares e estendendo os joelhos até ficares de pé."
+]
+},
+"Kneeling_Single-Arm_High_Pulley_Row": {
+"name": "Remada a um braço de joelhos na polia alta",
+"instructions": [
+"Prende uma pega simples a uma polia alta e seleciona o peso.",
+"Ajoelha-te à frente da torre de cabos, agarrando o cabo com uma mão, com o braço estendido. Esta será a tua posição inicial.",
+"Começando com a palma virada para a frente, puxa o peso para baixo, até ao tronco, fletindo o cotovelo e retraindo a omoplata. Ao fazê-lo, roda o pulso de forma a que, no fim do movimento, a palma fique virada para ti.",
+"Depois de uma breve pausa, regressa à posição inicial."
+]
+},
+"Kneeling_Squat": {
+"name": "Agachamento de joelhos",
+"instructions": [
+"Coloca a barra à altura certa num power rack. Ajoelha-te atrás da barra; pode ser útil colocar um tapete para amortecer os joelhos. Mete-te por baixo da barra, apoiando-a na parte de trás dos ombros. As omoplatas devem ficar retraídas e a barra bem apertada contra as costas. Retira o peso do suporte.",
+"Com a cabeça a olhar em frente, senta-te para trás com as nádegas até tocares nos gémeos.",
+"Inverte o movimento, devolvendo o tronco à posição vertical."
+]
+},
+"Landmine_180s": {
+"name": "Landmine 180 (rotações com barra)",
+"instructions": [
+"Posiciona uma barra num landmine ou prende-a bem num canto. Carrega a barra com um peso adequado.",
+"Levanta a barra do chão, levando-a à altura dos ombros com as duas mãos, com os braços estendidos à tua frente. Adota uma posição larga. Esta será a tua posição inicial.",
+"Faz o movimento rodando o tronco e as ancas enquanto balanças o peso até ao fundo, para um dos lados. Mantém os braços estendidos durante todo o exercício.",
+"Inverte o movimento para balançar o peso até ao fundo, para o lado oposto.",
+"Continua a alternar o movimento até completares a série."
+]
 }
 }
