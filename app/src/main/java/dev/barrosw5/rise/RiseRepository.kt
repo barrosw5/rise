@@ -31,7 +31,10 @@ data class TemplateItem(
     val name: String,
     // First picture of the exercise, to recognise it at a glance
     val imagePath: String?,
+    val logType: LogType,
     val targetSets: Int?,
+    // Reps, or seconds for timed exercises
+    val targetValue: Int?,
     val restSeconds: Int?
 )
 
@@ -47,7 +50,9 @@ data class WorkoutExerciseItem(
     val sets: List<SetEntry>,
     // The sets of the last finished workout that had this exercise (empty: first time)
     val lastTime: List<SetEntry>,
-    // Rest wanted after a set, taken from the routine this workout was started from
+    // What the routine this workout came from asks for (null for a free workout)
+    val targetSets: Int?,
+    val targetValue: Int?,
     val restSeconds: Int?
 )
 
@@ -116,7 +121,9 @@ class RiseRepository(private val dbPath: String) {
                 exerciseId = item.exerciseId,
                 name = exercise.name,
                 imagePath = exercise.images.firstOrNull(),
+                logType = store.exerciseLogType(item.exerciseId),
                 targetSets = item.targetSets?.toInt(),
+                targetValue = item.targetValue?.toInt(),
                 restSeconds = item.restSeconds?.toInt()
             )
         }
@@ -154,10 +161,16 @@ class RiseRepository(private val dbPath: String) {
         store.moveTemplateExercise(itemId, up)
     }
 
-    suspend fun updateTemplateExercise(itemId: Long, targetSets: Int, restSeconds: Int) =
-        withContext(Dispatchers.IO) {
-            store.updateTemplateExercise(itemId, targetSets.toUInt(), restSeconds.toUInt())
-        }
+    suspend fun updateTemplateExercise(
+        itemId: Long,
+        targetSets: Int,
+        targetValue: Int,
+        restSeconds: Int
+    ) = withContext(Dispatchers.IO) {
+        store.updateTemplateExercise(
+            itemId, targetSets.toUInt(), targetValue.toUInt(), restSeconds.toUInt()
+        )
+    }
 
     // Both return the id of the new workout
     suspend fun startWorkoutFromTemplate(templateId: Long): Long = withContext(Dispatchers.IO) {
@@ -200,10 +213,10 @@ class RiseRepository(private val dbPath: String) {
     // Null when there is no unfinished workout
     suspend fun loadActiveWorkout(): WorkoutDetail? = withContext(Dispatchers.IO) {
         val workout = store.getActiveWorkout() ?: return@withContext null
-        // exercise id -> rest seconds, when the workout came from a routine
-        val restByExercise = workout.templateId
+        // exercise id -> what the routine asks for, when the workout came from a routine
+        val targets = workout.templateId
             ?.let { store.listTemplateExercises(it) }
-            ?.associate { it.exerciseId to it.restSeconds?.toInt() }
+            ?.associateBy { it.exerciseId }
             ?: emptyMap()
 
         val exercises = store.listWorkoutExercises(workout.id).map { entry ->
@@ -216,7 +229,9 @@ class RiseRepository(private val dbPath: String) {
                 logType = store.exerciseLogType(entry.exerciseId),
                 sets = store.listSets(entry.id),
                 lastTime = store.lastPerformance(entry.exerciseId),
-                restSeconds = restByExercise[entry.exerciseId]
+                targetSets = targets[entry.exerciseId]?.targetSets?.toInt(),
+                targetValue = targets[entry.exerciseId]?.targetValue?.toInt(),
+                restSeconds = targets[entry.exerciseId]?.restSeconds?.toInt()
             )
         }
         WorkoutDetail(workout.id, workout.name, workout.startedAt, exercises)

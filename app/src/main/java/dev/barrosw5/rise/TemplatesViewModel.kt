@@ -128,11 +128,11 @@ class TemplateEditorViewModel(
 
     fun move(itemId: Long, up: Boolean) = write { repository.moveTemplateExercise(itemId, up) }
 
-    fun updateTargets(item: TemplateItem, targetSets: Int, restSeconds: Int) {
-        // Never below 1 set or 0 seconds
+    fun updateTargets(item: TemplateItem, targetSets: Int, targetValue: Int, restSeconds: Int) {
+        // Never below 1 set, 1 rep (or second), or 0 seconds of rest
         write {
             repository.updateTemplateExercise(
-                item.id, maxOf(1, targetSets), maxOf(0, restSeconds)
+                item.id, maxOf(1, targetSets), maxOf(1, targetValue), maxOf(0, restSeconds)
             )
         }
     }

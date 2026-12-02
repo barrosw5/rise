@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import uniffi.rise_core.LogType
 
 // "1 exercise", "3 exercises"
 private fun exerciseCountText(count: Int): String =
@@ -100,6 +101,14 @@ fun WorkoutsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(summary.template.name, style = MaterialTheme.typography.titleMedium)
                                 Text(exerciseCountText(summary.exerciseCount))
+                                // The short description, when the routine has one
+                                summary.template.notes?.let {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             IconButton(onClick = { viewModel.toggleFavorite(summary) }) {
                                 FavoriteIcon(summary.template.isFavorite)
@@ -253,12 +262,21 @@ private fun TemplateEditorContent(
                     }
                 }
 
+                // Timed exercises (stretches, plank) have a target in seconds, not in reps
+                val timed = item.logType == LogType.TIME
                 val sets = item.targetSets ?: 3
+                val value = item.targetValue ?: if (timed) 30 else 10
                 val rest = item.restSeconds ?: 90
-                Stepper("Sets", "$sets", onMinus = { viewModel.updateTargets(item, sets - 1, rest) },
-                    onPlus = { viewModel.updateTargets(item, sets + 1, rest) })
-                Stepper("Rest", "$rest s", onMinus = { viewModel.updateTargets(item, sets, rest - 15) },
-                    onPlus = { viewModel.updateTargets(item, sets, rest + 15) })
+                val valueStep = if (timed) 5 else 1
+                Stepper("Sets", "$sets",
+                    onMinus = { viewModel.updateTargets(item, sets - 1, value, rest) },
+                    onPlus = { viewModel.updateTargets(item, sets + 1, value, rest) })
+                Stepper(if (timed) "Seconds" else "Reps", "$value",
+                    onMinus = { viewModel.updateTargets(item, sets, value - valueStep, rest) },
+                    onPlus = { viewModel.updateTargets(item, sets, value + valueStep, rest) })
+                Stepper("Rest", "$rest s",
+                    onMinus = { viewModel.updateTargets(item, sets, value, rest - 15) },
+                    onPlus = { viewModel.updateTargets(item, sets, value, rest + 15) })
             }
         }
     }

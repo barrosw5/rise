@@ -294,9 +294,15 @@ private fun ExerciseCard(
     // repeating it is one tap. With no set yet, they start with what you did last time.
     // `remember(key)` resets them whenever that set changes (a new set was saved).
     val last = item.sets.lastOrNull { it.confirmed } ?: item.lastTime.lastOrNull()
+    // With no history at all, the routine's target is the starting point
+    val target = item.targetValue?.toString() ?: ""
     var weight by remember(last?.id) { mutableStateOf(initialWeight(last)) }
-    var reps by remember(last?.id) { mutableStateOf(initialReps(last)) }
-    var seconds by remember(last?.id) { mutableStateOf(initialSeconds(last)) }
+    var reps by remember(last?.id) {
+        mutableStateOf(if (last == null) target else initialReps(last))
+    }
+    var seconds by remember(last?.id) {
+        mutableStateOf(if (last == null) target else initialSeconds(last))
+    }
     var warmUp by remember(last?.id) { mutableStateOf(false) }
 
     Card {
@@ -310,6 +316,16 @@ private fun ExerciseCard(
             ) {
                 ExerciseThumb(item.imagePath, size = 56.dp)
                 Text(item.name, style = MaterialTheme.typography.titleMedium)
+            }
+
+            // What the routine asks for, for example "Target: 3 x 10" or "Target: 3 x 30 s"
+            if (item.targetSets != null && item.targetValue != null) {
+                val unit = if (item.logType == LogType.TIME) " s" else ""
+                Text(
+                    "Target: ${item.targetSets} x ${item.targetValue}$unit",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             if (item.lastTime.isNotEmpty()) {
