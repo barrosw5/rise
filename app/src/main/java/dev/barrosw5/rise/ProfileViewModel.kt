@@ -42,6 +42,10 @@ class ProfileViewModel(
 
     fun setWeightStepKg(step: Double) = settings.setWeightStepKg(step)
 
+    val defaultRestSeconds: StateFlow<Int> = settings.defaultRestSeconds
+
+    fun setDefaultRestSeconds(seconds: Int) = settings.setDefaultRestSeconds(seconds)
+
     private val _state = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 

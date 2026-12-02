@@ -27,6 +27,15 @@ class SettingsRepository(context: Context) {
         _weightStepKg.value = step
     }
 
+    private val _defaultRestSeconds = MutableStateFlow(prefs.getInt(KEY_REST, 90))
+    // Rest after a set when the workout does not say otherwise
+    val defaultRestSeconds: StateFlow<Int> = _defaultRestSeconds.asStateFlow()
+
+    fun setDefaultRestSeconds(seconds: Int) {
+        prefs.edit().putInt(KEY_REST, seconds).apply()
+        _defaultRestSeconds.value = seconds
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         // apply() writes to disk in the background
         prefs.edit().putString(KEY_THEME, mode.name).apply()
@@ -42,5 +51,6 @@ class SettingsRepository(context: Context) {
     private companion object {
         const val KEY_THEME = "theme_mode"
         const val KEY_WEIGHT_STEP = "weight_step_kg"
+        const val KEY_REST = "default_rest_seconds"
     }
 }

@@ -1,5 +1,10 @@
 package dev.barrosw5.rise
 
+import android.app.AlarmManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +45,7 @@ fun ProfileScreen(
     val state by viewModel.state.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val weightStep by viewModel.weightStepKg.collectAsState()
+    val restSeconds by viewModel.defaultRestSeconds.collectAsState()
 
     when (val current = state) {
         ProfileUiState.Loading -> Text("Loading...", modifier = modifier.padding(16.dp))
@@ -52,6 +60,8 @@ fun ProfileScreen(
             onThemeChange = viewModel::setThemeMode,
             weightStep = weightStep,
             onWeightStepChange = viewModel::setWeightStepKg,
+            restSeconds = restSeconds,
+            onRestSecondsChange = viewModel::setDefaultRestSeconds,
             modifier = modifier
         )
     }
@@ -68,8 +78,11 @@ private fun ProfileContent(
     onThemeChange: (ThemeMode) -> Unit,
     weightStep: Double,
     onWeightStepChange: (Double) -> Unit,
+    restSeconds: Int,
+    onRestSecondsChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     // Form fields live here while the user types. `remember(profile)` resets them
     // to the saved values whenever a new profile arrives from Rust.
     var sex by remember(profile) { mutableStateOf(profile?.sex) }
@@ -119,6 +132,31 @@ private fun ProfileContent(
                     label = { Text(step.toString()) }
                 )
             }
+        }
+
+        Text("Rest between sets", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(60, 90, 120, 180).forEach { seconds ->
+                FilterChip(
+                    selected = restSeconds == seconds,
+                    onClick = { onRestSecondsChange(seconds) },
+                    label = { Text("$seconds s") }
+                )
+            }
+        }
+        // From Android 12 the rest alarm is only exact if the user allows it
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+        ) {
+            Text("The rest alert may be a little late. Allow exact alarms for it to be on time.")
+            OutlinedButton(onClick = {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                )
+            }) { Text("Allow exact alarms") }
         }
 
         if (message != null) {

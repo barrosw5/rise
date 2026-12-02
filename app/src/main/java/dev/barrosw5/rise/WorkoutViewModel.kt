@@ -31,8 +31,17 @@ sealed interface WorkoutUiState {
 // Holds the active workout for the Home and Workout screens
 class WorkoutViewModel(
     private val repository: RiseRepository,
-    settings: SettingsRepository
+    private val settings: SettingsRepository,
+    private val restTimer: RestTimer
 ) : ViewModel() {
+
+    // When the current rest ends (clock time in ms), or 0 when no rest is running
+    val restEndsAtMs: StateFlow<Long> = restTimer.endsAtMs
+
+    fun addRestSeconds(seconds: Int) = restTimer.addSeconds(seconds)
+
+    fun skipRest() = restTimer.cancel()
+
 
     // Step of the + and - buttons for the weight (chosen in the Profile)
     val weightStepKg: StateFlow<Double> = settings.weightStepKg
@@ -70,7 +79,16 @@ class WorkoutViewModel(
             return
         }
         val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
-        write { repository.addSet(workoutExerciseId, setType, value) }
+        // Rest after a real set (not after a warm-up), as long as the routine says
+        write(onSuccess = { if (!warmUp) startRest(workoutExerciseId) }) {
+            repository.addSet(workoutExerciseId, setType, value)
+        }
+    }
+
+    private fun startRest(workoutExerciseId: Long) {
+        val exercise = (_state.value as? WorkoutUiState.Ready)?.workout
+            ?.exercises?.firstOrNull { it.id == workoutExerciseId }
+        restTimer.start(exercise?.restSeconds ?: settings.defaultRestSeconds.value)
     }
 
     // Same fields as addSet, for a set that already exists. `onSaved` closes the editor.
@@ -93,7 +111,9 @@ class WorkoutViewModel(
     }
 
     fun confirmSet(setId: Long) {
-        write { repository.confirmSet(setId) }
+        write(onSuccess = { restTimer.start(settings.defaultRestSeconds.value) }) {
+            repository.confirmSet(setId)
+        }
     }
 
     // Deletes now, but remembers the set so "Undo" can bring it back
@@ -108,7 +128,10 @@ class WorkoutViewModel(
 
     fun finishWorkout(onFinished: () -> Unit) {
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
-        write(onSuccess = onFinished) { repository.finishWorkout(workout.id) }
+        write(onSuccess = {
+            restTimer.cancel()
+            onFinished()
+        }) { repository.finishWorkout(workout.id) }
     }
 
     // Runs a write, reads everything again, and only then tells the screen it worked
@@ -176,7 +199,7 @@ class WorkoutViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = riseApplication()
-                WorkoutViewModel(app.repository, app.settings)
+                WorkoutViewModel(app.repository, app.settings, app.restTimer)
             }
         }
     }

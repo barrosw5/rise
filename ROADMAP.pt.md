@@ -472,8 +472,8 @@ template          set_entry              (template_id opcional)
 - [x] Copiar o último treino (numa transação; as séries copiadas só contam depois de confirmadas)
 - [x] Mostrar "da última vez fizeste X" ao lado de cada exercício
 - [x] Pré-preencher a série com esses valores
-- [ ] Temporizador de descanso baseado na hora de fim, não num contador em memória
-- [ ] Notificação no fim do descanso: pedir permissão e testar com o ecrã bloqueado (ver as regras atuais de alarmes na documentação Android)
+- [x] Temporizador de descanso baseado na hora de fim, não num contador em memória
+- [x] Notificação no fim do descanso: pedir permissão e testar com o ecrã bloqueado (ver as regras atuais de alarmes na documentação Android)
 
 **Feito quando:** começas o treino habitual em menos de 10 segundos.
 

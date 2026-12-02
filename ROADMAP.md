@@ -472,8 +472,8 @@ template          set_entry              (optional template_id)
 - [x] Copy the last workout (in a transaction; copied sets only count once confirmed)
 - [x] Show "last time you did X" next to each exercise
 - [x] Pre-fill the set with those values
-- [ ] Rest timer based on the end time, not on an in-memory counter
-- [ ] Notification when rest ends: ask for permission and test with the screen locked (check the current alarm rules in the Android docs)
+- [x] Rest timer based on the end time, not on an in-memory counter
+- [x] Notification when rest ends: ask for permission and test with the screen locked (check the current alarm rules in the Android docs)
 
 **Done when:** you start your usual workout in under 10 seconds.
 

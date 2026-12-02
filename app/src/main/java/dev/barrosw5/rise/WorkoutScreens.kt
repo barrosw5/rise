@@ -1,5 +1,10 @@
 package dev.barrosw5.rise
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,17 +28,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -42,6 +51,7 @@ import uniffi.rise_core.LogType
 import uniffi.rise_core.SetEntry
 import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
+import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.text.DecimalFormat
 import java.util.Date
@@ -136,7 +146,23 @@ fun WorkoutScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val weightStep by viewModel.weightStepKg.collectAsState()
+    val restEndsAt by viewModel.restEndsAtMs.collectAsState()
     RefreshOnResume(viewModel::refresh)
+
+    // Android 13+ asks before showing notifications. We ask when the first rest starts.
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* if denied, the rest still shows on screen, only the alert is missing */ }
+    LaunchedEffect(restEndsAt != 0L) {
+        if (restEndsAt != 0L &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     // Keeps the screen on while a workout is open, and lets it sleep again afterwards
     val view = LocalView.current
@@ -162,6 +188,12 @@ fun WorkoutScreen(
                 if (workout == null) {
                     Text("No workout in progress.")
                 } else {
+                    RestTimerBar(
+                        endsAtMs = restEndsAt,
+                        onAddSeconds = viewModel::addRestSeconds,
+                        onSkip = viewModel::skipRest
+                    )
+
                     Text(workout.name, style = MaterialTheme.typography.headlineMedium)
                     Text("Started ${formatTime(workout.startedAt)}")
 
@@ -204,6 +236,40 @@ fun WorkoutScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+// Shows the time left of the rest. It only reads the end time and subtracts "now" a few
+// times per second, so it is always right, even after the app was closed and reopened.
+@Composable
+private fun RestTimerBar(endsAtMs: Long, onAddSeconds: (Int) -> Unit, onSkip: () -> Unit) {
+    if (endsAtMs == 0L) return
+
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Restarts when a new end time arrives, and stops by itself when the rest is over
+    LaunchedEffect(endsAtMs) {
+        while (true) {
+            now = System.currentTimeMillis()
+            if (now >= endsAtMs) break
+            delay(250)
+        }
+    }
+    val remaining = ((endsAtMs - now + 999) / 1000).coerceAtLeast(0)
+
+    Card {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (remaining > 0) "Rest  %d:%02d".format(remaining / 60, remaining % 60)
+                else "Rest over. Next set!",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = { onAddSeconds(30) }) { Text("+30 s") }
+            TextButton(onClick = onSkip) { Text(if (remaining > 0) "Skip" else "Close") }
         }
     }
 }

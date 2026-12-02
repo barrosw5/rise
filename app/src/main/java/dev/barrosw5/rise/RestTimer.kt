@@ -1,0 +1,79 @@
+package dev.barrosw5.rise
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+// The rest between sets. It stores WHEN the rest ends (a clock time), not a counter that
+// counts down in memory. So it stays right if the app is closed or the phone sleeps:
+// the screen just does "end time - now". An alarm wakes the phone to notify at the end.
+class RestTimer(private val context: Context) {
+
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private val _endsAtMs = MutableStateFlow(prefs.getLong(KEY_END, 0L))
+    // 0 means "no rest running"
+    val endsAtMs: StateFlow<Long> = _endsAtMs.asStateFlow()
+
+    fun start(seconds: Int) {
+        setEnd(System.currentTimeMillis() + seconds * 1000L)
+    }
+
+    // The "+30 s" button: extends a running rest, or starts one
+    fun addSeconds(seconds: Int) {
+        val current = _endsAtMs.value
+        val base = if (current > System.currentTimeMillis()) current else System.currentTimeMillis()
+        setEnd(base + seconds * 1000L)
+    }
+
+    fun cancel() {
+        prefs.edit().putLong(KEY_END, 0L).apply()
+        _endsAtMs.value = 0L
+        alarmManager().cancel(pendingIntent())
+    }
+
+    private fun setEnd(endMs: Long) {
+        prefs.edit().putLong(KEY_END, endMs).apply()
+        _endsAtMs.value = endMs
+        schedule(endMs)
+    }
+
+    // An exact alarm needs the user's permission on recent Android versions. Without it,
+    // the system still delivers the alarm, but it may be a little late.
+    private fun schedule(endMs: Long) {
+        val alarms = alarmManager()
+        val pending = pendingIntent()
+        val canBeExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+        try {
+            if (canBeExact) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
+            } else {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
+            }
+        } catch (_: SecurityException) {
+            // The permission was taken away meanwhile: use the inexact alarm
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
+        }
+    }
+
+    private fun alarmManager(): AlarmManager = context.getSystemService(AlarmManager::class.java)
+
+    // The same PendingIntent every time, so scheduling again replaces the old alarm
+    private fun pendingIntent(): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        REQUEST_CODE,
+        Intent(context, RestAlarmReceiver::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    companion object {
+        const val PREFS = "rest_timer"
+        const val KEY_END = "ends_at_ms"
+        private const val REQUEST_CODE = 1
+    }
+}
