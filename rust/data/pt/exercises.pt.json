@@ -6542,5 +6542,375 @@
 "Depois de uma breve pausa, devolve as ancas ao banco.",
 "Repete o número de repetições desejado."
 ]
+},
+"Smith_Machine_Incline_Bench_Press": {
+"name": "Supino inclinado na máquina Smith",
+"instructions": [
+"Coloca um banco inclinado por baixo da máquina Smith. Coloca a barra a uma altura que consigas alcançar quando estás deitado, com os braços quase totalmente estendidos. Depois de selecionares o peso de que precisas, deita-te no banco inclinado e garante que a parte superior do peito fica alinhada com a barra. Usando uma pegada em pronação (palmas para a frente) mais larga do que a largura dos ombros, destranca a barra do suporte e segura-a na vertical por cima de ti, com os braços bloqueados. Esta será a tua posição inicial.",
+"Ao inspirares, desce lentamente até sentires a barra na parte superior do peito.",
+"Depois de uma pausa de um segundo, leva a barra de volta à posição inicial enquanto expiras e empurras a barra usando os músculos do peito. Bloqueia os braços na posição contraída, mantém durante um segundo e depois começa outra vez a descer lentamente. Dica: descer deve demorar pelo menos o dobro do tempo de subir.",
+"Repete o movimento o número de repetições prescrito.",
+"Quando terminares, volta a colocar a barra no suporte."
+]
+},
+"Smith_Machine_Leg_Press": {
+"name": "Leg press na máquina Smith",
+"instructions": [
+"Posiciona a barra da máquina Smith a cerca de 60 cm do chão. Garante que está apoiada nas seguranças. Depois de carregares a barra com um peso adequado, deita-te por baixo da barra. Coloca o meio dos pés na barra, levando os joelhos ao peito. Esta será a tua posição inicial.",
+"Começa o movimento empurrando com os pés para mover a barra para cima, estendendo as ancas e os joelhos. Não bloqueies os joelhos.",
+"No topo do movimento, faz uma breve pausa antes de regressares à posição inicial."
+]
+},
+"Smith_Machine_One-Arm_Upright_Row": {
+"name": "Remada alta a um braço na máquina Smith",
+"instructions": [
+"Com a barra à altura das coxas, carrega um peso adequado.",
+"Agarra a barra com uma pegada larga e solta o peso, tirando a outra mão da barra. O braço deve ficar estendido enquanto ficas de pé, direito, com a cabeça e o peito levantados. Esta será a tua posição inicial.",
+"Começa o movimento fletindo o cotovelo, elevando a parte superior do braço com o cotovelo a apontar para fora. Continua até a parte superior do braço ficar paralela ao chão.",
+"Depois de uma breve pausa, devolve o peso à posição inicial.",
+"Repete o número de repetições desejado antes de engatares os ganchos para apoiar o peso."
+]
+},
+"Smith_Machine_Overhead_Shoulder_Press": {
+"name": "Press de ombros na máquina Smith",
+"instructions": [
+"Para começar, coloca um banco plano (ou, de preferência, um com apoio para as costas) por baixo de uma máquina Smith. Posiciona a barra a uma altura tal que, sentado no banco plano, os braços tenham de estar quase totalmente estendidos para alcançar a barra.",
+"Quando tiveres a altura correta, senta-te ligeiramente atrás da barra, de forma a que haja uma linha reta imaginária da ponta do teu nariz até à barra. Os pés devem ficar parados. Agarra a barra com as palmas viradas para a frente, destranca-a e levanta-a até os braços ficarem totalmente estendidos. Esta é a posição inicial.",
+"Começa lentamente a baixar a barra até ficar ao nível do queixo, enquanto inspiras.",
+"Depois levanta a barra de volta à posição inicial usando os ombros, enquanto expiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Smith_Machine_Pistol_Squat": {
+"name": "Agachamento pistol na máquina Smith",
+"instructions": [
+"Para começar, regula a barra para uma posição que corresponda à tua altura. Mete-te por baixo dela e posiciona a barra na parte de trás dos ombros.",
+"Agarra a barra com as mãos viradas para a frente, destranca-a e tira-a do suporte estendendo as pernas. 3",
+"Leva um pé para a frente cerca de 30 cm à frente da barra. Estende a outra perna à tua frente, mantendo-a fora do chão. Olha sempre em frente e mantém uma coluna neutra ou ligeiramente arqueada. Esta será a tua posição inicial.",
+"Mantendo uma boa postura, baixa-te fletindo o joelho e a anca, descendo até onde a flexibilidade permitir.",
+"Faz uma breve pausa em baixo e depois regressa à posição inicial empurrando com o calcanhar do pé, estendendo o joelho e a anca."
+]
+},
+"Smith_Machine_Reverse_Calf_Raises": {
+"name": "Elevação invertida de gémeos na máquina Smith",
+"instructions": [
+"Ajusta a barra da máquina Smith à tua altura e alinha uma plataforma elevada logo por baixo da barra.",
+"Fica de pé na plataforma com os calcanhares firmes em cima dela e a parte da frente dos pés fora dela. Posiciona os dedos dos pés virados para a frente, com uma posição à largura dos ombros.",
+"Agora, coloca os ombros por baixo da barra, mantendo o posicionamento dos pés descrito, e empurra a barra para cima estendendo as ancas e os joelhos até o tronco ficar ereto. Os joelhos devem manter-se com uma ligeira flexão; nunca bloqueados. Esta será a tua posição inicial. Dica: a barra nas costas serve apenas para equilíbrio.",
+"Levanta a parte da frente dos pés enquanto expiras, estendendo os dedos dos pés o mais alto possível e contraindo os gémeos. Garante que o joelho se mantém parado o tempo todo. Não deve haver qualquer flexão em momento algum. Mantém a posição contraída durante um segundo antes de começares a descer.",
+"Volta lentamente à posição inicial enquanto inspiras, baixando a parte da frente dos pés e os dedos.",
+"Repete o número de repetições recomendado."
+]
+},
+"Smith_Machine_Squat": {
+"name": "Agachamento na máquina Smith",
+"instructions": [
+"Para começar, regula primeiro a barra para a altura que melhor corresponde à tua. Depois de escolhida a altura certa e carregada a barra, mete-te por baixo da barra e apoia a parte de trás dos ombros (ligeiramente abaixo do pescoço) nela.",
+"Segura a barra com os dois braços, um de cada lado (palmas para a frente), destranca-a e tira-a do suporte, primeiro empurrando com as pernas e, ao mesmo tempo, endireitando o tronco.",
+"Posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça levantada e as costas retas. Esta será a tua posição inicial. (Nota: para efeitos desta explicação usamos a posição média, que visa o desenvolvimento geral; no entanto, podes escolher qualquer uma das três posições discutidas na secção das posições dos pés.)",
+"Começa a baixar lentamente a barra fletindo os joelhos, mantendo uma postura reta com a cabeça levantada. Continua a descer até o ângulo entre a coxa e a perna ficar ligeiramente inferior a 90 graus (o ponto em que as coxas ficam abaixo da paralela ao chão). Inspira durante esta fase do movimento. Dica: se fizeres o exercício corretamente, a frente dos joelhos deve formar uma linha reta imaginária com as pontas dos pés, perpendicular à frente. Se os joelhos passarem essa linha imaginária (se passarem as pontas dos pés), estás a sobrecarregar indevidamente o joelho e o exercício está a ser feito incorretamente.",
+"Começa a subir a barra enquanto expiras, empurrando o chão com o calcanhar, esticando de novo as pernas e voltando à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Smith_Machine_Stiff-Legged_Deadlift": {
+"name": "Peso morto com pernas esticadas na máquina Smith",
+"instructions": [
+"Para começar, regula a barra da máquina Smith para uma altura que fique mais ou menos a meio das coxas. Depois de escolhida a altura certa e carregada a barra, agarra a barra com uma pegada em pronação (palmas para a frente) à largura dos ombros. Podes precisar de munhequeiras se usares um peso significativo.",
+"Levanta a barra estendendo totalmente os braços, mantendo as costas retas. Fica de pé com o tronco direito e as pernas afastadas à largura dos ombros ou menos. Os joelhos devem ficar ligeiramente fletidos. Esta é a tua posição inicial.",
+"Mantendo os joelhos parados, baixa a barra até ficar por cima dos pés, fletindo pela cintura e mantendo as costas retas. Continua a avançar como se fosses apanhar algo do chão até sentires um alongamento nos isquiotibiais. Expira durante este movimento.",
+"Começa a levantar o tronco de novo, na vertical, assim que sentires o alongamento dos isquiotibiais, estendendo as ancas e a cintura até voltares à posição inicial. Inspira durante este movimento.",
+"Repete o número de repetições recomendado."
+]
+},
+"Smith_Machine_Upright_Row": {
+"name": "Remada alta na máquina Smith",
+"instructions": [
+"Para começar, regula a barra da máquina Smith para uma altura que fique mais ou menos a meio das coxas. Depois de escolhida a altura certa e carregada a barra, agarra a barra com uma pegada em pronação (palmas para a frente) à largura dos ombros. Podes precisar de munhequeiras se usares um peso significativo.",
+"Levanta a barra e estende totalmente os braços, com as costas retas. Deve haver uma ligeira flexão nos cotovelos. Esta é a posição inicial.",
+"Usa os ombros (a parte lateral) para levantar a barra enquanto expiras. A barra deve ficar junto ao corpo ao subir. Continua a levantá-la até quase tocar no queixo. Dica: os cotovelos devem conduzir o movimento. Ao levantares a barra, os cotovelos devem estar sempre mais altos do que os antebraços. Mantém também o tronco parado e faz uma pausa de um segundo no topo do movimento.",
+"Baixa a barra lentamente de volta à posição inicial. Inspira durante esta parte do movimento.",
+"Repete o número de repetições recomendado."
+]
+},
+"Smith_Single-Leg_Split_Squat": {
+"name": "Agachamento dividido a uma perna na máquina Smith",
+"instructions": [
+"Para começar, coloca um banco plano 60 a 90 cm atrás da máquina Smith. Depois, regula a barra para a altura que melhor corresponde à tua. Depois de escolhida a altura certa e carregada a barra, mete-te por baixo da barra e apoia a parte de trás dos ombros (ligeiramente abaixo do pescoço) nela.",
+"Segura a barra com os dois braços, um de cada lado (palmas para a frente), destranca-a e tira-a do suporte, primeiro empurrando com as pernas e, ao mesmo tempo, endireitando o tronco.",
+"Posiciona as pernas colocando um pé ligeiramente à frente, por baixo da barra, e estendendo a outra perna para trás, apoiando o peito do pé no banco. Esta será a tua posição inicial.",
+"Começa a baixar lentamente a barra fletindo o joelho, mantendo uma postura reta com a cabeça levantada. Continua a descer até o ângulo entre a coxa e a perna ficar ligeiramente inferior a 90 graus (o ponto em que as coxas ficam abaixo da paralela ao chão). Inspira durante esta fase do movimento. Dica: se executaste o exercício corretamente, a frente do joelho deve fazer uma linha reta imaginária com os dedos dos pés, perpendicular à frente. Se o joelho passar essa linha imaginária (se passar os dedos dos pés), estás a sobrecarregar indevidamente o joelho e o exercício foi executado incorretamente.",
+"Começa a subir a barra enquanto expiras, empurrando o chão sobretudo com o calcanhar do pé, esticando de novo a perna e voltando à posição inicial.",
+"Repete o número de repetições recomendado.",
+"Troca de perna e repete o movimento."
+]
+},
+"Snatch": {
+"name": "Snatch (arranco)",
+"instructions": [
+"Coloca os pés à largura dos ombros, com a barra mesmo por cima da ligação entre os dedos dos pés e o resto do pé.",
+"Com uma pegada com as palmas para baixo, flete os joelhos e, mantendo as costas planas, agarra a barra com uma pegada mais larga do que a largura dos ombros. Baixa as ancas e garante que o corpo desce como se te fosses sentar numa cadeira. Esta será a tua posição inicial.",
+"Começa a empurrar o chão com os pés, como se fosse uma plataforma em movimento, e em simultâneo começa a levantar a barra, mantendo-a junto às pernas.",
+"Quando a barra chegar a meio das coxas, empurra o chão com as pernas e levanta o corpo até uma extensão completa, num movimento explosivo.",
+"Leva os ombros para trás num movimento de encolhimento enquanto levantas a barra, elevando os cotovelos para o lado e mantendo-os acima da barra o máximo de tempo possível.",
+"Agora, num movimento muito rápido mas potente, tens de colocar o corpo por baixo da barra quando esta tiver atingido um ponto suficientemente alto em que possa ser controlada, e descer bloqueando os braços e segurando a barra por cima da cabeça enquanto adotas uma posição de agachamento.",
+"Termina o movimento levantando-te da posição de agachamento para concluir o levantamento. No fim do levantamento, os dois pés devem ficar alinhados e os braços totalmente estendidos, a segurar a barra por cima da cabeça."
+]
+},
+"Snatch_Balance": {
+"name": "Snatch balance",
+"instructions": [
+"Começa com os pés na posição de puxada, a barra apoiada na parte de trás dos ombros e as mãos colocadas numa pegada larga de snatch.",
+"Impulsiona a barra com uma flexão e um impulso bruscos dos joelhos e desce agressivamente por baixo da barra, passando os pés para a posição de receção.",
+"Recebe a barra bloqueada por cima da cabeça perto do fundo do agachamento. O tronco deve manter-se vertical, baixando as ancas entre as pernas.",
+"Continua a descer até à profundidade máxima e volta a ficar de pé. Baixa o peso com cuidado."
+]
+},
+"Snatch_Deadlift": {
+"name": "Peso morto de snatch",
+"instructions": [
+"O peso morto de snatch fortalece a primeira puxada do snatch. Começa com uma pegada larga de snatch, com a barra colocada na plataforma. Os pés devem ficar diretamente por baixo das ancas, virados para fora. Agacha-te até à barra, mantendo as costas em extensão absoluta, com a cabeça virada para a frente.",
+"Inicia o movimento empurrando com os calcanhares, elevando as ancas. O ângulo das costas deve manter-se igual até a barra passar os joelhos.",
+"Nesse ponto, empurra as ancas contra a barra ao inclinares-te para trás. Devolve a barra à plataforma invertendo o movimento."
+]
+},
+"Snatch_Pull": {
+"name": "Puxada de snatch",
+"instructions": [
+"Com uma barra no chão, junto às canelas, agarra-a com uma pegada larga de snatch. Baixa as ancas com o peso concentrado nos calcanhares, as costas retas, a cabeça virada para a frente, o peito levantado e os ombros logo à frente da barra. Esta será a tua posição inicial.",
+"Começa a primeira puxada empurrando com os calcanhares, estendendo os joelhos. O ângulo das costas deve manter-se e os braços devem permanecer esticados. Move o peso com controlo enquanto continuas até acima dos joelhos.",
+"Segue-se a segunda puxada, a principal fonte de aceleração da puxada. À medida que a barra se aproxima da posição a meio das coxas, começa a estender as ancas. Num movimento de salto, acelera estendendo as ancas, os joelhos e os tornozelos, usando a velocidade para mover a barra para cima.",
+"Não deve ser preciso puxar ativamente com os braços para acelerar o peso; no fim da segunda puxada, o corpo deve ficar totalmente estendido, ligeiramente inclinado para trás. A extensão total deve ser violenta e abrupta, e garante que não prolongas a extensão mais do que o necessário."
+]
+},
+"Snatch_Shrug": {
+"name": "Encolhimento de snatch",
+"instructions": [
+"Começa com uma pegada larga, com a barra pendurada a meio das coxas. Podes usar uma pegada em gancho ou por cima. As costas devem ficar retas e inclinadas ligeiramente para a frente.",
+"Encolhe os ombros em direção às orelhas. Embora este exercício possa normalmente ser carregado com mais peso do que um snatch, evita sobrecarregar ao ponto de a execução ficar mais lenta."
+]
+},
+"Snatch_from_Blocks": {
+"name": "Snatch a partir de blocos",
+"instructions": [
+"Começa com uma barra carregada em cima de caixas ou suportes da altura desejada. Deve usar-se uma pegada larga na barra. Os pés devem ficar diretamente por baixo das ancas, virados para fora conforme necessário. Baixa as ancas, com o peito levantado e a cabeça a olhar em frente. Os ombros devem ficar logo à frente da barra, com os cotovelos a apontar para fora. Esta será a posição inicial.",
+"Começa a primeira puxada empurrando com a parte da frente dos calcanhares, levantando a barra das caixas.",
+"Passa para a segunda puxada estendendo as ancas, os joelhos e os tornozelos, empurrando a barra para cima o mais depressa possível. A barra deve ficar junto ao corpo. No pico da extensão, encolhe os ombros e deixa os cotovelos fletir para o lado.",
+"Ao moveres os pés para a posição de receção, puxa-te com força para baixo da barra enquanto elevas a barra por cima da cabeça. Os pés devem mover-se para logo por fora das ancas, virados para fora conforme necessário. Recebe a barra com o corpo o mais baixo possível e os braços totalmente estendidos por cima da cabeça.",
+"Mantendo a barra alinhada por cima da parte da frente dos calcanhares, com a cabeça e o peito levantados, empurra com os calcanhares dos pés para ficares de pé. Devolve o peso às caixas com cuidado."
+]
+},
+"Speed_Band_Overhead_Triceps": {
+"name": "Tríceps por cima da cabeça com elástico de velocidade",
+"instructions": [
+"Para este exercício, prende um elástico ao chão. Nós usámos um banco inclinado e prendemos o elástico à base, de pé por cima do banco. Em alternativa, pode ser feito de pé em cima do elástico.",
+"Para começar, puxa o elástico para trás da cabeça, segurando-o com uma pegada em pronação e os cotovelos para cima. Esta será a tua posição inicial.",
+"Para executar o movimento, estende o cotovelo para esticar os braços, garantindo que manténs a parte superior do braço no sítio.",
+"Faz uma pausa e depois regressa à posição inicial."
+]
+},
+"Speed_Box_Squat": {
+"name": "Agachamento de velocidade na caixa",
+"instructions": [
+"Prende à barra elásticos que estejam bem ancorados perto do chão. Podes ter de os apertar para obteres a tensão adequada.",
+"Usa uma caixa de altura adequada para este exercício. Carrega a barra com um peso que ainda exija esforço, mas que não seja tão pesado que comprometa a velocidade. Normalmente, será entre 50 e 70% da tua repetição máxima.",
+"Posiciona a barra na parte superior das costas, com as omoplatas retraídas, as costas arqueadas e tudo apertado da cabeça aos pés. Esta será a posição inicial.",
+"Retira a barra do suporte e posiciona-te à frente da caixa. Senta-te para trás com as ancas até ficares sentado na caixa, garantindo que desces de forma controlada e não te deixas cair na superfície.",
+"Faz uma breve pausa e explode para fora da caixa, estendendo as ancas e os joelhos."
+]
+},
+"Speed_Squats": {
+"name": "Agachamentos de velocidade",
+"instructions": [
+"Este exercício é melhor realizado dentro de um rack de agachamento, por segurança. Para começar, primeiro coloca a barra num rack que corresponda à tua altura. Depois de escolhida a altura certa e carregada a barra, mete-te por baixo dela e apoia a parte de trás dos ombros (ligeiramente abaixo do pescoço) na barra.",
+"Agarra a barra com os dois braços, um de cada lado, e levanta-a do suporte, empurrando primeiro com as pernas e endireitando ao mesmo tempo o tronco.",
+"Afasta-te do rack e posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça levantada, pois olhar para baixo faz-te perder o equilíbrio, e mantém também as costas retas. Esta será a tua posição inicial. (Nota: para efeitos desta explicação usamos a posição média, que visa o desenvolvimento geral; no entanto, podes escolher qualquer uma das três posições discutidas na secção das posições dos pés.)",
+"Começa a baixar a barra fletindo os joelhos, mantendo uma postura reta com a cabeça levantada. Continua a descer até o ângulo entre a coxa e os gémeos ficar ligeiramente inferior a 90 graus (o ponto em que as coxas ficam abaixo da paralela ao chão). Inspira durante esta fase do movimento. Dica: se executaste o exercício corretamente, a frente dos joelhos deve fazer uma linha reta imaginária com os dedos dos pés, perpendicular à frente. Se os joelhos passarem essa linha imaginária (se passarem os dedos dos pés), estás a sobrecarregar indevidamente o joelho e o exercício foi executado incorretamente.",
+"Começa a levantar a barra o mais depressa possível, sem usar impulso, enquanto expiras, empurrando o chão sobretudo com o calcanhar do pé, esticando de novo as pernas e voltando à posição inicial. Nota: deves fazer estes exercícios o mais depressa possível, mas sem perder a forma perfeita e sem usar impulso.",
+"Repete o número de repetições recomendado."
+]
+},
+"Spell_Caster": {
+"name": "Feiticeiro (spell caster)",
+"instructions": [
+"Segura um haltere em cada mão com uma pegada em pronação. Os pés devem ficar afastados, com as ancas e os joelhos estendidos. Esta será a tua posição inicial.",
+"Começa o movimento puxando os dois halteres para um lado, junto à anca, rodando o tronco.",
+"Mantendo os braços esticados e os halteres paralelos ao chão, roda o tronco para balançar os pesos para o lado oposto.",
+"Continua a alternar, rodando de um lado para o outro, até a série estar completa."
+]
+},
+"Spider_Crawl": {
+"name": "Rastejar de aranha",
+"instructions": [
+"Começa numa posição de bruços no chão. Apoia o peso nas mãos e nos dedos dos pés, com os pés juntos e o corpo reto. Os braços devem ficar fletidos a 90 graus. Esta será a tua posição inicial.",
+"Inicia o movimento levantando um pé do chão. Roda externamente a perna e leva o joelho em direção ao cotovelo, o mais para a frente possível.",
+"Devolve esta perna à posição inicial e repete do lado oposto."
+]
+},
+"Spider_Curl": {
+"name": "Rosca aranha",
+"instructions": [
+"Começa por colocar a barra na parte do banco Scott onde normalmente te sentarias. Garante que alinhas bem a barra, para que fique equilibrada e não caia.",
+"Passa para o lado da frente do banco Scott (a parte onde os braços normalmente ficam apoiados) e posiciona-te de forma a ficares deitado numa inclinação de 45 graus, com o tronco e o estômago pressionados contra o lado da frente do banco Scott.",
+"Garante que os pés (sobretudo os dedos dos pés) ficam bem posicionados no chão e coloca a parte superior dos braços em cima da almofada que está na parte de dentro do banco Scott.",
+"Usa os braços para agarrar a barra com uma pegada em supinação (palmas para cima), afastados cerca da largura dos ombros ou ligeiramente mais juntos.",
+"Começa lentamente a levantar a barra para cima e expira. Mantém a posição contraída durante um segundo enquanto aperta o bíceps.",
+"Começa lentamente a trazer a barra de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Spinal_Stretch": {
+"name": "Alongamento da coluna",
+"instructions": [
+"Senta-te numa cadeira, com as costas retas e os pés assentes no chão.",
+"Entrelaça os dedos atrás da cabeça, com os cotovelos para fora e o queixo para baixo.",
+"Roda a parte superior do corpo para um lado, cerca de 3 vezes o mais que conseguires. Depois inclina-te para a frente e roda o tronco para levar o cotovelo ao chão, por dentro do joelho.",
+"Volta à posição vertical e repete para o outro lado."
+]
+},
+"Split_Clean": {
+"name": "Split clean",
+"instructions": [
+"Com uma barra no chão, junto às canelas, agarra-a com uma pegada por cima, logo por fora das pernas. Baixa as ancas com o peso concentrado nos calcanhares, as costas retas, a cabeça virada para a frente, o peito levantado e os ombros logo à frente da barra. Esta será a tua posição inicial.",
+"Começa a primeira puxada empurrando com os calcanhares, estendendo os joelhos. O ângulo das costas deve manter-se e os braços devem permanecer esticados. Move o peso com controlo enquanto continuas até acima dos joelhos.",
+"Segue-se a segunda puxada, a principal fonte de aceleração do clean. Quando a barra se aproxima da posição a meio das coxas, começa a estender as ancas. Num movimento de salto, acelera estendendo as ancas, os joelhos e os tornozelos, usando a velocidade para mover a barra para cima. Não deve ser preciso puxar ativamente com os braços para acelerar o peso; no fim da segunda puxada, o corpo deve estar totalmente estendido, ligeiramente inclinado para trás, com os braços ainda esticados.",
+"Quando a extensão total for atingida, passa para a terceira puxada, encolhendo os ombros e fletindo os braços de forma agressiva, com os cotovelos para cima e para fora. No pico da extensão, puxa-te agressivamente para baixo, rodando os cotovelos por baixo da barra ao fazê-lo.",
+"Recebe a barra com os pés separados, movendo agressivamente um pé para a frente e outro para trás. A barra deve ficar apoiada nos ombros protraídos, a tocar ligeiramente na garganta, com as mãos relaxadas. Continua a descer até à posição de baixo, o que ajuda na recuperação.",
+"Recupera de imediato empurrando com os calcanhares, mantendo o tronco ereto e os cotovelos para cima. Junta os pés ao levantares-te."
+]
+},
+"Split_Jerk": {
+"name": "Split jerk",
+"instructions": [
+"De pé, com o peso apoiado na parte da frente dos ombros, começa pela flexão. Com os pés diretamente por baixo das ancas, flete os joelhos sem levar as ancas para trás.",
+"Desce apenas ligeiramente e inverte a direção com a maior potência possível. Empurra com os calcanhares para criares o máximo de velocidade e força, e garante que tiras a cabeça do caminho quando a barra sair dos ombros. Nesse momento, quando os pés saem do chão, os pés devem ser colocados na posição de receção o mais depressa possível.",
+"No breve momento em que os pés não estão a empurrar ativamente contra a plataforma, o esforço do atleta para empurrar a barra para cima vai empurrá-los para baixo. Os pés devem ser movidos para uma posição dividida, um pé à frente e outro atrás, com os joelhos parcialmente fletidos. Recebe a barra com os braços bloqueados por cima da cabeça.",
+"Volta a ficar de pé, juntando os pés."
+]
+},
+"Split_Jump": {
+"name": "Salto com pernas divididas",
+"instructions": [
+"Adota uma posição de avanço, com um pé à frente e o joelho fletido, e o joelho de trás quase a tocar no chão.",
+"Garante que o joelho da frente fica por cima da linha média do pé.",
+"Estendendo as duas pernas, salta o mais alto possível, balançando os braços para ganhares altura.",
+"Ao saltares, junta os pés e volta a movê-los para as posições iniciais ao aterrares.",
+"Absorve o impacto voltando à posição inicial."
+]
+},
+"Split_Snatch": {
+"name": "Split snatch",
+"instructions": [
+"Começa com uma barra carregada no chão. A barra deve ficar junto das canelas ou a tocar nelas, e deve usar-se uma pegada larga na barra. Os pés devem ficar diretamente por baixo das ancas, virados para fora conforme necessário. Baixa as ancas, com o peito levantado e a cabeça a olhar em frente. Os ombros devem ficar logo à frente da barra. Esta será a posição inicial.",
+"Começa a primeira puxada empurrando com a parte da frente dos calcanhares, levantando a barra do chão. O ângulo das costas deve manter-se igual até a barra passar os joelhos.",
+"Passa para a segunda puxada estendendo as ancas, os joelhos e os tornozelos, empurrando a barra para cima o mais depressa possível. A barra deve ficar junto ao corpo. No pico da extensão, encolhe os ombros e deixa os cotovelos fletir para o lado.",
+"Ao moveres os pés para a posição de receção, puxa-te com força para baixo da barra enquanto elevas a barra por cima da cabeça. Os pés devem mover-se com força para uma posição dividida, um pé à frente e outro atrás. Recebe a barra com o corpo o mais baixo possível e os braços totalmente estendidos por cima da cabeça.",
+"Mantendo a barra alinhada por cima da parte da frente dos calcanhares, com a cabeça e o peito levantados, empurra com os calcanhares dos pés para ficares de pé, juntando os pés.",
+"Devolve o peso ao chão com cuidado."
+]
+},
+"Split_Squat_with_Dumbbells": {
+"name": "Agachamento dividido com halteres",
+"instructions": [
+"Posiciona-te numa posição desencontrada, com o pé de trás elevado e o pé da frente à frente.",
+"Segura um haltere em cada mão, deixando-os pendurados ao lado do corpo. Esta será a tua posição inicial.",
+"Começa a descer, fletindo o joelho e a anca para baixar o corpo. Mantém uma boa postura durante todo o movimento. Mantém o joelho da frente alinhado com o pé ao executares o exercício.",
+"Em baixo no movimento, empurra com o calcanhar para estender o joelho e a anca e voltar à posição inicial."
+]
+},
+"Split_Squats": {
+"name": "Agachamentos divididos com salto",
+"instructions": [
+"Começa de pé. Salta para uma posição de pernas divididas, com uma perna à frente e outra atrás, fletindo os joelhos e baixando ligeiramente as ancas ao fazê-lo.",
+"À medida que desces, inverte de imediato a direção, levantando-te e saltando, trocando a posição das pernas. Repete 5 a 10 vezes com cada perna."
+]
+},
+"Squat_Jerk": {
+"name": "Squat jerk",
+"instructions": [
+"De pé, com o peso apoiado na parte da frente dos ombros, começa pela flexão. Com os pés diretamente por baixo das ancas, flete os joelhos sem levar as ancas para trás. Desce apenas ligeiramente e inverte a direção com a maior potência possível. Empurra com os calcanhares para criares o máximo de velocidade e força, e garante que tiras a cabeça do caminho quando a barra sair dos ombros.",
+"Nesse momento, quando os pés saem do chão, os pés devem ser colocados na posição de receção o mais depressa possível. No breve momento em que os pés não estão a empurrar ativamente contra a plataforma, o esforço do atleta para empurrar a barra para cima vai empurrá-los para baixo. Os pés devem mover-se com força para logo por fora das ancas, virados para fora conforme necessário. Recebe a barra com o corpo num agachamento completo e os braços totalmente estendidos por cima da cabeça.",
+"Mantendo a barra alinhada por cima da parte da frente dos calcanhares, com a cabeça e o peito levantados, empurra com os calcanhares dos pés para ficares de pé. Devolve o peso ao chão com cuidado."
+]
+},
+"Squat_with_Bands": {
+"name": "Agachamento com elásticos",
+"instructions": [
+"Prende os elásticos nas pontas da barra, fixos a pinos para elásticos, ao rack ou a halteres, de forma a haver a tensão adequada.",
+"Começa por entrar por baixo da barra e apoiá-la na parte de trás dos ombros. Aperta as omoplatas uma contra a outra e roda os cotovelos para a frente, tentando dobrar a barra sobre os ombros. Retira a barra do suporte, criando um arco apertado na zona lombar, e recua até à posição. Afasta mais os pés para maior ênfase nas costas, nos glúteos, nos adutores e nos isquiotibiais. Mantém a cabeça virada para a frente.",
+"Com as costas, os ombros e o core apertados, empurra os joelhos e as nádegas para fora e começa a descer. Senta-te para trás com as ancas o máximo possível. Idealmente, as canelas devem ficar perpendiculares ao chão. Uma posição mais baixa da barra exige uma maior inclinação do tronco para manter a barra por cima dos calcanhares. Continua até passares a paralela, definida como a dobra da anca ficar alinhada com o topo do joelho.",
+"Mantendo o peso nos calcanhares e empurrando os pés e os joelhos para fora, sobe conduzindo o movimento com a cabeça. Continua a subir, mantendo a tensão da cabeça aos pés, até regressares à posição inicial."
+]
+},
+"Squat_with_Chains": {
+"name": "Agachamento com correntes",
+"instructions": [
+"Para montar as correntes, começa por passar a corrente-guia pelas pontas da barra. A corrente pesada deve ser presa com um mosquetão. Ajusta o comprimento da corrente-guia de forma a que alguns elos ainda fiquem no chão no topo do movimento.",
+"Começa por entrar por baixo da barra e apoiá-la na parte de trás dos ombros. Aperta as omoplatas uma contra a outra e roda os cotovelos para a frente, tentando dobrar a barra sobre os ombros. Retira a barra do suporte, criando um arco apertado na zona lombar, e recua até à posição. Afasta mais os pés para maior ênfase nas costas, nos glúteos, nos adutores e nos isquiotibiais. Mantém a cabeça virada para a frente.",
+"Com as costas, os ombros e o core apertados, empurra os joelhos e as nádegas para fora e começa a descer. Senta-te para trás com as ancas o máximo possível. Idealmente, as canelas devem ficar perpendiculares ao chão. Uma posição mais baixa da barra exige uma maior inclinação do tronco para manter a barra por cima dos calcanhares. Continua até passares a paralela, definida como a dobra da anca ficar alinhada com o topo do joelho.",
+"Mantendo o peso nos calcanhares e empurrando os pés e os joelhos para fora, sobe conduzindo o movimento com a cabeça. Continua a subir, mantendo a tensão da cabeça aos pés, até regressares à posição inicial."
+]
+},
+"Squat_with_Plate_Movers": {
+"name": "Agachamento com deslocamento de disco",
+"instructions": [
+"Para começar, regula primeiro a barra num rack para logo abaixo da altura dos ombros. Posiciona um disco no chão, a cerca de 60 cm atrás do rack. Depois de a barra estar carregada, mete-te por baixo dela e apoia a parte de trás dos ombros nela.",
+"Segura a barra com as duas mãos e tira-a do suporte, primeiro empurrando com as pernas e, ao mesmo tempo, endireitando o tronco.",
+"Afasta-te do rack e adota uma posição larga, com as pontas dos pés ligeiramente para fora, com um pé em cima do disco. Mantém sempre a cabeça levantada. Esta será a tua posição inicial.",
+"Começa a baixar lentamente a barra fletindo os joelhos e as ancas. Continua a descer até o ângulo entre a coxa e a perna ficar ligeiramente inferior a 90 graus.",
+"Levanta a barra enquanto expiras, empurrando o chão com os calcanhares e estendendo as ancas e os joelhos.",
+"No topo do movimento, dá um passo lateral, juntando os pés do lado oposto do disco.",
+"Usando o pé de dentro, empurra o disco, deslizando-o pelo chão até ao sítio onde estavas.",
+"Coloca o pé de dentro no disco, adotando uma posição larga para a repetição seguinte."
+]
+},
+"Squats_-_With_Bands": {
+"name": "Agachamentos com elásticos",
+"instructions": [
+"Para começar, garante que o elástico de exercício fica dividido de forma igual entre o lado esquerdo e o direito do corpo. Para isso, usa as mãos para agarrar os dois lados do elástico e coloca os dois pés no meio do elástico. Os pés devem ficar afastados à largura dos ombros.",
+"Ao segurares os elásticos, devem ficar à mesma altura de cada lado. Deves usar uma pegada em pronação (palmas para a frente) e ter as pegas dos elásticos junto à cara neste exercício. Esta é a posição inicial.",
+"Começa lentamente a fletir os joelhos e a baixar as pernas, de forma a que as coxas fiquem paralelas ao chão, enquanto expiras.",
+"Usa o calcanhar dos pés para empurrar o corpo de volta à posição inicial enquanto expiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Stairmaster": {
+"name": "Stairmaster (máquina de escadas)",
+"instructions": [
+"Para começar, sobe para o stairmaster e seleciona no menu a opção desejada. Podes escolher um modo manual ou selecionar um programa. Normalmente, podes introduzir a idade e o peso para estimar as calorias gastas durante o exercício.",
+"Move as pernas para cima e para baixo num ritmo estabelecido, empurrando os pedais para baixo, mas não até ao chão. Recomenda-se que mantenhas a pegada nas pegas para não caíres. As pegas podem ser usadas para monitorizar a frequência cardíaca, para te ajudar a manteres uma intensidade adequada.",
+"Os stairmasters oferecem comodidade e benefícios cardiovasculares, e normalmente têm menos impacto do que correr ao ar livre. São tipicamente muito mais difíceis do que outro equipamento de cardio. Uma pessoa de 68 kg gasta normalmente mais de 300 calorias em 30 minutos, em comparação com cerca de 175 calorias a caminhar."
+]
+},
+"Standing_Alternating_Dumbbell_Press": {
+"name": "Press alternado com halteres em pé",
+"instructions": [
+"Fica de pé com um haltere em cada mão. Leva os halteres aos ombros, com as palmas viradas para a frente e os cotovelos a apontar para fora. Esta será a tua posição inicial.",
+"Estende um braço para empurrar o haltere na vertical, mantendo a outra mão no sítio. Não te inclines nem dês solavancos ao peso durante o movimento.",
+"Depois de uma breve pausa, devolve o peso à posição inicial.",
+"Repete do lado oposto, continuando a alternar entre os braços."
+]
+},
+"Standing_Barbell_Calf_Raise": {
+"name": "Elevação de gémeos em pé com barra",
+"instructions": [
+"Este exercício é melhor realizado dentro de um rack de agachamento, por segurança. Para começar, primeiro coloca a barra num rack que corresponda à tua altura. Depois de escolhida a altura certa e carregada a barra, mete-te por baixo dela e apoia a barra na parte de trás dos ombros (ligeiramente abaixo do pescoço).",
+"Agarra a barra com os dois braços, um de cada lado, e levanta-a do suporte, empurrando primeiro com as pernas e endireitando ao mesmo tempo o tronco.",
+"Afasta-te do rack e posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça levantada, pois olhar para baixo faz-te perder o equilíbrio, e mantém também as costas retas. Os joelhos devem manter-se com uma ligeira flexão; nunca bloqueados. Esta será a tua posição inicial. Dica: para uma melhor amplitude de movimento, também podes colocar a parte da frente dos pés num bloco de madeira, mas tem cuidado, pois esta opção exige mais equilíbrio e um bloco robusto.",
+"Eleva os calcanhares enquanto expiras, estendendo os tornozelos o mais alto possível e contraindo o gémeo. Garante que o joelho se mantém parado o tempo todo. Não deve haver flexão em momento algum. Mantém a posição contraída durante um segundo antes de começares a descer.",
+"Regressa lentamente à posição inicial enquanto inspiras, baixando os calcanhares e fletindo os tornozelos até os gémeos ficarem alongados.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Barbell_Press_Behind_Neck": {
+"name": "Press de ombros atrás do pescoço em pé com barra",
+"instructions": [
+"Este exercício é melhor realizado dentro de um rack de agachamento, para facilitar a retirada da barra. Para começar, primeiro coloca a barra num rack que corresponda à tua altura. Depois de escolhida a altura certa e carregada a barra, mete-te por baixo dela e apoia a parte de trás dos ombros (ligeiramente abaixo do pescoço) nela.",
+"Agarra a barra com os dois braços, um de cada lado, e levanta-a do suporte, empurrando primeiro com as pernas e endireitando ao mesmo tempo o tronco.",
+"Afasta-te do rack e posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. As costas devem manter-se retas durante a execução deste exercício. Esta será a tua posição inicial.",
+"Eleva a barra por cima da cabeça, estendendo totalmente os braços, enquanto expiras.",
+"Mantém a contração durante um segundo e baixa a barra de volta à posição inicial, inspirando.",
+"Repete o número de repetições recomendado."
+]
 }
 }
