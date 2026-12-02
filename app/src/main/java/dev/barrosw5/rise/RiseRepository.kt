@@ -29,6 +29,8 @@ data class TemplateItem(
     val id: Long,
     val exerciseId: String,
     val name: String,
+    // First picture of the exercise, to recognise it at a glance
+    val imagePath: String?,
     val targetSets: Int?,
     val restSeconds: Int?
 )
@@ -40,6 +42,7 @@ data class WorkoutExerciseItem(
     val id: Long,
     val exerciseId: String,
     val name: String,
+    val imagePath: String?,
     val logType: LogType,
     val sets: List<SetEntry>,
     // The sets of the last finished workout that had this exercise (empty: first time)
@@ -107,10 +110,12 @@ class RiseRepository(private val dbPath: String) {
     suspend fun loadTemplate(id: Long): TemplateDetail? = withContext(Dispatchers.IO) {
         val template = store.getTemplate(id) ?: return@withContext null
         val items = store.listTemplateExercises(id).map { item ->
+            val exercise = store.getExercise(item.exerciseId)
             TemplateItem(
                 id = item.id,
                 exerciseId = item.exerciseId,
-                name = store.getExercise(item.exerciseId).name,
+                name = exercise.name,
+                imagePath = exercise.images.firstOrNull(),
                 targetSets = item.targetSets?.toInt(),
                 restSeconds = item.restSeconds?.toInt()
             )
@@ -202,10 +207,12 @@ class RiseRepository(private val dbPath: String) {
             ?: emptyMap()
 
         val exercises = store.listWorkoutExercises(workout.id).map { entry ->
+            val exercise = store.getExercise(entry.exerciseId)
             WorkoutExerciseItem(
                 id = entry.id,
                 exerciseId = entry.exerciseId,
-                name = store.getExercise(entry.exerciseId).name,
+                name = exercise.name,
+                imagePath = exercise.images.firstOrNull(),
                 logType = store.exerciseLogType(entry.exerciseId),
                 sets = store.listSets(entry.id),
                 lastTime = store.lastPerformance(entry.exerciseId),

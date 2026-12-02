@@ -32,6 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+// "1 exercise", "3 exercises"
+private fun exerciseCountText(count: Int): String =
+    if (count == 1) "1 exercise" else "$count exercises"
+
 // The heart icon: filled in the accent colour for a favourite, grey otherwise
 @Composable
 private fun FavoriteIcon(favorite: Boolean) {
@@ -95,7 +99,7 @@ fun WorkoutsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(summary.template.name, style = MaterialTheme.typography.titleMedium)
-                                Text("${summary.exerciseCount} exercises")
+                                Text(exerciseCountText(summary.exerciseCount))
                             }
                             IconButton(onClick = { viewModel.toggleFavorite(summary) }) {
                                 FavoriteIcon(summary.template.isFavorite)
@@ -226,7 +230,13 @@ private fun TemplateEditorContent(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(item.name, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ExerciseThumb(item.imagePath, size = 56.dp)
+                    Text(item.name, style = MaterialTheme.typography.titleMedium)
+                }
 
                 // The buttons at the ends of the list do nothing, so they are disabled
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

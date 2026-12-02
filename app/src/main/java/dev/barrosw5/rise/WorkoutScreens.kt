@@ -120,7 +120,7 @@ fun HomeScreen(
                                     )
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("${summary.template.name} (${summary.exerciseCount} exercises)") }
+                            ) { Text("${summary.template.name} (${if (summary.exerciseCount == 1) "1 exercise" else "${summary.exerciseCount} exercises"})") }
                         }
                     }
                     val message = (templatesState as? TemplatesUiState.Ready)?.message
@@ -128,7 +128,7 @@ fun HomeScreen(
                         Text(message, color = MaterialTheme.colorScheme.error)
                     }
                 } else {
-                    Text("Workout in progress: ${workout.exercises.size} exercises")
+                    Text("Workout in progress: ${if (workout.exercises.size == 1) "1 exercise" else "${workout.exercises.size} exercises"}")
                     Button(onClick = onOpenWorkout) { Text("Resume workout") }
                 }
             }
@@ -304,7 +304,13 @@ private fun ExerciseCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(item.name, style = MaterialTheme.typography.titleMedium)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ExerciseThumb(item.imagePath, size = 56.dp)
+                Text(item.name, style = MaterialTheme.typography.titleMedium)
+            }
 
             if (item.lastTime.isNotEmpty()) {
                 Text(

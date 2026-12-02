@@ -155,17 +155,7 @@ private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val firstImage = exercise.images.firstOrNull()
-        if (firstImage != null) {
-            ExerciseImage(path = firstImage, modifier = Modifier.size(64.dp))
-        } else {
-            // No picture: an empty grey square keeps the rows aligned
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            )
-        }
+        ExerciseThumb(exercise.images.firstOrNull(), size = 64.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(exercise.name, style = MaterialTheme.typography.titleMedium)
             Text(

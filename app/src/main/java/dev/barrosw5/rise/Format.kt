@@ -1,16 +1,35 @@
 package dev.barrosw5.rise
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
 // BODY_ONLY -> "Body only", LOWER_BACK -> "Lower back"
 fun Enum<*>.pretty(): String =
     name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+// A small square picture of an exercise, or an empty grey square when it has none,
+// so rows stay aligned.
+@Composable
+fun ExerciseThumb(path: String?, size: Dp = 56.dp, modifier: Modifier = Modifier) {
+    if (path != null) {
+        ExerciseImage(path = path, modifier = modifier.size(size))
+    } else {
+        Box(
+            modifier = modifier
+                .size(size)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+    }
+}
 
 // Shows one exercise image. The grey background is what you see while it loads,
 // or when there is no Internet and the image was never opened before.
