@@ -664,7 +664,7 @@ pub fn list_sets(
 pub enum StoreError {
     #[error("storage error: {0}")]
     Db(#[from] rusqlite::Error),
-    #[error("validation error: {0}")]
+    #[error("{0}")]
     Validation(String),
     #[error("internal lock error")]
     LockPoisoned,
