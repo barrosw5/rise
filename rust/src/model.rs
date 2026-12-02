@@ -193,6 +193,7 @@ pub struct Template {
     pub name: String,
     pub notes: Option<String>,
     pub created_at: i64,
+    pub is_favorite: bool,
 }
 
 // One exercise inside a template
@@ -236,6 +237,8 @@ pub struct SetEntry {
     pub set_type: SetType,
     pub value: SetValue,
     pub logged_at: i64,
+    // False for a set copied from an old workout that the user did not confirm yet
+    pub confirmed: bool,
 }
 
 // Domain validation functions

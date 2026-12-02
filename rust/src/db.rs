@@ -10,6 +10,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 const MIGRATION_001: &str = include_str!("../migrations/001_init.sql");
+const MIGRATION_002: &str = include_str!("../migrations/002_templates_and_confirmed_sets.sql");
 
 // Helper that opens a connection and configures it
 fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Error> {
@@ -34,6 +35,11 @@ pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
 
     if current_version < 1 {
         conn.execute_batch(MIGRATION_001)?;
+    }
+    if current_version < 2 {
+        // ALTER TABLE ADD COLUMN cannot run twice, so the version check above is essential.
+        // The transaction makes both columns appear together, or neither.
+        conn.execute_batch(&format!("BEGIN;\n{MIGRATION_002}\nCOMMIT;"))?;
     }
 
     Ok(())
@@ -441,7 +447,7 @@ fn row_to_workout(row: &rusqlite::Row) -> Result<Workout, rusqlite::Error> {
     })
 }
 
-fn row_to_set_entry(row: &rusqlite::Row) -> Result<SetEntry, rusqlite::Error> {
+pub(crate) fn row_to_set_entry(row: &rusqlite::Row) -> Result<SetEntry, rusqlite::Error> {
     let set_type_text: String = row.get("set_type")?;
     let weight: Option<u32> = row.get("weight_grams")?;
     let reps: Option<u32> = row.get("reps")?;
@@ -469,6 +475,7 @@ fn row_to_set_entry(row: &rusqlite::Row) -> Result<SetEntry, rusqlite::Error> {
         set_type,
         value,
         logged_at: row.get("logged_at")?,
+        confirmed: row.get("confirmed")?,
     })
 }
 
@@ -503,10 +510,24 @@ pub fn finish_workout(
     workout_id: i64,
     finished_at: i64,
 ) -> Result<usize, rusqlite::Error> {
-    conn.execute(
+    let tx = conn.unchecked_transaction()?;
+    let changed = tx.execute(
         "UPDATE workout SET finished_at = ?1 WHERE id = ?2 AND finished_at IS NULL;",
         rusqlite::params![finished_at, workout_id],
-    )
+    )?;
+    if changed > 0 {
+        // Sets that were copied but never confirmed did not happen: drop them
+        tx.execute(
+            "DELETE FROM set_entry
+             WHERE confirmed = 0
+               AND workout_exercise_id IN (
+                   SELECT id FROM workout_exercise WHERE workout_id = ?1
+               );",
+            [workout_id],
+        )?;
+    }
+    tx.commit()?;
+    Ok(changed)
 }
 
 // The position is computed by SQL itself: last position + 1 (or 0 when empty)
@@ -580,8 +601,8 @@ pub fn restore_set(conn: &Connection, set: &SetEntry) -> Result<i64, rusqlite::E
     conn.execute(
         "INSERT INTO set_entry (
              workout_exercise_id, position, set_type,
-             weight_grams, reps, duration_seconds, logged_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
+             weight_grams, reps, duration_seconds, logged_at, confirmed
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
         rusqlite::params![
             set.workout_exercise_id,
             set.position,
@@ -589,7 +610,8 @@ pub fn restore_set(conn: &Connection, set: &SetEntry) -> Result<i64, rusqlite::E
             weight,
             reps,
             duration,
-            set.logged_at
+            set.logged_at,
+            set.confirmed
         ],
     )?;
     Ok(conn.last_insert_rowid())
@@ -622,7 +644,7 @@ pub fn list_sets(
 ) -> Result<Vec<SetEntry>, rusqlite::Error> {
     let mut stmt = conn.prepare(
         "SELECT id, workout_exercise_id, position, set_type,
-                weight_grams, reps, duration_seconds, logged_at
+                weight_grams, reps, duration_seconds, logged_at, confirmed
          FROM set_entry WHERE workout_exercise_id = ?1
          ORDER BY position ASC, id ASC;",
     )?;
@@ -644,7 +666,15 @@ pub enum StoreError {
 
 #[derive(uniffi::Object)]
 pub struct RiseStore {
-    conn: Mutex<Connection>,
+    // pub(crate): other modules of this crate (templates.rs) use the same connection
+    pub(crate) conn: Mutex<Connection>,
+}
+
+impl RiseStore {
+    // Locks the connection for one operation (not exported to Kotlin)
+    pub(crate) fn lock(&self) -> Result<std::sync::MutexGuard<'_, Connection>, StoreError> {
+        self.conn.lock().map_err(|_| StoreError::LockPoisoned)
+    }
 }
 
 #[uniffi::export]
@@ -917,6 +947,59 @@ mod tests {
     }
 
     #[test]
+    fn migration_2_keeps_data_of_a_version_1_database() {
+        // Build the database exactly as the app had it before phase 5
+        let conn = Connection::open_in_memory().expect("should open");
+        conn.execute_batch("PRAGMA foreign_keys = ON;")
+            .expect("pragma");
+        conn.execute_batch(MIGRATION_001).expect("migration 1");
+        conn.execute(
+            "INSERT INTO exercise (id, name, category, level, primary_muscles, secondary_muscles,
+                                   instructions, images, log_type, is_custom)
+             VALUES ('x', 'X', 'strength', 'beginner', '[]', '[]', '[]', '[]', 'RepsOnly', 1);",
+            [],
+        )
+        .expect("exercise");
+        conn.execute(
+            "INSERT INTO workout (name, started_at) VALUES ('old', 1);",
+            [],
+        )
+        .expect("workout");
+        conn.execute(
+            "INSERT INTO workout_exercise (workout_id, exercise_id, position) VALUES (1, 'x', 0);",
+            [],
+        )
+        .expect("workout exercise");
+        conn.execute(
+            "INSERT INTO set_entry (workout_exercise_id, position, set_type, reps, logged_at)
+             VALUES (1, 0, 'Normal', 10, 1);",
+            [],
+        )
+        .expect("set");
+        conn.execute(
+            "INSERT INTO template (name, created_at) VALUES ('old', 1);",
+            [],
+        )
+        .expect("template");
+
+        migrate(&conn).expect("should migrate to 2");
+
+        let version: u32 = conn
+            .query_row("PRAGMA user_version;", [], |row| row.get(0))
+            .expect("version");
+        assert_eq!(version, 2);
+        // Old rows survive, with the defaults of the new columns
+        let confirmed: bool = conn
+            .query_row("SELECT confirmed FROM set_entry;", [], |row| row.get(0))
+            .expect("set survives");
+        assert!(confirmed, "old sets count as confirmed");
+        let favorite: bool = conn
+            .query_row("SELECT is_favorite FROM template;", [], |row| row.get(0))
+            .expect("template survives");
+        assert!(!favorite);
+    }
+
+    #[test]
     fn migration_applies_and_is_idempotent() {
         let conn = open_in_memory().expect("should open db");
 
@@ -924,7 +1007,7 @@ mod tests {
         let version: u32 = conn
             .query_row("PRAGMA user_version;", [], |row| row.get(0))
             .expect("should read version");
-        assert_eq!(version, 1);
+        assert_eq!(version, 2);
 
         // Running migrate a second time must not fail (idempotence)
         assert!(migrate(&conn).is_ok());
@@ -932,7 +1015,7 @@ mod tests {
         let version_after: u32 = conn
             .query_row("PRAGMA user_version;", [], |row| row.get(0))
             .expect("should read version");
-        assert_eq!(version_after, 1);
+        assert_eq!(version_after, 2);
     }
 
     #[test]

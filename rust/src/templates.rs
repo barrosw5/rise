@@ -1,0 +1,610 @@
+use crate::db::{RiseStore, StoreError, get_active_workout, row_to_set_entry};
+use crate::model::{SetEntry, Template, TemplateExercise};
+use rusqlite::{OptionalExtension, params};
+
+fn row_to_template(row: &rusqlite::Row) -> Result<Template, rusqlite::Error> {
+    Ok(Template {
+        id: row.get("id")?,
+        name: row.get("name")?,
+        notes: row.get("notes")?,
+        created_at: row.get("created_at")?,
+        is_favorite: row.get("is_favorite")?,
+    })
+}
+
+fn row_to_template_exercise(row: &rusqlite::Row) -> Result<TemplateExercise, rusqlite::Error> {
+    Ok(TemplateExercise {
+        id: row.get("id")?,
+        template_id: row.get("template_id")?,
+        exercise_id: row.get("exercise_id")?,
+        position: row.get("position")?,
+        target_sets: row.get("target_sets")?,
+        rest_seconds: row.get("rest_seconds")?,
+    })
+}
+
+fn validation(message: &str) -> StoreError {
+    StoreError::Validation(message.to_string())
+}
+
+// Routines (templates), starting workouts from them, and "what did I do last time"
+#[uniffi::export]
+impl RiseStore {
+    pub fn create_template(
+        &self,
+        name: String,
+        notes: Option<String>,
+        created_at: i64,
+    ) -> Result<i64, StoreError> {
+        if name.trim().is_empty() {
+            return Err(validation("template name cannot be empty"));
+        }
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO template (name, notes, created_at) VALUES (?1, ?2, ?3);",
+            params![name.trim(), notes, created_at],
+        )?;
+        Ok(conn.last_insert_rowid())
+    }
+
+    pub fn update_template(
+        &self,
+        template_id: i64,
+        name: String,
+        notes: Option<String>,
+    ) -> Result<(), StoreError> {
+        if name.trim().is_empty() {
+            return Err(validation("template name cannot be empty"));
+        }
+        let conn = self.lock()?;
+        let changed = conn.execute(
+            "UPDATE template SET name = ?1, notes = ?2 WHERE id = ?3;",
+            params![name.trim(), notes, template_id],
+        )?;
+        if changed == 0 {
+            return Err(validation("template not found"));
+        }
+        Ok(())
+    }
+
+    pub fn set_template_favorite(
+        &self,
+        template_id: i64,
+        favorite: bool,
+    ) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let changed = conn.execute(
+            "UPDATE template SET is_favorite = ?1 WHERE id = ?2;",
+            params![favorite, template_id],
+        )?;
+        if changed == 0 {
+            return Err(validation("template not found"));
+        }
+        Ok(())
+    }
+
+    // Deleting a template also deletes its exercises (ON DELETE CASCADE).
+    // Workouts already done from it are kept (their template_id becomes NULL).
+    pub fn delete_template(&self, template_id: i64) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        conn.execute("DELETE FROM template WHERE id = ?1;", [template_id])?;
+        Ok(())
+    }
+
+    // Favourites first, then alphabetical
+    pub fn list_templates(&self) -> Result<Vec<Template>, StoreError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, name, notes, created_at, is_favorite FROM template
+             ORDER BY is_favorite DESC, name COLLATE NOCASE ASC;",
+        )?;
+        let templates = stmt
+            .query_map([], row_to_template)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(templates)
+    }
+
+    pub fn get_template(&self, template_id: i64) -> Result<Option<Template>, StoreError> {
+        let conn = self.lock()?;
+        Ok(conn
+            .query_row(
+                "SELECT id, name, notes, created_at, is_favorite FROM template WHERE id = ?1;",
+                [template_id],
+                row_to_template,
+            )
+            .optional()?)
+    }
+
+    pub fn list_template_exercises(
+        &self,
+        template_id: i64,
+    ) -> Result<Vec<TemplateExercise>, StoreError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, template_id, exercise_id, position, target_sets, rest_seconds
+             FROM template_exercise WHERE template_id = ?1
+             ORDER BY position ASC;",
+        )?;
+        let items = stmt
+            .query_map([template_id], row_to_template_exercise)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(items)
+    }
+
+    // Adds an exercise at the end, with 3 sets and 90 s of rest as a starting point
+    pub fn add_template_exercise(
+        &self,
+        template_id: i64,
+        exercise_id: String,
+    ) -> Result<i64, StoreError> {
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO template_exercise (template_id, exercise_id, position, target_sets, rest_seconds)
+             SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, 3, 90
+             FROM template_exercise WHERE template_id = ?1;",
+            params![template_id, exercise_id],
+        )?;
+        Ok(conn.last_insert_rowid())
+    }
+
+    pub fn update_template_exercise(
+        &self,
+        item_id: i64,
+        target_sets: Option<u32>,
+        rest_seconds: Option<u32>,
+    ) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let changed = conn.execute(
+            "UPDATE template_exercise SET target_sets = ?1, rest_seconds = ?2 WHERE id = ?3;",
+            params![target_sets, rest_seconds, item_id],
+        )?;
+        if changed == 0 {
+            return Err(validation("template exercise not found"));
+        }
+        Ok(())
+    }
+
+    // Removes the exercise and closes the gap, so positions stay 0, 1, 2...
+    pub fn remove_template_exercise(&self, item_id: i64) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let tx = conn.unchecked_transaction()?;
+        let found: Option<(i64, u32)> = tx
+            .query_row(
+                "SELECT template_id, position FROM template_exercise WHERE id = ?1;",
+                [item_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((template_id, position)) = found else {
+            return Err(validation("template exercise not found"));
+        };
+        tx.execute("DELETE FROM template_exercise WHERE id = ?1;", [item_id])?;
+        tx.execute(
+            "UPDATE template_exercise SET position = position - 1
+             WHERE template_id = ?1 AND position > ?2;",
+            params![template_id, position],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    // Swaps the exercise with its neighbour (up = towards the start). At the edge: nothing.
+    pub fn move_template_exercise(&self, item_id: i64, up: bool) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let tx = conn.unchecked_transaction()?;
+        let found: Option<(i64, i64)> = tx
+            .query_row(
+                "SELECT template_id, position FROM template_exercise WHERE id = ?1;",
+                [item_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((template_id, position)) = found else {
+            return Err(validation("template exercise not found"));
+        };
+
+        let neighbour_position = if up { position - 1 } else { position + 1 };
+        let neighbour: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM template_exercise WHERE template_id = ?1 AND position = ?2;",
+                params![template_id, neighbour_position],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        if let Some(neighbour_id) = neighbour {
+            tx.execute(
+                "UPDATE template_exercise SET position = ?1 WHERE id = ?2;",
+                params![neighbour_position, item_id],
+            )?;
+            tx.execute(
+                "UPDATE template_exercise SET position = ?1 WHERE id = ?2;",
+                params![position, neighbour_id],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    // Starts a workout with the exercises of the template, in order. One transaction:
+    // either the workout and all its exercises exist, or nothing was created.
+    pub fn start_workout_from_template(
+        &self,
+        template_id: i64,
+        started_at: i64,
+    ) -> Result<i64, StoreError> {
+        let conn = self.lock()?;
+        if get_active_workout(&conn)?.is_some() {
+            return Err(validation("there is already an active workout"));
+        }
+
+        let tx = conn.unchecked_transaction()?;
+        let name: Option<String> = tx
+            .query_row(
+                "SELECT name FROM template WHERE id = ?1;",
+                [template_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(name) = name else {
+            return Err(validation("template not found"));
+        };
+
+        tx.execute(
+            "INSERT INTO workout (template_id, name, started_at) VALUES (?1, ?2, ?3);",
+            params![template_id, name, started_at],
+        )?;
+        let workout_id = tx.last_insert_rowid();
+        tx.execute(
+            "INSERT INTO workout_exercise (workout_id, exercise_id, position)
+             SELECT ?1, exercise_id, position FROM template_exercise
+             WHERE template_id = ?2 ORDER BY position;",
+            params![workout_id, template_id],
+        )?;
+        tx.commit()?;
+        Ok(workout_id)
+    }
+
+    // Starts a new workout that repeats the most recent finished one. The copied sets are
+    // NOT confirmed: they are suggestions that only count after the user confirms them.
+    pub fn copy_last_workout(&self, started_at: i64) -> Result<i64, StoreError> {
+        let conn = self.lock()?;
+        if get_active_workout(&conn)?.is_some() {
+            return Err(validation("there is already an active workout"));
+        }
+
+        let tx = conn.unchecked_transaction()?;
+        let source: Option<(i64, Option<i64>, String)> = tx
+            .query_row(
+                // Only workouts with at least one confirmed set: an empty one is not worth copying
+                "SELECT id, template_id, name FROM workout
+                 WHERE finished_at IS NOT NULL
+                   AND EXISTS (
+                       SELECT 1 FROM set_entry s
+                       JOIN workout_exercise we ON we.id = s.workout_exercise_id
+                       WHERE we.workout_id = workout.id AND s.confirmed = 1
+                   )
+                 ORDER BY finished_at DESC, id DESC LIMIT 1;",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?;
+        let Some((source_id, template_id, name)) = source else {
+            return Err(validation("there is no finished workout to copy"));
+        };
+
+        tx.execute(
+            "INSERT INTO workout (template_id, name, started_at) VALUES (?1, ?2, ?3);",
+            params![template_id, name, started_at],
+        )?;
+        let new_workout_id = tx.last_insert_rowid();
+
+        // Read the old exercises first, then write: a statement cannot stay open while
+        // we insert with the same transaction.
+        let old_exercises: Vec<(i64, String, u32)> = {
+            let mut stmt = tx.prepare(
+                "SELECT id, exercise_id, position FROM workout_exercise
+                 WHERE workout_id = ?1 ORDER BY position;",
+            )?;
+            stmt.query_map([source_id], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?
+        };
+
+        for (old_id, exercise_id, position) in old_exercises {
+            tx.execute(
+                "INSERT INTO workout_exercise (workout_id, exercise_id, position)
+                 VALUES (?1, ?2, ?3);",
+                params![new_workout_id, exercise_id, position],
+            )?;
+            let new_id = tx.last_insert_rowid();
+            tx.execute(
+                "INSERT INTO set_entry (
+                     workout_exercise_id, position, set_type,
+                     weight_grams, reps, duration_seconds, logged_at, confirmed
+                 )
+                 SELECT ?1, position, set_type, weight_grams, reps, duration_seconds, ?2, 0
+                 FROM set_entry WHERE workout_exercise_id = ?3 AND confirmed = 1
+                 ORDER BY position;",
+                params![new_id, started_at, old_id],
+            )?;
+        }
+
+        tx.commit()?;
+        Ok(new_workout_id)
+    }
+
+    // Turns a suggested set into a real one, stamping the time it was confirmed
+    pub fn confirm_set(&self, set_id: i64, confirmed_at: i64) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let changed = conn.execute(
+            "UPDATE set_entry SET confirmed = 1, logged_at = ?1 WHERE id = ?2;",
+            params![confirmed_at, set_id],
+        )?;
+        if changed == 0 {
+            return Err(validation("set not found"));
+        }
+        Ok(())
+    }
+
+    // The confirmed sets of this exercise in the most recent FINISHED workout that had it.
+    // Empty when you never did it. Used for "last time you did ..." and to pre-fill.
+    pub fn last_performance(&self, exercise_id: String) -> Result<Vec<SetEntry>, StoreError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT s.id, s.workout_exercise_id, s.position, s.set_type,
+                    s.weight_grams, s.reps, s.duration_seconds, s.logged_at, s.confirmed
+             FROM set_entry s
+             JOIN workout_exercise we ON we.id = s.workout_exercise_id
+             WHERE we.exercise_id = ?1
+               AND s.confirmed = 1
+               AND we.workout_id = (
+                   SELECT w.id FROM workout w
+                   JOIN workout_exercise we2 ON we2.workout_id = w.id
+                   WHERE we2.exercise_id = ?1 AND w.finished_at IS NOT NULL
+                   ORDER BY w.finished_at DESC, w.id DESC LIMIT 1
+               )
+             ORDER BY s.position ASC, s.id ASC;",
+        )?;
+        let sets = stmt
+            .query_map([exercise_id], row_to_set_entry)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(sets)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{SetType, SetValue};
+
+    // Two catalogue exercises that always exist
+    const DEADLIFT: &str = "Barbell_Deadlift";
+    const SIT_UP: &str = "3_4_Sit-Up";
+
+    fn weight_reps(kg: u32, reps: u32) -> SetValue {
+        SetValue::WeightReps {
+            weight_grams: kg * 1000,
+            reps,
+        }
+    }
+
+    // Starts a workout, logs one confirmed set of DEADLIFT, finishes it
+    fn finished_workout(store: &RiseStore, started_at: i64) -> i64 {
+        let workout_id = store
+            .start_workout("Pull".to_string(), None, started_at)
+            .expect("should start");
+        let we = store
+            .add_workout_exercise(workout_id, DEADLIFT.to_string())
+            .expect("should add");
+        store
+            .add_set(we, SetType::Normal, weight_reps(100, 5), started_at + 10)
+            .expect("should add set");
+        store
+            .finish_workout(workout_id, started_at + 100)
+            .expect("should finish");
+        workout_id
+    }
+
+    #[test]
+    fn template_lifecycle_and_ordering() {
+        let store = RiseStore::open_in_memory().expect("should open");
+        assert!(matches!(
+            store.create_template("  ".to_string(), None, 1),
+            Err(StoreError::Validation(_))
+        ));
+
+        let push = store
+            .create_template("Push".to_string(), Some("chest day".to_string()), 1)
+            .expect("should create");
+        let legs = store
+            .create_template("Legs".to_string(), None, 2)
+            .expect("should create");
+
+        // Alphabetical until one is a favourite
+        let names: Vec<String> = store
+            .list_templates()
+            .expect("should list")
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert_eq!(names, vec!["Legs", "Push"]);
+        store.set_template_favorite(push, true).expect("should set");
+        let first = &store.list_templates().expect("should list")[0];
+        assert_eq!(first.id, push);
+        assert!(first.is_favorite);
+
+        store
+            .update_template(push, "Push A".to_string(), None)
+            .expect("should update");
+        assert_eq!(
+            store
+                .get_template(push)
+                .expect("should read")
+                .map(|t| t.name),
+            Some("Push A".to_string())
+        );
+
+        // Exercises keep their order, can be moved, removed, and edited
+        let a = store
+            .add_template_exercise(push, DEADLIFT.to_string())
+            .expect("add");
+        let b = store
+            .add_template_exercise(push, SIT_UP.to_string())
+            .expect("add");
+        let ids = |s: &RiseStore| -> Vec<i64> {
+            s.list_template_exercises(push)
+                .expect("should list")
+                .into_iter()
+                .map(|e| e.id)
+                .collect()
+        };
+        assert_eq!(ids(&store), vec![a, b]);
+        store.move_template_exercise(b, true).expect("should move");
+        assert_eq!(ids(&store), vec![b, a]);
+        // Moving past the edge does nothing
+        store
+            .move_template_exercise(b, true)
+            .expect("should not fail");
+        assert_eq!(ids(&store), vec![b, a]);
+
+        store
+            .update_template_exercise(a, Some(5), Some(120))
+            .expect("should update");
+        let items = store.list_template_exercises(push).expect("should list");
+        assert_eq!(
+            (items[1].target_sets, items[1].rest_seconds),
+            (Some(5), Some(120))
+        );
+
+        store.remove_template_exercise(b).expect("should remove");
+        let items = store.list_template_exercises(push).expect("should list");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].position, 0, "the gap must be closed");
+
+        // Deleting the template deletes its exercises too
+        store.delete_template(push).expect("should delete");
+        assert!(store.get_template(push).expect("should read").is_none());
+        assert!(
+            store
+                .list_template_exercises(push)
+                .expect("should list")
+                .is_empty()
+        );
+        assert_eq!(store.list_templates().expect("should list").len(), 1);
+        let _ = legs;
+    }
+
+    #[test]
+    fn start_workout_from_template_copies_exercises_in_order() {
+        let store = RiseStore::open_in_memory().expect("should open");
+        let template = store
+            .create_template("Full body".to_string(), None, 1)
+            .expect("should create");
+        store
+            .add_template_exercise(template, SIT_UP.to_string())
+            .expect("add");
+        store
+            .add_template_exercise(template, DEADLIFT.to_string())
+            .expect("add");
+
+        let workout_id = store
+            .start_workout_from_template(template, 1_000)
+            .expect("should start");
+        let active = store.get_active_workout().expect("read").expect("active");
+        assert_eq!(active.id, workout_id);
+        assert_eq!(active.name, "Full body");
+        assert_eq!(active.template_id, Some(template));
+
+        let exercises = store
+            .list_workout_exercises(workout_id)
+            .expect("should list");
+        let ids: Vec<&str> = exercises.iter().map(|e| e.exercise_id.as_str()).collect();
+        assert_eq!(ids, vec![SIT_UP, DEADLIFT]);
+
+        // Only one active workout at a time, and unknown templates are rejected
+        assert!(matches!(
+            store.start_workout_from_template(template, 1_001),
+            Err(StoreError::Validation(_))
+        ));
+        store.finish_workout(workout_id, 2_000).expect("finish");
+        assert!(matches!(
+            store.start_workout_from_template(999, 3_000),
+            Err(StoreError::Validation(_))
+        ));
+    }
+
+    #[test]
+    fn copied_sets_count_only_after_confirmation() {
+        let store = RiseStore::open_in_memory().expect("should open");
+        assert!(matches!(
+            store.copy_last_workout(500),
+            Err(StoreError::Validation(_))
+        ));
+
+        finished_workout(&store, 1_000);
+        let copy_id = store.copy_last_workout(5_000).expect("should copy");
+        let exercises = store.list_workout_exercises(copy_id).expect("list");
+        assert_eq!(exercises.len(), 1);
+        let sets = store.list_sets(exercises[0].id).expect("list sets");
+        assert_eq!(sets.len(), 1);
+        assert!(!sets[0].confirmed, "a copied set starts unconfirmed");
+        assert_eq!(sets[0].value, weight_reps(100, 5));
+
+        // An unconfirmed set does not count as "last performance"
+        store.finish_workout(copy_id, 6_000).expect("finish");
+        let after = store.list_sets(exercises[0].id).expect("list sets");
+        assert!(after.is_empty(), "unconfirmed sets are dropped on finish");
+
+        // Copy again, confirm this time
+        let second = store.copy_last_workout(7_000).expect("should copy");
+        let second_exercises = store.list_workout_exercises(second).expect("list");
+        let second_sets = store.list_sets(second_exercises[0].id).expect("sets");
+        store
+            .confirm_set(second_sets[0].id, 7_500)
+            .expect("confirm");
+        let confirmed = store.list_sets(second_exercises[0].id).expect("sets");
+        assert!(confirmed[0].confirmed);
+        assert_eq!(confirmed[0].logged_at, 7_500);
+        store.finish_workout(second, 8_000).expect("finish");
+        assert_eq!(
+            store.list_sets(second_exercises[0].id).expect("sets").len(),
+            1
+        );
+    }
+
+    #[test]
+    fn last_performance_uses_the_latest_finished_workout() {
+        let store = RiseStore::open_in_memory().expect("should open");
+        assert!(
+            store
+                .last_performance(DEADLIFT.to_string())
+                .expect("read")
+                .is_empty()
+        );
+
+        finished_workout(&store, 1_000);
+
+        // A newer workout that is still running must not be used
+        let running = store
+            .start_workout("Running".to_string(), None, 5_000)
+            .expect("start");
+        let we = store
+            .add_workout_exercise(running, DEADLIFT.to_string())
+            .expect("add");
+        store
+            .add_set(we, SetType::Normal, weight_reps(140, 1), 5_010)
+            .expect("set");
+
+        let last = store.last_performance(DEADLIFT.to_string()).expect("read");
+        assert_eq!(last.len(), 1);
+        assert_eq!(last[0].value, weight_reps(100, 5));
+        assert!(
+            store
+                .last_performance(SIT_UP.to_string())
+                .expect("read")
+                .is_empty()
+        );
+    }
+}

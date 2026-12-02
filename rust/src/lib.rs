@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod db;
 pub mod model;
 pub mod rules;
+pub mod templates;
 
 #[uniffi::export]
 pub fn greeting(name: String) -> String {
