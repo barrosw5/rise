@@ -6912,5 +6912,375 @@
 "Mantém a contração durante um segundo e baixa a barra de volta à posição inicial, inspirando.",
 "Repete o número de repetições recomendado."
 ]
+},
+"Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension": {
+"name": "Extensão de tríceps a um braço com haltere, em pé e inclinado",
+"instructions": [
+"Com um haltere numa mão e a palma virada para o tronco, flete ligeiramente os joelhos e inclina o tronco para a frente, fletindo pela cintura, mantendo as costas retas até ficarem quase paralelas ao chão. Garante que manténs a cabeça levantada.",
+"A parte superior do braço deve ficar junto ao tronco e paralela ao chão, enquanto o antebraço aponta para o chão, com a mão a segurar o peso. Dica: deve haver um ângulo de 90 graus entre o antebraço e a parte superior do braço. Esta é a tua posição inicial.",
+"Mantendo a parte superior dos braços parada, usa o tríceps para levantar o peso enquanto expiras, até o antebraço ficar paralelo ao chão e o braço todo estendido. Como em muitos outros exercícios de braços, só o antebraço se move.",
+"Depois de uma contração de um segundo no topo, baixa lentamente o haltere de volta à posição inicial enquanto inspiras.",
+"Repete o movimento o número de repetições prescrito.",
+"Troca de braço e repete o exercício."
+]
+},
+"Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension": {
+"name": "Extensão de tríceps a dois braços com halteres, em pé e inclinado",
+"instructions": [
+"Com um haltere em cada mão e as palmas viradas para o tronco, flete ligeiramente os joelhos e inclina o tronco para a frente, fletindo pela cintura, mantendo as costas retas até ficarem quase paralelas ao chão. Garante que manténs a cabeça levantada. A parte superior dos braços deve ficar junto ao tronco e paralela ao chão, enquanto os antebraços apontam para o chão, com as mãos a segurar os pesos. Dica: deve haver um ângulo de 90 graus entre os antebraços e a parte superior do braço. Esta é a tua posição inicial.",
+"Mantendo a parte superior dos braços parada, usa os tríceps para levantar os pesos enquanto expiras, até os antebraços ficarem paralelos ao chão e os braços todos estendidos. Como em muitos outros exercícios de braços, só o antebraço se move.",
+"Depois de uma contração de um segundo no topo, baixa lentamente os halteres de volta à posição inicial enquanto inspiras.",
+"Repete o movimento o número de repetições prescrito."
+]
+},
+"Standing_Biceps_Cable_Curl": {
+"name": "Rosca de bíceps em pé na polia",
+"instructions": [
+"Fica de pé com o tronco direito, segurando uma barra de rosca na polia, presa a uma polia baixa. Agarra a barra do cabo à largura dos ombros e mantém os cotovelos junto ao tronco. As palmas das mãos devem ficar viradas para cima (pegada em supinação). Esta será a tua posição inicial.",
+"Mantendo a parte superior dos braços parada, faz a rosca dos pesos contraindo o bíceps enquanto expiras. Só os antebraços se devem mover. Continua o movimento até o bíceps estar totalmente contraído e a barra à altura dos ombros. Mantém a posição contraída durante um segundo enquanto aperta o músculo.",
+"Começa lentamente a trazer a barra de rosca de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Biceps_Stretch": {
+"name": "Alongamento de bíceps em pé",
+"instructions": [
+"Entrelaça as mãos atrás das costas, com as palmas juntas, estica os braços e depois roda-os para as palmas ficarem viradas para baixo.",
+"Levanta os braços e mantém até sentires um alongamento nos bíceps."
+]
+},
+"Standing_Bradford_Press": {
+"name": "Press Bradford em pé",
+"instructions": [
+"Coloca uma barra carregada à altura dos ombros num rack. Com uma pegada em pronação à largura dos ombros, começa com a barra apoiada na frente dos ombros. Esta é a tua posição inicial.",
+"Inicia o levantamento estendendo os cotovelos para empurrar a barra por cima da cabeça. Evita bloquear o cotovelo ao moveres o peso para trás da cabeça.",
+"Baixa a barra até à parte de trás da cabeça, até o cotovelo formar um ângulo reto.",
+"Levanta a barra de volta por cima da cabeça estendendo os cotovelos.",
+"Baixa a barra até à posição inicial.",
+"Alterna desta forma até completares o número de repetições recomendado."
+]
+},
+"Standing_Cable_Chest_Press": {
+"name": "Press de peito em pé na polia",
+"instructions": [
+"Posiciona as polias duplas à altura do peito e seleciona um peso adequado. Fica de pé a 30 a 60 cm à frente dos cabos, segurando um em cada mão. Podes desencontrar os pés para maior estabilidade.",
+"Posiciona a parte superior dos braços a um ângulo de 90 graus, com as omoplatas juntas. Esta será a tua posição inicial.",
+"Mantendo o resto do corpo parado, estende os cotovelos para empurrar as pegas para a frente, juntando-as à tua frente.",
+"Faz uma pausa no topo do movimento e regressa à posição inicial."
+]
+},
+"Standing_Cable_Lift": {
+"name": "Elevação em pé na polia",
+"instructions": [
+"Liga uma pega normal a uma torre e leva o cabo para a posição de polia mais baixa.",
+"Com o lado virado para o cabo, agarra a pega com uma mão e afasta-te da torre. Deves ficar mais ou menos à distância do comprimento do braço da polia, com a tensão do peso no cabo. O braço estendido deve ficar alinhado com o cabo.",
+"Com os pés afastados à largura dos ombros, agacha-te e agarra a pega com as duas mãos. Os braços devem continuar totalmente estendidos.",
+"Num só movimento, puxa a pega para cima e atravessando o corpo até os braços ficarem numa posição totalmente estendida por cima da cabeça.",
+"Mantém as costas retas e os braços junto ao corpo enquanto rodas o pé de trás e esticas as pernas, para teres uma amplitude de movimento completa.",
+"Recolhe os braços e depois o corpo. Volta à posição neutra de forma lenta e controlada.",
+"Repete até à falha.",
+"Depois, reposiciona-te e repete a mesma série de movimentos do lado oposto."
+]
+},
+"Standing_Cable_Wood_Chop": {
+"name": "Lenhador em pé na polia (wood chop)",
+"instructions": [
+"Liga uma pega normal a uma torre e leva o cabo para a posição de polia mais alta.",
+"Com o lado virado para o cabo, agarra a pega com uma mão e afasta-te da torre. Deves ficar mais ou menos à distância do comprimento do braço da polia, com a tensão do peso no cabo. O braço estendido deve ficar alinhado com o cabo.",
+"Com os pés afastados à largura dos ombros, estica a outra mão para cima e agarra a pega com as duas mãos. Os braços devem continuar totalmente estendidos.",
+"Num só movimento, puxa a pega para baixo e atravessando o corpo, até ao joelho da frente, enquanto rodas o tronco.",
+"Mantém as costas e os braços retos e o core apertado enquanto rodas o pé de trás e fletes os joelhos, para teres uma amplitude de movimento completa.",
+"Mantém a posição e os braços esticados. Volta à posição neutra de forma lenta e controlada.",
+"Repete até à falha.",
+"Depois, reposiciona-te e repete a mesma série de movimentos do lado oposto."
+]
+},
+"Standing_Calf_Raises": {
+"name": "Elevação de gémeos em pé",
+"instructions": [
+"Ajusta a alavanca almofadada da máquina de elevação de gémeos à tua altura.",
+"Coloca os ombros por baixo das almofadas fornecidas e posiciona os dedos dos pés virados para a frente (ou usando qualquer uma das outras duas posições descritas no início do capítulo). A parte da frente dos pés deve ficar firme em cima do bloco de gémeos, com os calcanhares fora dele. Empurra a alavanca para cima estendendo as ancas e os joelhos até o tronco ficar ereto. Os joelhos devem manter-se com uma ligeira flexão; nunca bloqueados. Os dedos dos pés devem ficar virados para a frente, para fora ou para dentro, conforme descrito no início do capítulo. Esta será a tua posição inicial.",
+"Eleva os calcanhares enquanto expiras, estendendo os tornozelos o mais alto possível e contraindo o gémeo. Garante que o joelho se mantém parado o tempo todo. Não deve haver flexão em momento algum. Mantém a posição contraída durante um segundo antes de começares a descer.",
+"Regressa lentamente à posição inicial enquanto inspiras, baixando os calcanhares e fletindo os tornozelos até os gémeos ficarem alongados.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Concentration_Curl": {
+"name": "Rosca de concentração em pé",
+"instructions": [
+"Pegando num haltere na mão que trabalha, inclina-te para a frente. Deixa o braço que trabalha pendurado, perpendicular ao chão, com o cotovelo a apontar para fora. Esta será a tua posição inicial.",
+"Flete o cotovelo para fazer a rosca do peso, mantendo a parte superior do braço parada. No topo da repetição, contrai o bíceps e faz uma pausa.",
+"Baixa o haltere de volta à posição inicial.",
+"Repete o movimento o número de repetições prescrito."
+]
+},
+"Standing_Dumbbell_Calf_Raise": {
+"name": "Elevação de gémeos em pé com halteres",
+"instructions": [
+"Fica de pé com o tronco direito, segurando dois halteres nas mãos, ao teu lado. Coloca a parte da frente do pé numa tábua de madeira firme e estável (com cerca de 5 a 7 cm de altura), enquanto os calcanhares ficam fora dela e tocam no chão. Esta será a tua posição inicial.",
+"Com os dedos dos pés a apontar a direito (para trabalhar todas as partes por igual), para dentro (para dar ênfase à cabeça exterior) ou para fora (para dar ênfase à cabeça interior), levanta os calcanhares do chão enquanto expiras, contraindo os gémeos. Mantém a contração no topo durante um segundo.",
+"Ao inspirares, volta à posição inicial baixando lentamente os calcanhares.",
+"Repete o número de vezes recomendado."
+]
+},
+"Standing_Dumbbell_Press": {
+"name": "Press de ombros em pé com halteres",
+"instructions": [
+"De pé, com os pés afastados à largura dos ombros, pega num haltere em cada mão. Levanta os halteres até à altura da cabeça, com os cotovelos para fora, a cerca de 90 graus. Esta será a tua posição inicial.",
+"Mantendo uma técnica rigorosa, sem impulso das pernas nem inclinação para trás, estende os cotovelos para levantar os pesos em conjunto, diretamente por cima da cabeça.",
+"Faz uma pausa e devolve lentamente o peso à posição inicial."
+]
+},
+"Standing_Dumbbell_Reverse_Curl": {
+"name": "Rosca inversa em pé com halteres",
+"instructions": [
+"Para começar, fica de pé, direito, com um haltere em cada mão, usando uma pegada em pronação (palmas para baixo). Os braços devem ficar totalmente estendidos, com os pés afastados à largura dos ombros. Esta é a posição inicial.",
+"Mantendo a parte superior dos braços parada, faz a rosca dos pesos contraindo o bíceps enquanto expiras. Só os antebraços se devem mover. Continua o movimento até o bíceps estar totalmente contraído e os halteres ao nível dos ombros. Mantém a posição contraída durante um segundo enquanto aperta o músculo.",
+"Começa a trazer lentamente os halteres de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head": {
+"name": "Elevação frontal de braços esticados por cima da cabeça com halteres",
+"instructions": [
+"Segura os halteres à frente das coxas, com as palmas viradas para as coxas.",
+"Mantém os braços esticados, com uma ligeira flexão nos cotovelos, mas mantém-nos bloqueados. Esta será a tua posição inicial.",
+"Levanta os halteres num movimento semicircular até ao comprimento do braço por cima da cabeça, enquanto expiras.",
+"Regressa lentamente à posição inicial pelo mesmo caminho, enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Dumbbell_Triceps_Extension": {
+"name": "Extensão de tríceps em pé com haltere",
+"instructions": [
+"Para começar, fica de pé com um haltere seguro pelas duas mãos. Os pés devem ficar afastados cerca da largura dos ombros. Devagar, usa as duas mãos para agarrar o haltere e levanta-o por cima da cabeça até os dois braços ficarem totalmente estendidos.",
+"A resistência deve ficar apoiada nas palmas das mãos, com os polegares à volta dela. A palma das mãos deve ficar virada para cima, em direção ao teto. Esta será a tua posição inicial.",
+"Mantendo a parte superior dos braços junto à cabeça, com os cotovelos para dentro e perpendiculares ao chão, baixa a resistência num movimento semicircular, por trás da cabeça, até os antebraços tocarem nos bíceps. Dica: a parte superior dos braços deve ficar parada e só os antebraços se devem mover. Inspira durante este passo.",
+"Regressa à posição inicial usando os tríceps para levantar o haltere. Expira durante este passo.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Dumbbell_Upright_Row": {
+"name": "Remada alta em pé com halteres",
+"instructions": [
+"Agarra um haltere em cada mão com uma pegada em pronação (palmas para a frente) ligeiramente inferior à largura dos ombros. Os halteres devem ficar apoiados em cima das coxas. Os braços devem ficar estendidos, com uma ligeira flexão nos cotovelos, e as costas retas. Esta será a tua posição inicial.",
+"Usa os ombros (a parte lateral) para levantar os halteres enquanto expiras. Os halteres devem ficar junto ao corpo ao subirem e os cotovelos devem conduzir o movimento. Continua a levantá-los até quase tocarem no queixo. Dica: os cotovelos devem conduzir o movimento. Ao levantares os halteres, os cotovelos devem estar sempre mais altos do que os antebraços. Mantém também o tronco parado e faz uma pausa de um segundo no topo do movimento.",
+"Baixa lentamente os halteres de volta à posição inicial. Inspira durante esta fase do movimento.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Elevated_Quad_Stretch": {
+"name": "Alongamento do quadríceps em pé com pé elevado",
+"instructions": [
+"Começa de pé, de costas, a cerca de 60 a 90 cm de um banco ou step.",
+"Levanta uma perna para trás de ti e apoia o pé no step, no peito do pé ou na parte da frente do pé, consoante o que achares mais confortável.",
+"Mantém o joelho de apoio ligeiramente fletido e evita que esse joelho passe os dedos dos pés. Troca de lado."
+]
+},
+"Standing_Front_Barbell_Raise_Over_Head": {
+"name": "Elevação frontal com barra por cima da cabeça, em pé",
+"instructions": [
+"Para começar, fica de pé, direito, com uma barra nas mãos. Deves agarrar a barra com as palmas viradas para baixo e uma pegada mais fechada do que a largura dos ombros.",
+"Os pés devem ficar afastados à largura dos ombros. Os cotovelos devem ficar ligeiramente fletidos. Esta é a posição inicial.",
+"Levanta a barra até ficar diretamente por cima da cabeça enquanto expiras. Garante que manténs os cotovelos ligeiramente fletidos em cada repetição.",
+"Quando sentires a contração, começa a baixar a barra de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Gastrocnemius_Calf_Stretch": {
+"name": "Alongamento do gastrocnémio em pé",
+"instructions": [
+"Coloca o calcanhar direito num step com o joelho estendido e inclina-te para a frente para agarrares os dedos do pé direito com a mão direita. O joelho esquerdo deve ficar ligeiramente fletido e as costas retas.",
+"Apoia o teu peso na perna esquerda e coloca a mão esquerda na coxa esquerda.",
+"Puxa os dedos do pé direito em direção ao joelho até sentires um alongamento no gémeo."
+]
+},
+"Standing_Hamstring_and_Calf_Stretch": {
+"name": "Alongamento em pé dos isquiotibiais e dos gémeos",
+"instructions": [
+"Começa por passar um cinto, um elástico ou uma corda à volta de um pé. De pé, coloca esse pé à frente.",
+"Flete a perna de trás, mantendo a da frente esticada. Agora levanta os dedos do pé da frente do chão e inclina-te para a frente.",
+"Usando o cinto, puxa o peito do pé para aumentar o alongamento no gémeo. Mantém 10 a 20 segundos e repete com o outro pé."
+]
+},
+"Standing_Hip_Circles": {
+"name": "Círculos de anca em pé",
+"instructions": [
+"Começa de pé numa perna, agarrando-te a um apoio vertical.",
+"Levanta o joelho sem apoio até 90 graus. Esta será a tua posição inicial.",
+"Abre a anca o mais possível, tentando fazer um círculo grande com o joelho.",
+"Executa este movimento lentamente durante um número de repetições e repete do outro lado."
+]
+},
+"Standing_Hip_Flexors": {
+"name": "Flexores da anca em pé",
+"instructions": [
+"Fica de pé, direito, com a coluna vertical e o pé esquerdo ligeiramente à frente do direito.",
+"Flete os dois joelhos e levanta o calcanhar de trás do chão enquanto empurras a anca direita para a frente. Nesta posição não consegues, no entanto, um alongamento completo e profundo, porque é difícil relaxar o flexor da anca e apoiar-te nele ao mesmo tempo. Troca de lado."
+]
+},
+"Standing_Inner-Biceps_Curl": {
+"name": "Rosca interior de bíceps em pé",
+"instructions": [
+"Fica de pé com um haltere em cada mão, seguros com os braços estendidos. Os cotovelos devem ficar junto ao tronco. As pernas devem ficar afastadas cerca da largura dos ombros.",
+"Roda as palmas das mãos de forma a ficarem viradas para dentro, numa posição neutra. Esta será a tua posição inicial.",
+"Mantendo a parte superior dos braços parada, faz a rosca dos pesos para fora, contraindo o bíceps, enquanto expiras. O pulso deve rodar de forma a que, quando os pesos estiverem totalmente elevados, tenhas uma pegada em supinação (palmas para cima).",
+"Só os antebraços se devem mover. Continua o movimento até o bíceps estar totalmente contraído e os halteres ao nível dos ombros. Dica: mantém os antebraços alinhados com os deltoides exteriores.",
+"Mantém a posição contraída durante um segundo enquanto aperta o bíceps.",
+"Começa lentamente a trazer os halteres de volta à posição inicial enquanto inspiras. Lembra-te de rodar os pulsos ao baixares o peso, para voltares a uma pegada neutra.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Lateral_Stretch": {
+"name": "Alongamento lateral em pé",
+"instructions": [
+"Adota uma posição ligeiramente mais larga do que a distância entre as ancas, com os joelhos ligeiramente fletidos.",
+"Coloca a mão direita na anca direita, para apoiar a coluna.",
+"Levanta o braço esquerdo numa linha vertical e coloca a mão esquerda atrás da cabeça. Mantém-na aí enquanto inclinas o tronco para a direita.",
+"Mantém o peso distribuído de forma igual pelas duas pernas (não te apoies na anca esquerda). Troca de lado."
+]
+},
+"Standing_Leg_Curl": {
+"name": "Flexão de pernas em pé",
+"instructions": [
+"Ajusta a alavanca da máquina à tua altura e deita-te com o tronco inclinado, fletido pela cintura, virado para a frente a cerca de 30 a 45 graus (já que uma posição inclinada é mais favorável ao recrutamento dos isquiotibiais), com a almofada da alavanca na parte de trás da perna direita (poucos centímetros abaixo dos gémeos) e a frente da perna direita em cima da almofada da máquina.",
+"Mantendo o tronco inclinado para a frente, garante que a perna está totalmente esticada e agarra as pegas laterais da máquina. Posiciona os dedos dos pés a direito. Esta será a tua posição inicial.",
+"Ao expirares, flete a perna direita para cima o mais possível, sem levantar a coxa da almofada. Quando chegares à posição de contração total, mantém durante um segundo.",
+"Ao inspirares, traz as pernas de volta à posição inicial. Repete o número de repetições recomendado.",
+"Faz agora o mesmo exercício com a perna esquerda."
+]
+},
+"Standing_Long_Jump": {
+"name": "Salto em comprimento a pés juntos",
+"instructions": [
+"Este exercício é melhor feito na areia ou noutra superfície de aterragem macia. Garante que consegues medir a distância. Fica numa posição de agachamento parcial, com os pés à largura dos ombros.",
+"Usando um grande balanço de braços e um contramovimento das pernas, salta para a frente o mais longe que conseguires.",
+"Tenta aterrar com os pés à tua frente, esticando as pernas o mais longe possível.",
+"Mede a distância do ponto de aterragem ao ponto de partida e regista os resultados."
+]
+},
+"Standing_Low-Pulley_Deltoid_Raise": {
+"name": "Elevação do deltoide em pé na polia baixa",
+"instructions": [
+"Começa de pé, do lado direito de uma polia baixa. Usa a mão esquerda para atravessar o corpo e agarrar uma pega simples presa à polia baixa com uma pegada em pronação (palmas para baixo). Deixa o braço descansar à tua frente. A mão direita deve agarrar a máquina para melhor apoio e equilíbrio.",
+"Garante que as costas estão eretas e os pés afastados à largura dos ombros. Esta é a posição inicial.",
+"Começa a usar a mão esquerda para atravessar o corpo e levá-la até ficar elevada à altura do ombro, enquanto expiras.",
+"Sente a contração no topo durante um segundo e começa a baixar lentamente a pega de volta à posição inicial original, enquanto inspiras.",
+"Repete o número de repetições recomendado.",
+"Troca de braço e repete o exercício."
+]
+},
+"Standing_Low-Pulley_One-Arm_Triceps_Extension": {
+"name": "Extensão de tríceps a um braço em pé na polia baixa",
+"instructions": [
+"Agarra uma pega simples com o braço esquerdo, junto à máquina de polia baixa. Vira-te de costas para a máquina, mantendo a pega ao lado do corpo com o braço totalmente estendido. Agora usa as duas mãos para elevar a pega diretamente por cima da cabeça, com a palma virada para a frente. Mantém a parte superior do braço completamente na vertical (perpendicular ao chão) e coloca a mão direita no cotovelo esquerdo para ajudar a mantê-lo firme. Esta é a posição inicial.",
+"Mantendo a parte superior dos braços junto à cabeça (cotovelos para dentro) e perpendicular ao chão, baixa a resistência num movimento semicircular, por trás da cabeça, até os antebraços tocarem nos bíceps. Dica: a parte superior dos braços deve ficar parada e só os antebraços se devem mover. Inspira durante este passo.",
+"Volta à posição inicial usando o tríceps para levantar a pega simples. Expira durante este passo.",
+"Repete o número de repetições recomendado.",
+"Troca de braço e repete o exercício."
+]
+},
+"Standing_Military_Press": {
+"name": "Press militar em pé",
+"instructions": [
+"Começa por colocar uma barra, mais ou menos à altura do peito, num rack de agachamento. Depois de selecionares os pesos, agarra a barra com uma pegada em pronação (palmas para a frente). Garante que agarras a barra com as mãos mais afastadas do que a largura dos ombros.",
+"Flete ligeiramente os joelhos e coloca a barra na clavícula. Levanta a barra mantendo-a apoiada no peito. Dá um passo para trás e posiciona os pés afastados à largura dos ombros.",
+"Depois de pegares na barra com a largura de pegada correta, levanta a barra por cima da cabeça bloqueando os braços. Mantém mais ou menos à altura dos ombros e ligeiramente à frente da cabeça. Esta é a tua posição inicial.",
+"Baixa a barra lentamente até à clavícula enquanto inspiras.",
+"Levanta a barra de volta à posição inicial enquanto expiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Olympic_Plate_Hand_Squeeze": {
+"name": "Aperto de disco olímpico em pé",
+"instructions": [
+"Para começar, fica de pé, direito, segurando um disco pela borda, com o braço estendido, em cada mão, usando uma pegada neutra (palmas viradas para dentro). Os pés devem ficar afastados à largura dos ombros. Esta será a tua posição inicial.",
+"Baixa os discos até os dedos ficarem quase estendidos, mas ainda conseguirem segurar os pesos. Inspira ao baixares os discos.",
+"Agora levanta os discos de volta à posição inicial, enquanto expiras, fechando as mãos.",
+"Repete o número de repetições prescrito no teu programa."
+]
+},
+"Standing_One-Arm_Cable_Curl": {
+"name": "Rosca a um braço em pé na polia",
+"instructions": [
+"Começa por agarrar uma pega simples, junto à máquina de polia baixa. Garante que estás suficientemente afastado da máquina para que o braço sustente o peso.",
+"Garante que a parte superior do braço está parada, perpendicular ao chão, com os cotovelos para dentro e as palmas viradas para a frente. O braço que não levanta deve agarrar a cintura. Isso vai permitir-te manter o equilíbrio.",
+"Começa lentamente a fazer a rosca da pega simples para cima, mantendo a parte superior do braço parada, até o antebraço tocar no bíceps, enquanto expiras. Dica: só o antebraço se deve mover.",
+"Mantém a posição de contração enquanto aperta o bíceps e depois baixa a pega simples de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado.",
+"Troca de braço durante este exercício."
+]
+},
+"Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench": {
+"name": "Rosca a um braço em pé sobre banco inclinado",
+"instructions": [
+"Fica de pé do lado de trás de um banco inclinado, como se fosses fazer de apoio a alguém. Tem um haltere numa mão e apoia-o atravessado no banco inclinado, com uma pegada em supinação (palmas para cima).",
+"Posiciona a mão que não levanta no canto ou no lado do banco inclinado. O peito deve ficar pressionado contra a parte de cima da inclinação e os pés bem assentes no chão, numa posição larga. Esta é a posição inicial.",
+"Mantendo a parte superior do braço parada, faz a rosca do haltere para cima, contraindo o bíceps, enquanto expiras. Só os antebraços se devem mover. Continua o movimento até o bíceps estar totalmente contraído e o haltere à altura do ombro. Mantém a posição contraída durante um segundo.",
+"Começa a trazer lentamente os halteres de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado.",
+"Troca de braço durante este exercício."
+]
+},
+"Standing_One-Arm_Dumbbell_Triceps_Extension": {
+"name": "Extensão de tríceps a um braço em pé com haltere",
+"instructions": [
+"Para começar, fica de pé com um haltere seguro numa mão. Os pés devem ficar afastados cerca da largura dos ombros. Agora estende totalmente o braço com o haltere por cima da cabeça. Dica: o dedo mindinho da mão deve ficar virado para o teto e a palma da mão virada para a frente. O haltere deve ficar por cima da cabeça.",
+"Esta será a tua posição inicial.",
+"Mantendo a parte superior do braço junto à cabeça (cotovelo para dentro) e perpendicular ao chão, baixa a resistência num movimento semicircular, por trás da cabeça, até o antebraço tocar no bíceps. Dica: a parte superior do braço deve ficar parada e só o antebraço se deve mover. Inspira durante este passo.",
+"Regressa à posição inicial usando os tríceps para levantar o haltere. Expira durante este passo.",
+"Repete o número de repetições recomendado.",
+"Troca de braço e repete o exercício."
+]
+},
+"Standing_Overhead_Barbell_Triceps_Extension": {
+"name": "Extensão de tríceps em pé com barra por cima da cabeça",
+"instructions": [
+"Para começar, fica de pé, a segurar uma barra ou uma barra EZ com uma pegada em pronação (palmas para a frente), com as mãos mais juntas do que a largura dos ombros. Os pés devem ficar afastados cerca da largura dos ombros.",
+"Agora eleva a barra por cima da cabeça até os braços ficarem totalmente estendidos. Mantém os cotovelos para dentro. Esta será a tua posição inicial.",
+"Mantendo a parte superior dos braços junto à cabeça e os cotovelos para dentro, perpendiculares ao chão, baixa a resistência num movimento semicircular, por trás da cabeça, até os antebraços tocarem nos bíceps. Dica: a parte superior dos braços deve ficar parada e só os antebraços se devem mover. Inspira durante este passo.",
+"Volta à posição inicial usando os tríceps para levantar a barra. Expira durante este passo.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Palm-In_One-Arm_Dumbbell_Press": {
+"name": "Press a um braço em pé com palma para dentro",
+"instructions": [
+"Começa com um haltere numa mão, com o braço totalmente estendido para o lado, com uma pegada neutra. Usa o outro braço para te agarrares a um banco inclinado, para manteres o equilíbrio.",
+"Os pés devem ficar afastados à largura dos ombros. Agora levanta lentamente o haltere até criares um ângulo de 90 graus com o braço. Nota: o antebraço deve ficar perpendicular ao chão. Continua a manter uma pegada neutra durante todo o exercício.",
+"Levanta lentamente o haltere até o braço ficar totalmente estendido. Esta é a posição inicial.",
+"Ao inspirares, baixa o peso até o braço voltar a ficar a um ângulo de 90 graus.",
+"Sente a contração durante um segundo e depois levanta o peso de volta em direção à posição inicial, enquanto expiras. Lembra-te de te agarrares ao banco inclinado e de posicionares os pés para manteres o equilíbrio durante o exercício.",
+"Repete o número de repetições recomendado.",
+"Troca de braço e repete o exercício."
+]
+},
+"Standing_Palms-In_Dumbbell_Press": {
+"name": "Press em pé com halteres e palmas para dentro",
+"instructions": [
+"Começa com um haltere em cada mão, com o braço totalmente estendido para o lado, com uma pegada neutra. Os pés devem ficar afastados à largura dos ombros. Agora levanta lentamente os halteres até criares um ângulo de 90 graus com os braços. Nota: os antebraços devem ficar perpendiculares ao chão. Esta é a posição inicial.",
+"Continua a manter uma pegada neutra durante todo o exercício. Levanta lentamente os halteres até os braços ficarem totalmente estendidos.",
+"Ao inspirares, baixa os pesos até o braço voltar a ficar a um ângulo de 90 graus.",
+"Repete o número de repetições recomendado."
+]
+},
+"Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl": {
+"name": "Rosca de pulso atrás das costas em pé com barra",
+"instructions": [
+"Começa de pé, direito, segurando uma barra atrás dos glúteos, com os braços estendidos, usando uma pegada em pronação (as palmas vão ficar viradas para trás, longe dos glúteos) e com as mãos afastadas à largura dos ombros.",
+"Deves olhar a direito, com os pés afastados à largura dos ombros. Esta é a posição inicial.",
+"Ao expirares, eleva lentamente a barra fletindo o pulso num movimento semicircular em direção ao teto. Nota: o pulso deve ser a única parte do corpo a mover-se neste exercício.",
+"Mantém a contração durante um segundo e baixa a barra de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado.",
+"Quando terminares, baixa a barra até ao rack de agachamento ou ao chão fletindo os joelhos. Dica: o mais fácil é pegar nela de um rack de agachamento ou pedir a um parceiro que ta passe."
+]
+},
+"Standing_Pelvic_Tilt": {
+"name": "Inclinação pélvica em pé",
+"instructions": [
+"Começa com os pés afastados à largura das ancas.",
+"Flete ligeiramente os joelhos para os manteres soltos e elásticos.",
+"Podes querer mover a bacia para a frente e para trás algumas vezes antes de manteres o cóccix para a frente neste alongamento."
+]
 }
 }
