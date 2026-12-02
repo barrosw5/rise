@@ -155,14 +155,6 @@ fun StatsScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProfileScreen(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(16.dp)) {
-        Text("Profile", style = MaterialTheme.typography.headlineMedium)
-        Text("Personal data and app theme will be here.")
-    }
-}
-
-@Composable
 fun BackButton(onBack: () -> Unit) {
     TextButton(onClick = onBack) { Text("< Back") }
 }

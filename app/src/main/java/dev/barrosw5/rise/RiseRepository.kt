@@ -2,7 +2,9 @@ package dev.barrosw5.rise
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import uniffi.rise_core.BodyWeightEntry
 import uniffi.rise_core.Category
+import uniffi.rise_core.DumbbellWeightMode
 import uniffi.rise_core.Equipment
 import uniffi.rise_core.Exercise
 import uniffi.rise_core.Force
@@ -12,6 +14,8 @@ import uniffi.rise_core.Muscle
 import uniffi.rise_core.RiseStore
 import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
+import uniffi.rise_core.Sex
+import uniffi.rise_core.UserProfile
 
 // What the screen needs to know about the active workout
 data class ActiveWorkoutSummary(val workoutId: Long, val setCount: Int)
@@ -46,6 +50,29 @@ class RiseRepository(private val dbPath: String) {
                 categories = filters.categories
             )
         }
+
+    // Null when the profile was never saved
+    suspend fun loadProfile(): UserProfile? = withContext(Dispatchers.IO) {
+        store.getProfile()
+    }
+
+    suspend fun saveProfile(
+        sex: Sex?,
+        birthYear: UShort?,
+        heightCm: UShort?,
+        dumbbellMode: DumbbellWeightMode
+    ) = withContext(Dispatchers.IO) {
+        store.saveProfile(sex, birthYear, heightCm, dumbbellMode, nowSeconds())
+    }
+
+    // Newest first
+    suspend fun listBodyWeights(): List<BodyWeightEntry> = withContext(Dispatchers.IO) {
+        store.listBodyWeights()
+    }
+
+    suspend fun addBodyWeight(weightGrams: UInt) = withContext(Dispatchers.IO) {
+        store.addBodyWeight(weightGrams, nowSeconds())
+    }
 
     // Null when there is no unfinished workout
     suspend fun loadActiveWorkout(): ActiveWorkoutSummary? = withContext(Dispatchers.IO) {
