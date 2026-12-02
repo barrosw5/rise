@@ -8,6 +8,7 @@ pub mod rules;
 pub mod starter;
 pub mod stats;
 pub mod templates;
+pub mod translations;
 
 #[uniffi::export]
 pub fn greeting(name: String) -> String {

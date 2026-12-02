@@ -18,6 +18,7 @@ fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Er
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     migrate(&conn)?;
     seed_exercises(&mut conn)?;
+    crate::translations::seed_translations(&mut conn)?;
     // After the exercises: the starter routines point at catalogue exercises
     crate::starter::seed_starter_templates(&conn)?;
     Ok(conn)
@@ -139,12 +140,21 @@ pub fn count_exercises(conn: &Connection) -> Result<u32, rusqlite::Error> {
     conn.query_row("SELECT COUNT(*) FROM exercise;", [], |row| row.get(0))
 }
 
-pub fn get_exercise(conn: &Connection, id: &str) -> Result<Exercise, rusqlite::Error> {
+// `language` is "pt" or "en". Without a translation, the English text is used.
+pub fn get_exercise(
+    conn: &Connection,
+    id: &str,
+    language: &str,
+) -> Result<Exercise, rusqlite::Error> {
     conn.query_row(
-        "SELECT id, name, category, equipment, force, level, mechanic,
-                primary_muscles, secondary_muscles, instructions, images, log_type, is_custom
-         FROM exercise WHERE id = ?1;",
-        [id],
+        "SELECT e.id, COALESCE(t.name, e.name) AS name, e.category, e.equipment, e.force,
+                e.level, e.mechanic, e.primary_muscles, e.secondary_muscles,
+                COALESCE(t.instructions, e.instructions) AS instructions,
+                e.images, e.log_type, e.is_custom
+         FROM exercise e
+         LEFT JOIN exercise_translation t ON t.exercise_id = e.id AND t.language = ?2
+         WHERE e.id = ?1;",
+        rusqlite::params![id, language],
         row_to_exercise,
     )
 }
@@ -260,39 +270,59 @@ pub fn query_exercises(
     levels: &[Level],
     mechanics: &[Mechanic],
     categories: &[Category],
+    language: &str,
 ) -> Result<Vec<Exercise>, rusqlite::Error> {
-    let query_lower = query.to_lowercase();
-    let pattern = format!("%{query_lower}%");
+    let query = normalize(query);
 
+    // Every exercise, with its name in the chosen language. The text of the search is
+    // matched below, against the translated AND the English name, ignoring accents
+    // (SQLite's own LIKE does not know accents).
     let mut stmt = conn.prepare(
-        "SELECT id, name, category, equipment, force, level, mechanic,
-                primary_muscles, secondary_muscles, instructions, images, log_type, is_custom
-         FROM exercise
-         WHERE lower(name) LIKE ?1
-         ORDER BY name ASC;",
+        "SELECT e.id, COALESCE(t.name, e.name) AS name, e.category, e.equipment, e.force,
+                e.level, e.mechanic, e.primary_muscles, e.secondary_muscles,
+                COALESCE(t.instructions, e.instructions) AS instructions,
+                e.images, e.log_type, e.is_custom, e.name AS english_name
+         FROM exercise e
+         LEFT JOIN exercise_translation t ON t.exercise_id = e.id AND t.language = ?1
+         ORDER BY COALESCE(t.name, e.name) COLLATE NOCASE ASC;",
     )?;
 
-    let exercises = stmt
-        .query_map([pattern], row_to_exercise)?
+    let rows = stmt
+        .query_map([language], |row| {
+            Ok((row_to_exercise(row)?, row.get::<_, String>("english_name")?))
+        })?
         .collect::<Result<Vec<_>, _>>()?;
 
-    let filtered = exercises
+    let filtered = rows
         .into_iter()
-        .filter(|ex| {
-            matches_filters(
-                ex,
-                &query_lower,
-                muscles,
-                equipment,
-                forces,
-                levels,
-                mechanics,
-                categories,
-            )
+        .filter(|(ex, english_name)| {
+            let name_ok =
+                normalize(&ex.name).contains(&query) || normalize(english_name).contains(&query);
+            name_ok
+                && matches_filters(
+                    ex, "", muscles, equipment, forces, levels, mechanics, categories,
+                )
         })
+        .map(|(ex, _)| ex)
         .collect();
 
     Ok(filtered)
+}
+
+// Lowercase and without accents, so "gemeos" finds "Gémeos" and "ABDOMINAIS" finds "abdominais"
+fn normalize(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            other => other,
+        })
+        .collect()
 }
 
 // Enum <-> text conversions. The text must match the CHECK constraints in 001_init.sql
@@ -695,9 +725,10 @@ impl RiseStore {
     }
 
     // Returns one exercise by id (used to show names inside a workout)
-    pub fn get_exercise(&self, id: String) -> Result<Exercise, StoreError> {
+    // `language` is "pt" or "en"
+    pub fn get_exercise(&self, id: String, language: String) -> Result<Exercise, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
-        Ok(get_exercise(&conn, &id)?)
+        Ok(get_exercise(&conn, &id, &language)?)
     }
 
     // Tells which values a set of this exercise needs (weight + reps, reps only, or time)
@@ -724,6 +755,7 @@ impl RiseStore {
         levels: Vec<Level>,
         mechanics: Vec<Mechanic>,
         categories: Vec<Category>,
+        language: String,
     ) -> Result<Vec<Exercise>, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
         let matches = query_exercises(
@@ -735,6 +767,7 @@ impl RiseStore {
             &levels,
             &mechanics,
             &categories,
+            &language,
         )?;
         Ok(matches)
     }
@@ -1253,7 +1286,7 @@ mod tests {
             .expect("should create");
         // The exercise can be read back by id
         let loaded = store
-            .get_exercise(exercise_id.clone())
+            .get_exercise(exercise_id.clone(), "en".to_string())
             .expect("should find");
         assert_eq!(loaded.name, "Test Squat");
         assert_eq!(
@@ -1269,7 +1302,11 @@ mod tests {
                 .expect("should read"),
             LogType::WeightReps
         );
-        assert!(store.get_exercise("nope".to_string()).is_err());
+        assert!(
+            store
+                .get_exercise("nope".to_string(), "en".to_string())
+                .is_err()
+        );
 
         let we = store
             .add_workout_exercise(workout_id, exercise_id)
@@ -1390,6 +1427,7 @@ mod tests {
                 vec![],
                 vec![],
                 vec![],
+                "en".to_string(),
             )
             .expect("should search");
         assert_eq!(results.len(), 1);
@@ -1442,6 +1480,7 @@ mod tests {
                 vec![],
                 vec![],
                 vec![],
+                "en".to_string(),
             )
             .expect("search should succeed");
         assert_eq!(custom_results.len(), 1);
@@ -1458,6 +1497,7 @@ mod tests {
                 vec![],
                 vec![],
                 vec![],
+                "en".to_string(),
             )
             .expect("search should succeed");
         assert!(
