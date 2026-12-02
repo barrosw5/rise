@@ -9,6 +9,7 @@ import uniffi.rise_core.Equipment
 import uniffi.rise_core.Exercise
 import uniffi.rise_core.Force
 import uniffi.rise_core.Level
+import uniffi.rise_core.LogType
 import uniffi.rise_core.Mechanic
 import uniffi.rise_core.Muscle
 import uniffi.rise_core.RiseStore
@@ -50,6 +51,15 @@ class RiseRepository(private val dbPath: String) {
                 categories = filters.categories
             )
         }
+
+    // Returns the id of the new exercise
+    suspend fun createCustomExercise(
+        name: String,
+        logType: LogType,
+        primaryMuscles: List<Muscle>
+    ): String = withContext(Dispatchers.IO) {
+        store.createCustomExercise(name, logType, primaryMuscles)
+    }
 
     // Null when the profile was never saved
     suspend fun loadProfile(): UserProfile? = withContext(Dispatchers.IO) {
