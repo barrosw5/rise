@@ -450,8 +450,8 @@ template          set_entry              (optional template_id)
 - [x] Represent screen state: loading, ready, error
 - [x] Read the data again after each save
 - [ ] Set up the base screen navigation in Compose and test the flow with your friend
-- [ ] Home screen: start or resume a workout (and quick access to profile/body weight)
-- [ ] Exercise screen: create and pick
+- [x] Home screen: start or resume a workout (and quick access to profile/body weight)
+- [x] Exercise screen: create and pick
 - [ ] Workout screen: add sets
 - [ ] Large numeric input, with +/− buttons and a configurable step
 - [ ] Show the right fields for each exercise type

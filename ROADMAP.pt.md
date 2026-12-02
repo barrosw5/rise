@@ -450,8 +450,8 @@ template          set_entry              (template_id opcional)
 - [x] Representar o estado do ecrã: a carregar, pronto, erro
 - [x] Voltar a ler os dados depois de cada gravação
 - [ ] Montar a navegação base entre ecrãs no Compose e testar o fluxo com o teu amigo
-- [ ] Ecrã inicial: começar ou retomar um treino (e acesso rápido ao perfil/peso corporal)
-- [ ] Ecrã de exercícios: criar e escolher
+- [x] Ecrã inicial: começar ou retomar um treino (e acesso rápido ao perfil/peso corporal)
+- [x] Ecrã de exercícios: criar e escolher
 - [ ] Ecrã de treino: adicionar séries
 - [ ] Input numérico grande, com botões +/− e incremento configurável
 - [ ] Mostrar os campos certos para cada tipo de exercício
