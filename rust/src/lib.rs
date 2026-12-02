@@ -6,6 +6,7 @@ pub mod db;
 pub mod model;
 pub mod rules;
 pub mod starter;
+pub mod stats;
 pub mod templates;
 
 #[uniffi::export]

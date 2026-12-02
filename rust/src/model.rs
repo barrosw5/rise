@@ -23,7 +23,7 @@ pub enum Equipment {
     Other,
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Muscle {
     Abdominals,
