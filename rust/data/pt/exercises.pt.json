@@ -2453,5 +2453,333 @@
 "Agora estica lentamente as pernas, fazendo rolar a bola de volta à posição inicial enquanto inspiras.",
 "Repete o número de repetições recomendado."
 ]
+},
+"Extended_Range_One-Arm_Kettlebell_Floor_Press": {
+"name": "Press no chão a um braço com kettlebell (amplitude alargada)",
+"instructions": [
+"Deita-te no chão e posiciona uma kettlebell para um braço fazer o press. A kettlebell deve ser segurada pela pega. A perna do mesmo lado do braço que empurra deve ficar fletida, com o joelho a cruzar a linha média do corpo.",
+"Empurra a kettlebell estendendo o cotovelo e aduzindo o braço, empurrando-a por cima do corpo. Regressa à posição inicial."
+]
+},
+"External_Rotation": {
+"name": "Rotação externa",
+"instructions": [
+"Deita-te de lado num banco plano, com um braço a segurar um haltere e a outra mão em cima do banco, dobrada, para poderes apoiar a cabeça nela.",
+"Flete o cotovelo do braço que segura o haltere, de forma a que se forme um ângulo de 90 graus entre a parte superior do braço e o antebraço. Dica: mantém o braço paralelo ao tronco.",
+"Agora flete o cotovelo mantendo a parte superior do braço parada. Assim, o antebraço fica paralelo ao chão e perpendicular ao tronco (Dica: o antebraço fica mesmo à tua frente). A parte superior do braço fica parada junto ao tronco e deve ficar paralela ao chão (alinhada com o tronco o tempo todo). Esta será a tua posição inicial.",
+"Ao expirares, roda externamente o antebraço de forma a que o haltere seja levantado num movimento semicircular, mantendo o ângulo de 90 graus entre a parte superior do braço e o antebraço. Continuas esta rotação externa até o antebraço ficar perpendicular ao chão e apontado para o teto. Nesse ponto, mantém a contração durante um segundo.",
+"Ao inspirares, regressa lentamente à posição inicial.",
+"Repete o número de repetições recomendado e depois passa para o outro braço."
+]
+},
+"External_Rotation_with_Band": {
+"name": "Rotação externa com elástico",
+"instructions": [
+"Prende o elástico a um poste. O elástico deve ficar à mesma altura do teu cotovelo. Fica com o lado esquerdo virado para o elástico, a cerca de 60 cm de distância.",
+"Agarra a ponta do elástico com a mão direita e mantém o cotovelo bem apertado contra o corpo. Recomendamos que prendas uma almofada ou um rolo de espuma com o cotovelo, para o manteres firme na posição.",
+"Com a parte superior do braço na posição, o cotovelo deve estar fletido a 90 graus, com a mão a atravessar a frente do tronco. Esta será a tua posição inicial.",
+"Executa o movimento rodando o braço num movimento de costas da mão, mantendo o cotovelo no sítio.",
+"Continua até onde conseguires, faz uma pausa e depois regressa à posição inicial."
+]
+},
+"External_Rotation_with_Cable": {
+"name": "Rotação externa na polia",
+"instructions": [
+"Ajusta o cabo para a mesma altura do teu cotovelo. Fica com o lado esquerdo virado para o cabo, a cerca de 60 cm de distância.",
+"Agarra a pega com a mão direita e mantém o cotovelo bem apertado contra o corpo. Recomendamos que prendas uma almofada ou um rolo de espuma com o cotovelo, para o manteres firme na posição.",
+"Com a parte superior do braço na posição, o cotovelo deve estar fletido a 90 graus, com a mão a atravessar a frente do tronco. Esta será a tua posição inicial.",
+"Executa o movimento rodando o braço num movimento de costas da mão, mantendo o cotovelo no sítio."
+]
+},
+"Face_Pull": {
+"name": "Face pull",
+"instructions": [
+"Virado para uma polia alta com uma corda ou duas pegas, puxa o peso diretamente para a cara, afastando as mãos ao fazê-lo. Mantém a parte superior dos braços paralela ao chão."
+]
+},
+"Farmers_Walk": {
+"name": "Passeio do fazendeiro (farmer's walk)",
+"instructions": [
+"Há vários implementos que podem ser usados no passeio do fazendeiro. Também pode ser feito com halteres pesados ou barras curtas, se esses implementos não estiverem disponíveis. Começa por ficar entre os implementos.",
+"Depois de agarrares as pegas, levanta-as empurrando com os calcanhares, mantendo as costas retas e a cabeça levantada.",
+"Caminha dando passos curtos e rápidos, e não te esqueças de respirar. Desloca-te durante uma determinada distância, normalmente 15 a 30 metros, o mais depressa possível."
+]
+},
+"Fast_Skipping": {
+"name": "Saltitar rápido",
+"instructions": [
+"Começa numa posição descontraída, com uma perna ligeiramente à frente. Esta será a tua posição inicial.",
+"Saltita executando um padrão de passo e salto: direita-direita-passo para esquerda-esquerda-passo, e assim por diante, alternando.",
+"Faz saltitos rápidos mantendo contacto próximo com o chão e reduzindo o tempo no ar, movendo-te o mais depressa possível."
+]
+},
+"Finger_Curls": {
+"name": "Rosca de dedos",
+"instructions": [
+"Segura uma barra com as duas mãos, com as palmas viradas para cima e as mãos afastadas cerca da largura dos ombros.",
+"Coloca os pés assentes no chão, a uma distância ligeiramente superior à largura dos ombros. Esta será a tua posição inicial.",
+"Baixa a barra o mais possível, estendendo os dedos. Deixando a barra rolar pelas mãos, apanha-a com a última articulação dos dedos.",
+"Agora faz a rosca da barra para cima o mais alto possível, fechando as mãos enquanto expiras. Mantém a contração no topo."
+]
+},
+"Flat_Bench_Cable_Flyes": {
+"name": "Aberturas na polia em banco plano",
+"instructions": [
+"Posiciona um banco plano entre duas polias baixas, de forma a que, quando estás deitado nele, o peito fique alinhado com as polias.",
+"Deita-te no banco, de costas, e mantém os pés no chão.",
+"Pede a alguém que te entregue as pegas, uma em cada mão. Vais agarrar cada pega simples com as palmas viradas para cima.",
+"Estende os braços para os lados com uma ligeira flexão nos cotovelos. Dica: vais manter esta flexão constante durante todo o movimento. Os braços devem ficar paralelos ao chão. Esta é a tua posição inicial.",
+"Agora começa a levantar os braços num movimento semicircular, diretamente à tua frente, puxando os cabos um para o outro até as duas mãos se encontrarem no topo do movimento. Aperta o peito durante este movimento e expira. Mantém também a contração durante um segundo no topo. Dica: quando feito corretamente, na posição de cima deste movimento, os braços devem ficar perpendiculares ao tronco e ao chão, a tocarem-se por cima do peito.",
+"Regressa lentamente à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Flat_Bench_Leg_Pull-In": {
+"name": "Puxada de pernas em banco plano",
+"instructions": [
+"Deita-te num tapete de exercício ou num banco plano, com as pernas fora da ponta.",
+"Coloca as mãos debaixo dos glúteos, com as palmas para baixo, ou ao lado do corpo, agarradas ao banco (ou com as palmas para baixo ao lado do corpo, num tapete de exercício). Estende também as pernas em linha reta. Esta será a tua posição inicial.",
+"Flete os joelhos e puxa a parte superior das coxas em direção ao abdómen enquanto expiras. Continua este movimento até os joelhos ficarem perto do peito. Mantém a posição contraída durante um segundo.",
+"Ao inspirares, regressa lentamente à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Flat_Bench_Lying_Leg_Raise": {
+"name": "Elevação de pernas deitado em banco plano",
+"instructions": [
+"Deita-te com as costas planas num banco e as pernas estendidas à tua frente, fora da ponta.",
+"Coloca as mãos debaixo dos glúteos, com as palmas para baixo, ou ao lado do corpo, agarradas ao banco. Esta será a tua posição inicial.",
+"Mantendo as pernas estendidas, o mais retas possível, com os joelhos ligeiramente fletidos mas bloqueados, levanta as pernas até formarem um ângulo de 90 graus com o chão. Expira durante esta fase do movimento e mantém a contração no topo durante um segundo.",
+"Agora, ao inspirares, baixa lentamente as pernas de volta à posição inicial."
+]
+},
+"Flexor_Incline_Dumbbell_Curls": {
+"name": "Rosca flexora com halteres em banco inclinado",
+"instructions": [
+"Segura o haltere pelo lado mais afastado de ti, de forma a teres mais peso do lado mais próximo. (Isto pode fazer-se, com bom efeito, em todos os exercícios de bíceps com halteres.) Agora faz uma rosca normal com halteres em banco inclinado, mas mantém os pulsos o mais para trás possível, para neutralizares qualquer tensão colocada neles.",
+"Senta-te num banco inclinado a 45 graus, a segurar um haltere em cada mão.",
+"Deixa os braços pendurados ao teu lado, com os cotovelos para dentro, e vira as palmas das mãos para a frente, com os polegares a apontar para longe do corpo. Dica: vais manter esta posição das mãos durante todo o movimento, pois não deve haver qualquer torção das mãos ao subirem. Esta será a tua posição inicial.",
+"Faz a rosca dos dois halteres ao mesmo tempo até os bíceps estarem totalmente contraídos, e expira. Dica: não balances os braços nem uses o impulso. Mantém sempre um movimento controlado. Mantém a posição contraída durante um segundo no topo.",
+"Ao inspirares, regressa lentamente à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Floor_Glute-Ham_Raise": {
+"name": "Elevação glúteo-isquiotibiais no chão",
+"instructions": [
+"Podes usar um parceiro neste exercício ou prender os pés debaixo de algo estável.",
+"Começa de joelhos, com a parte superior das pernas e o tronco direitos. Se usares um parceiro, ele segura-te firmemente os pés para te manter na posição. Esta será a tua posição inicial.",
+"Baixa-te estendendo o joelho, tendo o cuidado de NÃO fletir as ancas ao ires para a frente.",
+"Coloca as mãos à tua frente quando chegares ao chão. Este movimento é muito difícil e podes não conseguir fazê-lo sem ajuda. Usa os braços para empurrar ligeiramente o chão e ajudar no regresso à posição inicial."
+]
+},
+"Floor_Press": {
+"name": "Press no chão",
+"instructions": [
+"Ajusta os ganchos em J para ficarem à altura adequada para apoiar a barra. Começa deitado no chão, com a cabeça perto da ponta de um power rack. Mantendo as omoplatas juntas, tira a barra dos ganchos.",
+"Baixa a barra em direção à parte inferior do peito ou à parte superior do estômago, apertando a barra e tentando separá-la ao meio enquanto o fazes. Garante que manténs os cotovelos junto ao corpo durante todo o movimento. Baixa a barra até a parte superior do braço tocar no chão e faz uma pausa, evitando qualquer pancada ou ressalto do peso.",
+"Empurra a barra de volta para cima o mais depressa que conseguires, mantendo a barra, os pulsos e os cotovelos alinhados."
+]
+},
+"Floor_Press_with_Chains": {
+"name": "Press no chão com correntes",
+"instructions": [
+"Ajusta os ganchos em J para ficarem à altura adequada para apoiar a barra. Para este exercício, pendura as correntes diretamente sobre a ponta da barra, tentando manter as extremidades afastadas dos discos.",
+"Começa deitado no chão, com a cabeça perto da ponta de um power rack. Mantendo as omoplatas juntas, tira a barra dos ganchos.",
+"Baixa a barra em direção à parte inferior do peito ou à parte superior do estômago, apertando a barra e tentando separá-la ao meio enquanto o fazes. Garante que manténs os cotovelos junto ao corpo durante todo o movimento. Baixa a barra até a parte superior do braço tocar no chão e faz uma pausa, evitando qualquer pancada ou ressalto do peso.",
+"Empurra a barra de volta para cima o mais depressa que conseguires, mantendo a barra, os pulsos e os cotovelos alinhados."
+]
+},
+"Flutter_Kicks": {
+"name": "Pontapés de borboleta (flutter kicks)",
+"instructions": [
+"Num banco plano, deita-te de barriga para baixo, com as ancas na borda do banco, as pernas esticadas com os dedos dos pés bem afastados do chão e os braços em cima do banco, agarrados à borda da frente.",
+"Aperta os glúteos e os isquiotibiais e estica as pernas até ficarem ao nível das ancas. Esta será a tua posição inicial.",
+"Começa o movimento levantando a perna esquerda mais alto do que a direita.",
+"Depois baixa a perna esquerda enquanto levantas a direita.",
+"Continua a alternar desta forma (como se estivesses a fazer pernadas na água) até fazeres o número de repetições recomendado para cada perna. Garante que manténs sempre um movimento controlado. Dica: respira normalmente durante este movimento."
+]
+},
+"Foot-SMR": {
+"name": "Pé com rolo (libertação miofascial)",
+"instructions": [
+"Este exercício alonga a fáscia dos músculos dos pés. Começa sentado, sem sapatos. Usando um rolo para pés ou um objeto semelhante, como um pequeno pedaço de tubo de PVC, coloca o pé contra o rolo, ao longo do arco do pé. Esta será a tua posição inicial.",
+"Pressiona com firmeza, fazendo rolar o arco do pé. Mantém 10 a 30 segundos e depois troca de pé."
+]
+},
+"Forward_Drag_with_Press": {
+"name": "Arrasto para a frente com press",
+"instructions": [
+"Prende uma corrente de duas pegas ou uma corda ao trenó. Deves ficar de costas para o trenó, a segurar uma pega em cada mão.",
+"Começa o movimento avançando um passo. Inclinado para a frente, estende as pernas e as ancas para te moveres, fazendo uma pausa em cada passo para estenderes os cotovelos, empurrando as mãos para a frente. Avança até voltares à posição inicial, pronto para empurrar."
+]
+},
+"Frankenstein_Squat": {
+"name": "Agachamento Frankenstein",
+"instructions": [
+"Este exercício ensina-te o posicionamento correto da barra e do corpo durante o clean e o agachamento frontal.",
+"Coloca a barra na frente dos ombros, soltando a pegada e estendendo os braços à tua frente. Os ombros devem ser empurrados para a frente para criar uma prateleira, e a barra deve estar em contacto com a garganta. Garante que só movem as omoplatas para a frente; não arredondes a coluna torácica.",
+"Agacha-te fletindo os joelhos e as ancas, sentando-te entre as pernas. Mantém o tronco direito, os braços levantados e os ombros para a frente, e a barra deve ficar no sítio. Vai até ao fundo do agachamento, até os isquiotibiais tocarem nos gémeos.",
+"Regressa à posição vertical empurrando com a frente do calcanhar e estendendo os joelhos e as ancas."
+]
+},
+"Freehand_Jump_Squat": {
+"name": "Agachamento com salto sem peso",
+"instructions": [
+"Cruza os braços sobre o peito.",
+"Com a cabeça levantada e as costas retas, posiciona os pés à largura dos ombros.",
+"Mantendo as costas retas e o peito levantado, agacha-te enquanto inspiras até a parte superior das coxas ficar paralela ao chão, ou abaixo.",
+"Agora, empurrando sobretudo com a parte da frente dos pés, salta na vertical para o ar o mais alto possível, usando as coxas como molas. Expira durante esta fase do movimento.",
+"Quando voltares a tocar no chão, agacha-te de imediato e salta outra vez.",
+"Repete o número de repetições recomendado."
+]
+},
+"Frog_Hops": {
+"name": "Saltos de sapo",
+"instructions": [
+"Fica de pé com as mãos atrás da cabeça e agacha-te, mantendo o tronco direito e a cabeça levantada. Esta será a tua posição inicial.",
+"Salta para a frente cerca de um metro, evitando saltar mais alto do que o necessário. Quando os pés tocarem no chão, absorve o impacto com as pernas e salta outra vez. Repete esta ação 5 a 10 vezes."
+]
+},
+"Frog_Sit-Ups": {
+"name": "Abdominais de sapo",
+"instructions": [
+"Deita-te com as costas planas no chão (ou num tapete de exercício) e as pernas estendidas à tua frente.",
+"Agora flete os joelhos e coloca a parte exterior das coxas junto ao chão (ou ao tapete), enquanto juntas as plantas dos pés.",
+"Agora tenta empurrar as duas plantas e trazê-las o mais perto de ti possível, mantendo a parte exterior das coxas no chão (ou pelo menos quase a tocar-lhe). Dica: nesta posição, as pernas devem formar um losango.",
+"Agora cruza os braços à tua frente, tocando nos ombros opostos. Esta será a tua posição inicial.",
+"Ao expirares, achata a zona lombar contra o chão enquanto enrolas o tronco para cima. Dica: será como fazer o primeiro quarto do movimento de um abdominal completo. Mantém na posição de cima durante um segundo.",
+"Ao inspirares, baixa lentamente de volta à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Front_Barbell_Squat": {
+"name": "Agachamento frontal com barra",
+"instructions": [
+"Este exercício faz-se melhor dentro de um rack de agachamento, por segurança. Para começar, coloca primeiro a barra num suporte que corresponda à tua altura. Depois de escolheres a altura certa e de a barra estar carregada, leva os braços para baixo da barra, mantendo os cotovelos altos e a parte superior do braço ligeiramente acima da paralela ao chão. Apoia a barra em cima dos deltoides e cruza os braços, agarrando a barra para teres controlo total.",
+"Levanta a barra do suporte, empurrando primeiro com as pernas e endireitando ao mesmo tempo o tronco.",
+"Afasta-te do rack e posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça levantada, pois olhar para baixo faz-te perder o equilíbrio, e mantém também as costas retas. Esta será a tua posição inicial. (Nota: para efeitos desta explicação usamos a posição média descrita acima, que visa o desenvolvimento geral; no entanto, podes escolher qualquer uma das três posições descritas na secção de posicionamento dos pés.)",
+"Começa a baixar lentamente a barra fletindo os joelhos, mantendo uma postura reta com a cabeça levantada. Continua a descer até o ângulo entre a coxa e a perna ficar ligeiramente inferior a 90 graus (o ponto em que as coxas ficam abaixo da paralela ao chão). Inspira durante esta fase do movimento. Dica: se fizeres o exercício corretamente, a frente dos joelhos deve formar uma linha reta imaginária com as pontas dos pés, perpendicular à frente. Se os joelhos passarem essa linha imaginária (se passarem as pontas dos pés), estás a sobrecarregar indevidamente o joelho e o exercício está a ser feito incorretamente.",
+"Começa a subir a barra enquanto expiras, empurrando o chão sobretudo com o meio do pé, esticando de novo as pernas e voltando à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Front_Barbell_Squat_To_A_Bench": {
+"name": "Agachamento frontal com barra até ao banco",
+"instructions": [
+"Este exercício faz-se melhor dentro de um rack de agachamento, por segurança. Para começar, coloca primeiro um banco plano atrás de ti e a barra num suporte que corresponda à tua altura. Depois de escolheres a altura certa e de a barra estar carregada, leva os braços para baixo da barra, mantendo os cotovelos altos e a parte superior do braço ligeiramente acima da paralela ao chão. Apoia a barra em cima dos deltoides e cruza os braços, agarrando a barra para teres controlo total.",
+"Levanta a barra do suporte, empurrando primeiro com as pernas e endireitando ao mesmo tempo o tronco.",
+"Afasta-te do rack e posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça levantada, pois olhar para baixo faz-te perder o equilíbrio, e mantém também as costas retas. Esta será a tua posição inicial. (Nota: para efeitos desta explicação usamos a posição média descrita acima, que visa o desenvolvimento geral; no entanto, podes escolher qualquer uma das três posições descritas na secção de posicionamento dos pés.)",
+"Começa a baixar lentamente a barra fletindo os joelhos, mantendo uma postura reta com a cabeça levantada. Continua a descer até tocares no banco com os glúteos. Inspira durante esta fase do movimento. Dica: se fizeres o exercício corretamente, a frente dos joelhos deve formar uma linha reta imaginária com as pontas dos pés, perpendicular à frente. Se os joelhos passarem essa linha imaginária (se passarem as pontas dos pés), estás a sobrecarregar indevidamente o joelho e o exercício está a ser feito incorretamente.",
+"Começa a subir a barra enquanto expiras, empurrando o chão sobretudo com o calcanhar, esticando de novo as pernas e voltando à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Front_Box_Jump": {
+"name": "Salto frontal para a caixa",
+"instructions": [
+"Começa com uma caixa de altura adequada a 30 a 60 cm à tua frente. Fica de pé com os pés afastados à largura dos ombros. Esta será a tua posição inicial.",
+"Faz um agachamento curto como preparação para o salto, balançando os braços para trás.",
+"Ressalta desta posição, estendendo as ancas, os joelhos e os tornozelos, para saltares o mais alto possível. Balança os braços para a frente e para cima.",
+"Aterra na caixa com os joelhos fletidos, absorvendo o impacto com as pernas. Podes saltar da caixa de volta para o chão ou, de preferência, descer uma perna de cada vez."
+]
+},
+"Front_Cable_Raise": {
+"name": "Elevação frontal na polia",
+"instructions": [
+"Seleciona o peso numa máquina de polia baixa e agarra com a mão esquerda a pega simples ligada à polia baixa.",
+"Fica de costas para a polia e estica o braço para baixo, com a pega do cabo à frente das coxas, com o braço estendido e as palmas das mãos viradas para as coxas. Esta será a tua posição inicial.",
+"Mantendo o tronco parado (sem balançar), levanta o braço esquerdo para a frente, com uma ligeira flexão no cotovelo e a palma da mão sempre virada para baixo. Continua a subir até o braço ficar ligeiramente acima da paralela ao chão. Expira durante esta fase do movimento e faz uma pausa de um segundo no topo.",
+"Agora, ao inspirares, baixa lentamente o braço de volta à posição inicial.",
+"Depois de fazeres todas as repetições recomendadas com este braço, troca de braço e faz o exercício com o direito."
+]
+},
+"Front_Cone_Hops_or_hurdle_hops": {
+"name": "Saltos sobre cones (ou barreiras)",
+"instructions": [
+"Monta uma fila de cones ou de outras pequenas barreiras, colocando-os afastados cerca de 1 metro.",
+"Fica de pé à frente do primeiro cone com os pés afastados à largura dos ombros. Esta será a tua posição inicial.",
+"Começa por saltar com os dois pés por cima do primeiro cone, balançando os dois braços ao saltares.",
+"Absorve o impacto da aterragem fletindo os joelhos, ressaltando do primeiro salto ao saltares por cima do cone seguinte.",
+"Continua até teres saltado por cima de todos os cones."
+]
+},
+"Front_Dumbbell_Raise": {
+"name": "Elevação frontal com halteres (alternada)",
+"instructions": [
+"Pega em dois halteres e fica de pé, com o tronco direito e os halteres à frente das coxas, com os braços estendidos e as palmas das mãos viradas para as coxas. Esta será a tua posição inicial.",
+"Mantendo o tronco parado (sem balançar), levanta o haltere esquerdo para a frente, com uma ligeira flexão no cotovelo e as palmas das mãos sempre viradas para baixo. Continua a subir até o braço ficar ligeiramente acima da paralela ao chão. Expira durante esta fase do movimento e faz uma pausa de um segundo no topo. Inspira depois da pausa de um segundo.",
+"Agora baixa lentamente o haltere de volta à posição inicial enquanto levantas em simultâneo o haltere direito.",
+"Continua a alternar desta forma até fazeres o número de repetições recomendado para cada braço."
+]
+},
+"Front_Incline_Dumbbell_Raise": {
+"name": "Elevação frontal com halteres em banco inclinado",
+"instructions": [
+"Senta-te num banco inclinado, com a inclinação entre 30 e 60 graus, a segurar um haltere em cada mão. Dica: podes mudar o ângulo para trabalhar o músculo de forma ligeiramente diferente de cada vez.",
+"Estende os braços em linha reta à tua frente e vira as palmas para baixo, com os halteres elevados cerca de 2,5 cm acima das coxas. Esta será a tua posição inicial.",
+"Eleva lentamente os halteres em linha reta até ficarem ligeiramente acima dos ombros, mantendo os cotovelos bloqueados. Aperta no topo durante um segundo e garante que expiras durante esta fase do movimento. Dica: mantém a cabeça apoiada no banco e as pernas no chão o tempo todo.",
+"Baixa os braços de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Front_Leg_Raises": {
+"name": "Elevações da perna à frente",
+"instructions": [
+"Fica ao lado de uma cadeira ou de outro apoio, agarrando-te com uma mão.",
+"Balança a perna para a frente, mantendo-a esticada. Continua com um balanço para baixo, levando a perna o mais para trás que a tua flexibilidade permitir. Repete 5 a 10 vezes e depois troca de perna."
+]
+},
+"Front_Plate_Raise": {
+"name": "Elevação frontal com disco",
+"instructions": [
+"De pé, direito, segura um disco de barra com as duas mãos, nas posições das 3 e das 9 horas. As palmas das mãos devem estar viradas uma para a outra e os braços estendidos e bloqueados, com uma ligeira flexão nos cotovelos, e o disco deve ficar em baixo, perto da cintura, à tua frente, o mais baixo que conseguires. Dica: os braços mantêm-se nesta posição durante todo o exercício. Esta será a tua posição inicial.",
+"Eleva lentamente o disco enquanto expiras, até ficar um pouco acima do nível dos ombros. Mantém a contração durante um segundo. Dica: garante que não balanças o peso nem dobras os cotovelos. O tronco também deve manter-se parado durante todo o movimento.",
+"Ao inspirares, baixa lentamente o disco de volta à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Front_Raise_And_Pullover": {
+"name": "Elevação frontal e pullover",
+"instructions": [
+"Deita-te num banco plano a segurar uma barra com uma pegada por cima, com as mãos afastadas cerca de 40 cm.",
+"Coloca a barra na parte superior das coxas, estende os braços e bloqueia-os, mantendo uma ligeira flexão nos cotovelos. Esta será a tua posição inicial.",
+"Agora eleva o peso num movimento semicircular, mantendo os braços esticados, enquanto inspiras. Continua o mesmo movimento até a barra ficar do outro lado, acima da cabeça. (Dica: a barra percorre aproximadamente 180 graus.) Neste ponto, os braços devem ficar paralelos ao chão, com as palmas das mãos viradas para o teto.",
+"Agora devolve a barra à posição inicial invertendo o movimento enquanto expiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Front_Squat_Clean_Grip": {
+"name": "Agachamento frontal (pegada de clean)",
+"instructions": [
+"Para começar, coloca primeiro a barra num rack, ligeiramente abaixo do nível dos ombros. Apoia a barra em cima dos deltoides, a empurrar as clavículas, e a tocar ligeiramente na garganta. As mãos devem estar numa pegada de clean, tocando na barra apenas com os dedos, para a ajudar a manter na posição.",
+"Levanta a barra do suporte, empurrando primeiro com as pernas e endireitando ao mesmo tempo o tronco. Afasta-te do rack e posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça e os cotovelos levantados. Esta será a tua posição inicial.",
+"Flete os joelhos, sentando-te entre as pernas. Continua a descer até os isquiotibiais ficarem sobre os gémeos. Mantém os joelhos alinhados com os pés, usando conscientemente os abdutores para empurrar os joelhos para fora ao agachares.",
+"Começa a subir a barra enquanto expiras, empurrando o chão sobretudo com o calcanhar ou com o meio do pé, esticando de novo as pernas e voltando à posição inicial."
+]
+},
+"Front_Squats_With_Two_Kettlebells": {
+"name": "Agachamento frontal com duas kettlebells",
+"instructions": [
+"Faz um clean com duas kettlebells até aos ombros. Leva as kettlebells aos ombros estendendo as pernas e as ancas enquanto as puxas em direção aos ombros. Roda os pulsos ao mesmo tempo.",
+"Olhando sempre em frente, agacha-te o mais baixo que conseguires e faz uma pausa em baixo. Ao agachares, empurra os joelhos para fora. Deves agachar-te entre as pernas, mantendo o tronco direito, com a cabeça e o peito levantados.",
+"Sobe de novo empurrando com os calcanhares e repete."
+]
+},
+"Front_Two-Dumbbell_Raise": {
+"name": "Elevação frontal com dois halteres",
+"instructions": [
+"Pega em dois halteres e fica de pé, com o tronco direito e os halteres à frente das coxas, com os braços estendidos e as palmas das mãos viradas para as coxas. Esta será a tua posição inicial.",
+"Mantendo o tronco parado (sem balançar), levanta os halteres para a frente, com uma ligeira flexão no cotovelo e as palmas das mãos sempre viradas para baixo. Continua a subir até os braços ficarem ligeiramente acima da paralela ao chão. Expira durante esta fase do movimento e faz uma pausa de um segundo no topo.",
+"Ao inspirares, baixa lentamente os halteres de volta à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Full_Range-Of-Motion_Lat_Pulldown": {
+"name": "Puxada na polia alta com amplitude total",
+"instructions": [
+"Em pé ou sentado num banco alto, agarra dois cabos com estribos ligados às polias altas. Agarra com a mão oposta, de forma a que os braços fiquem cruzados à tua frente e as palmas viradas para a frente.",
+"Mantendo o peito levantado e um ligeiro arco na zona lombar, puxa as pegas para baixo como se estivesses a fazer uma puxada normal. A amplitude de movimento será mais em arco. Durante o movimento, roda as mãos de forma a que, na posição de baixo, as palmas fiquem viradas uma para a outra em vez de para a frente. Regressa lentamente à posição inicial e repete."
+]
 }
 }
