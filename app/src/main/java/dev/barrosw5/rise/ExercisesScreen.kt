@@ -1,5 +1,9 @@
 package dev.barrosw5.rise
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +12,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -15,6 +21,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +42,7 @@ import uniffi.rise_core.Level
 import uniffi.rise_core.LogType
 import uniffi.rise_core.Mechanic
 import uniffi.rise_core.Muscle
+import uniffi.rise_core.NewExercise
 
 // The exercise catalogue. With `onPick` set, tapping a row chooses that exercise
 // (used when adding exercises to a workout); without it the list is just for browsing.
@@ -104,8 +112,8 @@ fun ExerciseScreen(
     if (showDialog) {
         NewExerciseDialog(
             onDismiss = { showDialog = false },
-            onCreate = { name, logType, muscles ->
-                viewModel.createExercise(name, logType, muscles)
+            onCreate = { exercise, imageUris ->
+                viewModel.createExercise(exercise, imageUris)
                 showDialog = false
             }
         )
@@ -135,21 +143,39 @@ fun ExercisesList(
     }
 }
 
-// Pop-up form to create a custom exercise
+// Pop-up form to create a custom exercise, with the same fields as a catalogue exercise
 @Composable
 private fun NewExerciseDialog(
     onDismiss: () -> Unit,
-    onCreate: (String, LogType, List<Muscle>) -> Unit
+    onCreate: (NewExercise, List<Uri>) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var logType by remember { mutableStateOf(LogType.WEIGHT_REPS) }
-    var muscles by remember { mutableStateOf(emptyList<Muscle>()) }
+    var category by remember { mutableStateOf(Category.STRENGTH) }
+    var level by remember { mutableStateOf(Level.BEGINNER) }
+    // These three are optional, so null means "not set"
+    var equipment by remember { mutableStateOf<Equipment?>(null) }
+    var force by remember { mutableStateOf<Force?>(null) }
+    var mechanic by remember { mutableStateOf<Mechanic?>(null) }
+    var primaryMuscles by remember { mutableStateOf(emptyList<Muscle>()) }
+    var secondaryMuscles by remember { mutableStateOf(emptyList<Muscle>()) }
+    var instructions by remember { mutableStateOf("") }
+    var imageUris by remember { mutableStateOf(emptyList<Uri>()) }
+
+    // The system photo picker: no storage permission needed
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
+    ) { picked -> imageUris = picked }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New exercise") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The form is taller than a dialog, so it scrolls
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -177,20 +203,113 @@ private fun NewExerciseDialog(
                     )
                 }
 
-                EnumFilter("Primary muscles", Muscle.entries, muscles) { muscles = it }
+                EnumPicker("Category", Category.entries, category, allowNone = false) {
+                    category = it ?: category
+                }
+                EnumPicker("Level", Level.entries, level, allowNone = false) {
+                    level = it ?: level
+                }
+                EnumPicker("Equipment", Equipment.entries, equipment, allowNone = true) {
+                    equipment = it
+                }
+                EnumPicker("Force", Force.entries, force, allowNone = true) { force = it }
+                EnumPicker("Mechanic", Mechanic.entries, mechanic, allowNone = true) {
+                    mechanic = it
+                }
+
+                EnumFilter("Primary muscles", Muscle.entries, primaryMuscles) {
+                    primaryMuscles = it
+                }
+                EnumFilter("Secondary muscles", Muscle.entries, secondaryMuscles) {
+                    secondaryMuscles = it
+                }
+
+                OutlinedTextField(
+                    value = instructions,
+                    onValueChange = { instructions = it },
+                    label = { Text("Instructions (one step per line)") },
+                    minLines = 3
+                )
+
+                Text("Images (up to 5)", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        imagePicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }) { Text("Choose images (${imageUris.size})") }
+                    if (imageUris.isNotEmpty()) {
+                        TextButton(onClick = { imageUris = emptyList() }) { Text("Clear") }
+                    }
+                }
             }
         },
         confirmButton = {
             // Rust rejects an empty name too; this only avoids a useless round trip
             TextButton(
                 enabled = name.isNotBlank(),
-                onClick = { onCreate(name, logType, muscles) }
+                onClick = {
+                    val exercise = NewExercise(
+                        name = name,
+                        category = category,
+                        equipment = equipment,
+                        force = force,
+                        level = level,
+                        mechanic = mechanic,
+                        primaryMuscles = primaryMuscles,
+                        secondaryMuscles = secondaryMuscles,
+                        // Each line of the text field is one step
+                        instructions = instructions.lines(),
+                        // The image files are copied later, by the ViewModel
+                        images = emptyList(),
+                        logType = logType
+                    )
+                    onCreate(exercise, imageUris)
+                }
             ) { Text("Create") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+// Dropdown to choose ONE value of any enum (T). With allowNone the choice can be cleared.
+@Composable
+fun <T : Enum<T>> EnumPicker(
+    label: String,
+    options: List<T>,
+    selected: T?,
+    allowNone: Boolean,
+    onSelect: (T?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        OutlinedButton(onClick = { expanded = true }) {
+            Text("$label: ${selected?.name ?: "none"}")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (allowNone) {
+                DropdownMenuItem(
+                    text = { Text("none") },
+                    onClick = {
+                        onSelect(null)
+                        expanded = false
+                    }
+                )
+            }
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.name) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
 }
 
 // Multi-choice dropdown that works with any enum (T)

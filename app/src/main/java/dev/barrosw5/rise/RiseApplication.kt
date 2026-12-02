@@ -10,6 +10,8 @@ class RiseApplication : Application() {
     // the database itself is opened later, on Dispatchers.IO.
     val settings: SettingsRepository by lazy { SettingsRepository(this) }
 
+    val imageStore: ImageStore by lazy { ImageStore(this) }
+
     val repository: RiseRepository by lazy {
         val dbFile = getDatabasePath("rise.db")
         dbFile.parentFile?.mkdirs()

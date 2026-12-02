@@ -1,5 +1,6 @@
 package dev.barrosw5.rise
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -10,9 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import uniffi.rise_core.Exercise
-import uniffi.rise_core.LogType
-import uniffi.rise_core.Muscle
+import uniffi.rise_core.NewExercise
 import uniffi.rise_core.StoreException
+import java.io.IOException
 
 sealed interface ExercisesUiState {
     data object Loading : ExercisesUiState
@@ -20,7 +21,10 @@ sealed interface ExercisesUiState {
     data class Error(val message: String) : ExercisesUiState
 }
 
-class ExercisesViewModel(private val repository: RiseRepository) : ViewModel() {
+class ExercisesViewModel(
+    private val repository: RiseRepository,
+    private val imageStore: ImageStore
+) : ViewModel() {
 
     private val _filters = MutableStateFlow(ExerciseFilters())
     val filters: StateFlow<ExerciseFilters> = _filters.asStateFlow()
@@ -44,15 +48,23 @@ class ExercisesViewModel(private val repository: RiseRepository) : ViewModel() {
         search()
     }
 
-    fun createExercise(name: String, logType: LogType, muscles: List<Muscle>) {
+    // `imageUris` are the pictures the user picked; they are copied into the app first
+    fun createExercise(exercise: NewExercise, imageUris: List<Uri>) {
         viewModelScope.launch {
+            val savedImages = mutableListOf<String>()
             _message.value = try {
-                repository.createCustomExercise(name, logType, muscles)
+                imageUris.forEach { savedImages += imageStore.import(it) }
+                repository.createCustomExercise(exercise.copy(images = savedImages))
                 // Search again so the new exercise shows up in the list
                 search()
                 "Exercise created"
             } catch (e: StoreException) {
+                // Nothing was saved, so the copied images would be orphans
+                savedImages.forEach { imageStore.delete(it) }
                 e.message ?: "Could not create the exercise"
+            } catch (e: IOException) {
+                savedImages.forEach { imageStore.delete(it) }
+                "Could not save the images"
             }
         }
     }
@@ -74,7 +86,10 @@ class ExercisesViewModel(private val repository: RiseRepository) : ViewModel() {
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { ExercisesViewModel(riseApplication().repository) }
+            initializer {
+                val app = riseApplication()
+                ExercisesViewModel(app.repository, app.imageStore)
+            }
         }
     }
 }
