@@ -33,6 +33,19 @@ class ImageStore(private val context: Context) {
         File(context.filesDir, relativePath).delete()
     }
 
-    // Turns a stored relative path back into a real file (for showing the image later)
-    fun fileFor(relativePath: String): File = File(context.filesDir, relativePath)
+    // What an image loader needs to show a stored path:
+    // - custom exercises: a file inside the app (works offline)
+    // - catalogue exercises: the public image of the free-exercise-db project, loaded when
+    //   first seen and then kept in the cache. The APK does not contain these images.
+    fun modelFor(path: String): Any =
+        if (path.startsWith("$folder/")) {
+            File(context.filesDir, path)
+        } else {
+            CATALOGUE_IMAGE_BASE + path
+        }
+
+    private companion object {
+        const val CATALOGUE_IMAGE_BASE =
+            "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
+    }
 }

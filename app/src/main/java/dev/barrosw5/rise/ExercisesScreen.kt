@@ -4,10 +4,14 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,11 +50,12 @@ import uniffi.rise_core.Muscle
 import uniffi.rise_core.NewExercise
 
 // The exercise catalogue. With `onPick` set, tapping a row chooses that exercise
-// (used when adding exercises to a workout); without it the list is just for browsing.
+// (used when adding exercises to a workout); without it, tapping opens the details (`onOpen`).
 @Composable
 fun ExerciseScreen(
     modifier: Modifier = Modifier,
     onPick: ((Exercise) -> Unit)? = null,
+    onOpen: (Exercise) -> Unit = {},
     viewModel: ExercisesViewModel = viewModel(factory = ExercisesViewModel.Factory)
 ) {
     val filters by viewModel.filters.collectAsState()
@@ -104,7 +110,11 @@ fun ExerciseScreen(
             is ExercisesUiState.Error -> Text("Error: ${current.message}")
             is ExercisesUiState.Ready -> {
                 Text("Number of Exercises: ${current.exercises.size}")
-                ExercisesList(exercises = current.exercises, onPick = onPick)
+                ExercisesList(
+                    exercises = current.exercises,
+                    // A pick wins over opening the details
+                    onClick = { exercise -> if (onPick != null) onPick(exercise) else onOpen(exercise) }
+                )
             }
         }
     }
@@ -123,21 +133,50 @@ fun ExerciseScreen(
 @Composable
 fun ExercisesList(
     exercises: List<Exercise>,
-    modifier: Modifier = Modifier,
-    onPick: ((Exercise) -> Unit)? = null
+    onClick: (Exercise) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier) {
         // Called only for the rows that need to be on screen
-        items(exercises) { exercise ->
-            // Rows are only clickable when someone is waiting for a choice
-            val rowModifier = if (onPick != null) {
-                Modifier.clickable { onPick(exercise) }
-            } else {
-                Modifier
-            }
+        items(exercises, key = { it.id }) { exercise ->
+            ExerciseRow(exercise, onClick = { onClick(exercise) })
+        }
+    }
+}
+
+// One row of the catalogue: small picture, name and the facts you scan for
+@Composable
+private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val firstImage = exercise.images.firstOrNull()
+        if (firstImage != null) {
+            ExerciseImage(path = firstImage, modifier = Modifier.size(64.dp))
+        } else {
+            // No picture: an empty grey square keeps the rows aligned
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(exercise.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                "Name: ${exercise.name} \nLevel: ${exercise.level} \nEquipment: ${exercise.equipment ?: "NONE"} \nPrimary Muscle Group: ${exercise.primaryMuscles}\n",
-                modifier = rowModifier
+                exercise.primaryMuscles.joinToString { it.pretty() }.ifEmpty { "No muscle set" },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                listOfNotNull(exercise.equipment?.pretty(), exercise.level.pretty())
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -287,7 +326,7 @@ fun <T : Enum<T>> EnumPicker(
 
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text("$label: ${selected?.name ?: "none"}")
+            Text("$label: ${selected?.pretty() ?: "none"}")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (allowNone) {
@@ -301,7 +340,7 @@ fun <T : Enum<T>> EnumPicker(
             }
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option.name) },
+                    text = { Text(option.pretty()) },
                     onClick = {
                         onSelect(option)
                         expanded = false
@@ -332,7 +371,7 @@ fun <T : Enum<T>> EnumFilter(
                 val checked = option in selected
 
                 DropdownMenuItem(
-                    text = { Text(option.name) },
+                    text = { Text(option.pretty()) },
                     leadingIcon = { Checkbox(checked = checked, onCheckedChange = null) },
                     // Builds a new list, so Compose notices the change
                     onClick = { onChange(if (checked) selected - option else selected + option) }

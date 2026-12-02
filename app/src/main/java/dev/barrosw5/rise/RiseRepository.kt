@@ -68,6 +68,14 @@ class RiseRepository(private val dbPath: String) {
             )
         }
 
+    suspend fun getExercise(id: String): Exercise = withContext(Dispatchers.IO) {
+        store.getExercise(id)
+    }
+
+    suspend fun exerciseLogType(id: String): LogType = withContext(Dispatchers.IO) {
+        store.exerciseLogType(id)
+    }
+
     // Returns the id of the new exercise
     suspend fun createCustomExercise(exercise: NewExercise): String =
         withContext(Dispatchers.IO) {

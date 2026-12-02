@@ -1,5 +1,6 @@
 package dev.barrosw5.rise
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -24,10 +25,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 
 // The name of each screen. A route is just a text id that the NavHost matches.
 object Routes {
@@ -41,6 +44,10 @@ object Routes {
     const val EXERCISES = "exercises"
     const val WORKOUT = "workout"
     const val PICK_EXERCISE = "pick_exercise"
+    // "{id}" is replaced by the exercise id when navigating
+    const val EXERCISE_DETAIL = "exercise/{id}"
+
+    fun exerciseDetail(id: String) = "exercise/${Uri.encode(id)}"
 }
 
 // One button of the bottom bar
@@ -109,7 +116,18 @@ fun RiseApp() {
             composable(Routes.EXERCISES) {
                 Column {
                     BackButton(onBack = { navController.popBackStack() })
-                    ExerciseScreen()
+                    ExerciseScreen(
+                        onOpen = { navController.navigate(Routes.exerciseDetail(it.id)) }
+                    )
+                }
+            }
+            composable(
+                route = Routes.EXERCISE_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) {
+                Column {
+                    BackButton(onBack = { navController.popBackStack() })
+                    ExerciseDetailScreen()
                 }
             }
             composable(Routes.WORKOUT) {
