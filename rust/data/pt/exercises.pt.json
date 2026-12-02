@@ -2112,5 +2112,346 @@
 "Baixa os pesos até a parte superior do braço entrar em contacto com o chão. Podes manter os cotovelos junto ao corpo para dar ênfase ao tamanho e à força dos tríceps ou, para te concentrares no peito, afastar os braços para o lado.",
 "Faz uma pausa em baixo e depois junta os pesos no topo, estendendo os cotovelos."
 ]
+},
+"Dumbbell_Flyes": {
+"name": "Aberturas com halteres",
+"instructions": [
+"Deita-te num banco plano com um haltere em cada mão, apoiados em cima das coxas. As palmas das mãos ficam viradas uma para a outra.",
+"Depois, usando as coxas para ajudar a levantar os halteres, levanta-os um de cada vez, para os poderes segurar à tua frente, à largura dos ombros, com as palmas das mãos viradas uma para a outra. Eleva os halteres como se os estivesses a empurrar, mas pára e mantém mesmo antes de bloquear. Esta será a tua posição inicial.",
+"Com uma ligeira flexão nos cotovelos, para evitar sobrecarga no tendão do bíceps, baixa os braços para os dois lados num arco largo, até sentires um alongamento no peito. Inspira durante esta fase do movimento. Dica: tem em conta que, durante todo o movimento, os braços devem manter-se parados; o movimento só deve ocorrer na articulação do ombro.",
+"Regressa com os braços à posição inicial enquanto apertas os músculos do peito e expiras. Dica: garante que usas o mesmo arco de movimento que usaste para baixar os pesos.",
+"Mantém durante um segundo na posição contraída e repete o movimento o número de repetições prescrito."
+]
+},
+"Dumbbell_Incline_Row": {
+"name": "Remada com halteres em banco inclinado",
+"instructions": [
+"Com uma pegada neutra, apoia-te num banco inclinado.",
+"Pega num haltere em cada mão, com uma pegada neutra, começando com os braços esticados. Esta será a tua posição inicial.",
+"Retrai as omoplatas e flete os cotovelos para fazer a remada dos halteres para o teu lado.",
+"Faz uma pausa no topo do movimento e depois regressa à posição inicial."
+]
+},
+"Dumbbell_Incline_Shoulder_Raise": {
+"name": "Elevação de ombros com halteres em banco inclinado",
+"instructions": [
+"Senta-te num banco inclinado a segurar um haltere em cada mão, em cima das coxas.",
+"Levanta as pernas para lançar os pesos até aos ombros e inclina-te para trás. Posiciona os halteres por cima dos ombros, com os braços estendidos. Os braços devem ficar perpendiculares ao chão, com as palmas viradas para a frente e os nós dos dedos a apontar para o teto. Esta será a tua posição inicial.",
+"Mantendo os braços esticados e bloqueados, levanta os halteres elevando os ombros do banco enquanto expiras.",
+"Traz os halteres de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Lunges": {
+"name": "Avanços com halteres",
+"instructions": [
+"Fica de pé, com o tronco direito, a segurar dois halteres nas mãos, ao lado do corpo. Esta será a tua posição inicial.",
+"Dá um passo em frente com a perna direita, a cerca de 60 cm do pé que fica parado atrás, e baixa a parte superior do corpo, mantendo o tronco direito e o equilíbrio. Inspira enquanto desces. Nota: tal como nos outros exercícios, não deixes o joelho ir para a frente das pontas dos pés ao descer, pois isso sobrecarrega indevidamente a articulação do joelho. Garante que manténs a canela da frente perpendicular ao chão.",
+"Usando sobretudo o calcanhar, empurra para cima e regressa à posição inicial enquanto expiras.",
+"Repete o movimento o número de repetições recomendado e depois faz com a perna esquerda."
+]
+},
+"Dumbbell_Lying_One-Arm_Rear_Lateral_Raise": {
+"name": "Elevação lateral posterior deitado, a um braço, com haltere",
+"instructions": [
+"Segurando um haltere numa mão, deita-te com o peito para baixo num banco ajustável ligeiramente inclinado (cerca de 15 graus, medidos a partir do chão). A outra mão pode agarrar a perna do banco para estabilidade.",
+"Posiciona a palma da mão que segura o haltere de forma neutra (palma virada para o tronco), mantendo o braço estendido com o cotovelo ligeiramente fletido. Esta será a tua posição inicial.",
+"Agora eleva o braço com o haltere para o lado até o cotovelo ficar à altura do ombro e o braço mais ou menos paralelo ao chão, enquanto expiras. Dica: mantém o braço perpendicular ao tronco e estendido durante todo o movimento. Mantém também a contração no topo durante um segundo.",
+"Baixa lentamente o haltere até à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Lying_Pronation": {
+"name": "Pronação deitado com haltere",
+"instructions": [
+"Deita-te de barriga para baixo num banco plano, com um braço a segurar um haltere e a outra mão em cima do banco, dobrada, para poderes apoiar a cabeça nela.",
+"Flete o cotovelo do braço que segura o haltere, de forma a que se forme um ângulo de 90 graus entre a parte superior do braço e o antebraço.",
+"Agora eleva a parte superior do braço de forma a que o antebraço fique perpendicular ao chão e a parte superior do braço perpendicular ao tronco. Dica: a parte superior do braço deve ficar paralela ao chão e formar também um ângulo de 90 graus com o tronco. Esta será a tua posição inicial.",
+"Ao expirares, roda externamente o antebraço de forma a que o haltere seja levantado para a frente, mantendo o ângulo de 90 graus entre a parte superior do braço e o antebraço. Continuas esta rotação externa até o antebraço ficar paralelo ao chão. Nesse ponto, mantém a contração durante um segundo.",
+"Ao inspirares, regressa lentamente à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Lying_Rear_Lateral_Raise": {
+"name": "Elevação lateral posterior deitado com halteres",
+"instructions": [
+"Segurando um haltere em cada mão, deita-te com o peito para baixo num banco ajustável ligeiramente inclinado (cerca de 15 graus, medidos a partir do chão).",
+"Posiciona as palmas das mãos de forma neutra (palmas viradas para o tronco), mantendo os braços estendidos com os cotovelos ligeiramente fletidos. Esta será a tua posição inicial.",
+"Agora eleva os braços para os lados até os cotovelos ficarem à altura dos ombros e os braços mais ou menos paralelos ao chão, enquanto expiras. Dica: mantém os braços perpendiculares ao tronco e estendidos durante todo o movimento. Mantém também a contração no topo durante um segundo.",
+"Baixa lentamente os halteres até à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado e depois passa para o outro braço."
+]
+},
+"Dumbbell_Lying_Supination": {
+"name": "Supinação deitado com haltere",
+"instructions": [
+"Deita-te de lado num banco plano, com um braço a segurar um haltere e a outra mão em cima do banco, dobrada, para poderes apoiar a cabeça nela.",
+"Flete o cotovelo do braço que segura o haltere, de forma a que se forme um ângulo de 90 graus entre a parte superior do braço e o antebraço.",
+"Agora eleva a parte superior do braço de forma a que o antebraço fique paralelo ao chão e perpendicular ao tronco (Dica: o antebraço fica mesmo à tua frente). A parte superior do braço fica parada junto ao tronco e deve ficar paralela ao chão (alinhada com o tronco o tempo todo). Esta será a tua posição inicial.",
+"Ao expirares, roda externamente o antebraço de forma a que o haltere seja levantado num movimento semicircular, mantendo o ângulo de 90 graus entre a parte superior do braço e o antebraço. Continuas esta rotação externa até o antebraço ficar perpendicular ao chão e apontado para o teto. Nesse ponto, mantém a contração durante um segundo.",
+"Ao inspirares, regressa lentamente à posição inicial.",
+"Repete o número de repetições recomendado e depois passa para o outro braço."
+]
+},
+"Dumbbell_One-Arm_Shoulder_Press": {
+"name": "Press de ombros a um braço com haltere",
+"instructions": [
+"Pega num haltere e senta-te num banco de press militar ou num banco utilitário com apoio para as costas, colocando os halteres na vertical em cima das coxas, ou fica de pé, direito.",
+"Faz o clean do haltere para o levares à altura do ombro. A outra mão pode ficar totalmente estendida para o lado, junto à cintura ou agarrada a uma superfície fixa.",
+"Roda o pulso de forma a que a palma da mão fique virada para a frente. Esta é a tua posição inicial.",
+"Ao expirares, empurra o haltere para cima até o braço ficar totalmente estendido.",
+"Depois de uma pausa de um segundo, desce lentamente até à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado e depois troca de braço."
+]
+},
+"Dumbbell_One-Arm_Triceps_Extension": {
+"name": "Extensão de tríceps a um braço com haltere",
+"instructions": [
+"Pega num haltere e senta-te num banco de press militar ou num banco utilitário com apoio para as costas, colocando os halteres na vertical em cima das coxas, ou fica de pé, direito.",
+"Faz o clean do haltere para o levares à altura do ombro e depois estende o braço por cima da cabeça, de forma a que o braço todo fique perpendicular ao chão e junto à cabeça. O haltere deve ficar por cima de ti. A outra mão pode ficar totalmente estendida para o lado, junto à cintura, a apoiar a parte superior do braço que tem o haltere ou agarrada a uma superfície fixa.",
+"Roda o pulso de forma a que a palma da mão fique virada para a frente e o mindinho virado para o teto. Esta será a tua posição inicial.",
+"Baixa lentamente o haltere por trás da cabeça, mantendo a parte superior do braço parada. Inspira durante este movimento e faz uma pausa quando os tríceps estiverem totalmente alongados.",
+"Regressa à posição inicial contraindo os tríceps enquanto expiras. Dica: é imprescindível que só o antebraço se mova. A parte superior do braço deve manter-se sempre parada, junto à cabeça.",
+"Repete o número de repetições recomendado e troca de braço."
+]
+},
+"Dumbbell_One-Arm_Upright_Row": {
+"name": "Remada alta a um braço com haltere",
+"instructions": [
+"Pega num haltere e fica de pé, direito, com o braço estendido à tua frente, com uma ligeira flexão no cotovelo e as costas retas. Esta será a tua posição inicial. Dica: o haltere deve ficar apoiado em cima da coxa, com a palma da mão virada para a coxa.",
+"A outra mão pode ficar totalmente estendida para o lado, junto à cintura ou agarrada a uma superfície fixa.",
+"Usa os ombros (a parte lateral) para levantar o haltere enquanto expiras. O haltere deve ficar junto ao corpo ao subir. Continua a levantá-lo até ficar quase alinhado com o queixo. Dica: os cotovelos devem conduzir o movimento. Ao levantares o haltere, o cotovelo deve ficar sempre mais alto do que o antebraço. Mantém também o tronco parado e faz uma pausa de um segundo no topo do movimento.",
+"Baixa lentamente o haltere de volta à posição inicial. Inspira durante esta fase do movimento.",
+"Repete o número de repetições recomendado e troca de braço."
+]
+},
+"Dumbbell_Prone_Incline_Curl": {
+"name": "Rosca em banco inclinado de barriga para baixo com halteres",
+"instructions": [
+"Pega num haltere em cada mão e deita-te de barriga para baixo num banco inclinado, com os ombros perto do topo da inclinação. Os joelhos podem ficar apoiados no assento, ou podes afastar as pernas para os lados (a minha forma preferida).",
+"Deixa os braços estender-se e pendurar naturalmente à tua frente, de forma a ficarem perpendiculares ao chão.",
+"Agora mantém os cotovelos junto ao corpo e vira as palmas para a frente. Esta será a tua posição inicial.",
+"Eleva os halteres contraindo os bíceps até os braços ficarem totalmente fletidos. Expira durante esta fase do movimento e garante que só os antebraços se movem. A parte superior dos braços deve ficar sempre parada.",
+"Baixa os halteres até os braços ficarem totalmente estendidos.",
+"Repete o número de vezes recomendado."
+]
+},
+"Dumbbell_Raise": {
+"name": "Elevação lateral com halteres",
+"instructions": [
+"Pega num haltere em cada mão e fica de pé, direito, com os braços estendidos ao lado do corpo, com uma ligeira flexão nos cotovelos e as costas retas. Esta será a tua posição inicial. Dica: os halteres devem ficar junto às coxas, com as palmas das mãos viradas para trás.",
+"Usa os ombros (a parte lateral) para levantar os halteres enquanto expiras. Os halteres devem ficar ao lado do corpo ao subir. Continua a levantá-los até ficarem quase alinhados com o queixo. Dica: os cotovelos devem conduzir o movimento. Ao levantares o haltere, o cotovelo deve ficar sempre mais alto do que o antebraço. Mantém também o tronco parado e faz uma pausa de um segundo no topo do movimento.",
+"Baixa lentamente os halteres de volta à posição inicial. Inspira durante esta fase do movimento.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Rear_Lunge": {
+"name": "Avanço para trás com halteres",
+"instructions": [
+"Fica de pé, com o tronco direito, a segurar dois halteres nas mãos, ao lado do corpo. Esta será a tua posição inicial.",
+"Dá um passo atrás com a perna direita, a cerca de 60 cm do pé esquerdo, e baixa a parte superior do corpo, mantendo o tronco direito e o equilíbrio. Inspira enquanto desces. Dica: tal como nos outros exercícios, não deixes o joelho ir para a frente das pontas dos pés ao descer, pois isso sobrecarrega indevidamente a articulação do joelho. Garante que manténs a canela da frente perpendicular ao chão. Mantém o tronco direito durante o avanço; flexores da anca flexíveis são importantes. Um avanço longo dá ênfase ao glúteo máximo; um avanço curto dá ênfase aos quadríceps.",
+"Empurra para cima e volta à posição inicial enquanto expiras. Dica: usa a parte da frente dos pés para empurrar, para acentuar os quadríceps. Para te concentrares nos glúteos, empurra com os calcanhares.",
+"Agora repete com a perna oposta."
+]
+},
+"Dumbbell_Scaption": {
+"name": "Scaption com halteres",
+"instructions": [
+"Este exercício corretivo fortalece os músculos que estabilizam a omoplata. Segura um peso leve em cada mão, pendurados ao lado do corpo. Os polegares devem apontar para cima.",
+"Começa o movimento elevando os braços à tua frente, a cerca de 30 graus do centro. Os braços devem ficar totalmente estendidos durante o movimento.",
+"Continua até os braços ficarem paralelos ao chão e depois regressa à posição inicial."
+]
+},
+"Dumbbell_Seated_Box_Jump": {
+"name": "Salto para a caixa sentado com haltere",
+"instructions": [
+"Posiciona uma caixa a cerca de 60 cm ao lado de um banco. Segura um haltere junto ao peito com as duas mãos e senta-te no banco, virado para a caixa. Esta será a tua posição inicial.",
+"Apoia bem os pés no chão enquanto te inclinas para a frente, estendendo as ancas e os joelhos para saltares para cima e para a frente.",
+"Aterra na caixa com os dois pés, absorvendo o impacto ao deixares as ancas e os joelhos fletir.",
+"Desce e regressa à posição inicial."
+]
+},
+"Dumbbell_Seated_One-Leg_Calf_Raise": {
+"name": "Elevação de gémeos sentado, a uma perna, com haltere",
+"instructions": [
+"Coloca um bloco no chão, a cerca de 30 cm de um banco plano.",
+"Senta-te num banco plano e coloca um haltere na parte superior da coxa esquerda, a cerca de 8 cm acima do joelho.",
+"Agora coloca a parte da frente do pé esquerdo no bloco. Esta será a tua posição inicial.",
+"Eleva os dedos dos pés o mais alto possível enquanto expiras e contrais o músculo do gémeo. Mantém a contração durante um segundo.",
+"Regressa lentamente à posição inicial, alongando o mais possível para baixo.",
+"Repete o número de repetições prescrito e depois repete com a perna direita."
+]
+},
+"Dumbbell_Shoulder_Press": {
+"name": "Press de ombros com halteres",
+"instructions": [
+"Segurando um haltere em cada mão, senta-te num banco de press militar ou num banco utilitário com apoio para as costas. Coloca os halteres na vertical em cima das coxas.",
+"Agora eleva os halteres até à altura dos ombros, um de cada vez, usando as coxas para ajudar a impulsioná-los até à posição.",
+"Garante que rodas os pulsos de forma a que as palmas das mãos fiquem viradas para a frente. Esta é a tua posição inicial.",
+"Agora, expira e empurra os halteres para cima até se tocarem no topo.",
+"Depois, depois de uma breve pausa na posição contraída, no topo, baixa lentamente os pesos de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Shrug": {
+"name": "Encolhimento de ombros com halteres",
+"instructions": [
+"Fica de pé, direito, com um haltere em cada mão (palmas viradas para o tronco), com os braços estendidos ao lado do corpo.",
+"Levanta os halteres elevando os ombros o mais alto possível enquanto expiras. Mantém a contração no topo durante um segundo. Dica: os braços devem ficar sempre estendidos. Evita usar o bíceps para ajudar a levantar os halteres. Só os ombros se devem mover para cima e para baixo.",
+"Baixa os halteres de volta à posição original.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Side_Bend": {
+"name": "Flexão lateral com haltere",
+"instructions": [
+"Fica de pé, direito, a segurar um haltere na mão esquerda (palma virada para o tronco), com a mão direita na cintura. Os pés devem ficar afastados à largura dos ombros. Esta será a tua posição inicial.",
+"Mantendo as costas retas e a cabeça levantada, inclina-te apenas pela cintura para a direita o mais que conseguires. Inspira enquanto te inclinas para o lado. Depois mantém durante um segundo e volta a subir até à posição inicial enquanto expiras. Dica: mantém o resto do corpo parado.",
+"Agora repete o movimento, mas inclinando-te para a esquerda. Mantém durante um segundo e regressa à posição inicial.",
+"Repete o número de repetições recomendado e depois troca de mão."
+]
+},
+"Dumbbell_Squat": {
+"name": "Agachamento com halteres",
+"instructions": [
+"Fica de pé, direito, a segurar um haltere em cada mão (palmas viradas para o lado das pernas).",
+"Posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça levantada, pois olhar para baixo faz-te perder o equilíbrio, e mantém também as costas retas. Esta será a tua posição inicial. Nota: para efeitos desta explicação usamos a posição média descrita acima, que visa o desenvolvimento geral; no entanto, podes escolher qualquer uma das três posições dos pés.",
+"Começa a baixar lentamente o tronco fletindo os joelhos, mantendo uma postura reta com a cabeça levantada. Continua a descer até as coxas ficarem paralelas ao chão. Dica: se fizeres o exercício corretamente, a frente dos joelhos deve formar uma linha reta imaginária com as pontas dos pés, perpendicular à frente. Se os joelhos passarem essa linha imaginária (se passarem as pontas dos pés), estás a sobrecarregar indevidamente o joelho e o exercício está a ser feito incorretamente.",
+"Começa a subir o tronco enquanto expiras, empurrando o chão sobretudo com o calcanhar, esticando de novo as pernas e voltando à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Squat_To_A_Bench": {
+"name": "Agachamento com halteres até ao banco",
+"instructions": [
+"Fica de pé, direito, com um banco plano atrás de ti, a segurar um haltere em cada mão (palmas viradas para o lado das pernas).",
+"Posiciona as pernas numa posição média, à largura dos ombros, com as pontas dos pés ligeiramente para fora. Mantém sempre a cabeça levantada, pois olhar para baixo faz-te perder o equilíbrio, e mantém também as costas retas. Esta será a tua posição inicial. Nota: para efeitos desta explicação usamos a posição média descrita acima, que visa o desenvolvimento geral; no entanto, podes escolher qualquer uma das três posições dos pés.",
+"Começa a baixar lentamente o tronco fletindo os joelhos, mantendo uma postura reta com a cabeça levantada. Continua a descer até tocares ligeiramente no banco atrás de ti. Inspira durante esta fase do movimento. Dica: se fizeres o exercício corretamente, a frente dos joelhos deve formar uma linha reta imaginária com as pontas dos pés, perpendicular à frente. Se os joelhos passarem essa linha imaginária (se passarem as pontas dos pés), estás a sobrecarregar indevidamente o joelho e o exercício está a ser feito incorretamente.",
+"Começa a subir enquanto expiras, empurrando o chão sobretudo com o calcanhar, esticando de novo as pernas e voltando à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Dumbbell_Step_Ups": {
+"name": "Subida ao banco com halteres",
+"instructions": [
+"Fica de pé, direito, a segurar um haltere em cada mão (palmas viradas para o lado das pernas).",
+"Coloca o pé direito na plataforma elevada. Sobe para a plataforma estendendo a anca e o joelho da perna direita. Usa sobretudo o calcanhar para elevar o resto do corpo e coloca também o pé da perna esquerda na plataforma. Expira enquanto fazes a força necessária para subir.",
+"Desce com a perna esquerda, fletindo a anca e o joelho da perna direita, enquanto inspiras. Volta à posição inicial em pé, colocando o pé direito ao lado do esquerdo, na posição de partida.",
+"Repete com a perna direita o número de repetições recomendado e depois faz com a perna esquerda."
+]
+},
+"Dumbbell_Tricep_Extension_-Pronated_Grip": {
+"name": "Extensão de tríceps com halteres - pegada em pronação",
+"instructions": [
+"Deita-te num banco plano a segurar dois halteres mesmo por cima dos ombros. Os braços devem ficar totalmente estendidos e formar um ângulo de 90 graus em relação ao tronco e ao chão.",
+"As palmas das mãos devem estar viradas para a frente e os cotovelos para dentro. Esta será a tua posição inicial.",
+"Agora, inspira e baixa lentamente os halteres até ficarem perto das orelhas. Garante que manténs a parte superior dos braços parada e os cotovelos para dentro.",
+"Depois, expira e usa os tríceps para devolver o peso à posição inicial."
+]
+},
+"Dynamic_Back_Stretch": {
+"name": "Alongamento dinâmico das costas",
+"instructions": [
+"Fica de pé com os pés afastados à largura dos ombros. Esta será a tua posição inicial.",
+"Mantendo os braços esticados, balança-os para cima, à tua frente, 5 a 10 vezes, aumentando a amplitude de movimento de cada vez, até os braços ficarem acima da cabeça."
+]
+},
+"Dynamic_Chest_Stretch": {
+"name": "Alongamento dinâmico do peito",
+"instructions": [
+"Fica de pé com as mãos juntas e os braços estendidos mesmo à tua frente. Esta será a tua posição inicial.",
+"Mantendo os braços esticados, leva-os rapidamente para trás o mais que conseguires e de novo para dentro, num movimento semelhante a bater palmas de forma exagerada. Repete 5 a 10 vezes, aumentando a velocidade."
+]
+},
+"EZ-Bar_Curl": {
+"name": "Rosca com barra EZ",
+"instructions": [
+"Fica de pé, direito, a segurar uma barra EZ pela pega exterior larga. As palmas das mãos devem estar viradas para a frente e ligeiramente inclinadas para dentro, devido à forma da barra. Mantém os cotovelos junto ao tronco. Esta será a tua posição inicial.",
+"Agora, mantendo a parte superior dos braços parada, expira e faz a rosca dos pesos para a frente, contraindo os bíceps. Concentra-te em mover apenas os antebraços.",
+"Continua a levantar o peso até os bíceps estarem totalmente contraídos e a barra ao nível dos ombros. Mantém a posição contraída no topo por um momento e aperta os bíceps.",
+"Depois, inspira e baixa lentamente a barra de volta à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"EZ-Bar_Skullcrusher": {
+"name": "Skull crusher com barra EZ",
+"instructions": [
+"Usando uma pegada fechada, levanta a barra EZ e segura-a com os cotovelos para dentro, enquanto te deitas no banco. Os braços devem ficar perpendiculares ao chão. Esta será a tua posição inicial.",
+"Mantendo a parte superior dos braços parada, baixa a barra deixando os cotovelos fletir. Inspira durante esta fase do movimento. Faz uma pausa quando a barra estiver mesmo por cima da testa.",
+"Levanta a barra de volta à posição inicial estendendo o cotovelo e expirando.",
+"Repete."
+]
+},
+"Elbow_Circles": {
+"name": "Círculos com os cotovelos",
+"instructions": [
+"Senta-te ou fica de pé, com os pés ligeiramente afastados.",
+"Coloca as mãos nos ombros, com os cotovelos à altura dos ombros e a apontar para fora.",
+"Faz lentamente um círculo com os cotovelos. Expira ao começares o círculo e inspira ao completá-lo."
+]
+},
+"Elbow_to_Knee": {
+"name": "Cotovelo ao joelho",
+"instructions": [
+"Deita-te no chão, cruzando a perna direita por cima do joelho esquerdo fletido. Entrelaça as mãos atrás da cabeça, começando com as omoplatas no chão. Esta será a tua posição inicial.",
+"Faz o movimento fletindo a coluna e rodando o tronco para levares o cotovelo esquerdo ao joelho direito.",
+"Regressa à posição inicial e repete o movimento o número de repetições desejado antes de trocares de lado."
+]
+},
+"Elbows_Back": {
+"name": "Cotovelos para trás",
+"instructions": [
+"Fica de pé, direito.",
+"Coloca as duas mãos na zona lombar, com os dedos a apontar para baixo e os cotovelos para fora.",
+"Depois puxa suavemente os cotovelos para trás, procurando tocá-los um no outro."
+]
+},
+"Elevated_Back_Lunge": {
+"name": "Avanço para trás em plataforma elevada",
+"instructions": [
+"Posiciona uma barra num rack à altura dos ombros, carregada com um peso adequado. Coloca uma plataforma baixa e elevada atrás de ti.",
+"Apoia a barra na parte superior das costas, mantendo as costas arqueadas e firmes. Sobe para a plataforma elevada com os dois pés. Esta será a tua posição inicial.",
+"Começa por dar um passo atrás com uma perna. Desce fletindo as ancas e os joelhos até o joelho tocar no chão.",
+"Faz uma pausa e estende as ancas e os joelhos para subires, regressando por completo à posição inicial antes de alternares."
+]
+},
+"Elevated_Cable_Rows": {
+"name": "Remada na polia com plataforma elevada",
+"instructions": [
+"Arranja uma plataforma qualquer (pode ser uma plataforma de aeróbica ou de elevação de gémeos) com cerca de 10 a 15 cm de altura.",
+"Coloca-a no assento da máquina de remada na polia.",
+"Senta-te na máquina e coloca os pés na plataforma da frente ou na barra transversal, garantindo que os joelhos ficam ligeiramente fletidos e não bloqueados.",
+"Inclina-te para a frente, mantendo o alinhamento natural das costas, e agarra as pegas em V.",
+"Com os braços estendidos, puxa para trás até o tronco ficar a um ângulo de 90 graus em relação às pernas. As costas devem ficar ligeiramente arqueadas e o peito aberto. Deves sentir um bom alongamento nos dorsais enquanto seguras a barra à tua frente. Esta é a posição inicial do exercício.",
+"Mantendo o tronco parado, puxa as pegas para trás, em direção ao tronco, mantendo os braços junto a ele, até tocares nos abdominais. Expira durante esse movimento. Nesse ponto, deves estar a apertar os músculos das costas com força. Mantém essa contração durante um segundo e regressa lentamente à posição original enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
+},
+"Elliptical_Trainer": {
+"name": "Elíptica",
+"instructions": [
+"Para começar, sobe para a elíptica e seleciona no menu a opção desejada. A maioria das elípticas tem um modo manual, ou podes escolher um programa. Normalmente, podes introduzir a idade e o peso para estimar as calorias gastas durante o exercício. A inclinação pode ser ajustada para alterar a intensidade do treino.",
+"As pegas podem ser usadas para monitorizar a frequência cardíaca e ajudar-te a manter uma intensidade adequada."
+]
+},
+"Exercise_Ball_Crunch": {
+"name": "Abdominal na bola de exercício",
+"instructions": [
+"Deita-te numa bola de exercício, com a curvatura da zona lombar encostada à superfície esférica da bola. Os joelhos devem estar fletidos e os pés bem assentes no chão. A parte superior do tronco deve ficar a pender do topo da bola. Os braços devem ficar ao longo do corpo ou cruzados sobre o peito, pois estas posições evitam tensões no pescoço (ao contrário da posição com as mãos atrás da cabeça).",
+"Baixa o tronco para uma posição de alongamento, mantendo o pescoço sempre parado. Esta será a tua posição inicial.",
+"Com as ancas paradas, flete a cintura contraindo os abdominais e enrola os ombros e o tronco para cima até sentires uma boa contração nos abdominais. Os braços devem simplesmente deslizar pelo lado das pernas, se os tiveres ao lado do corpo, ou ficar em cima do peito, se os tiveres cruzados. A zona lombar deve manter-se sempre em contacto com a bola. Expira durante este movimento e mantém a contração durante um segundo.",
+"Ao inspirares, regressa à posição inicial.",
+"Repete o número de repetições recomendado."
+]
+},
+"Exercise_Ball_Pull-In": {
+"name": "Puxada de pernas na bola de exercício",
+"instructions": [
+"Coloca uma bola de exercício por perto e deita-te no chão à frente dela, com as mãos no chão, afastadas à largura dos ombros, numa posição de flexão.",
+"Agora coloca a parte inferior das canelas em cima da bola de exercício. Dica: neste ponto, as pernas devem ficar totalmente estendidas, com as canelas em cima da bola, e a parte superior do corpo numa posição tipo flexão, apoiada nos dois braços estendidos à tua frente. Esta será a tua posição inicial.",
+"Mantendo as costas completamente retas e a parte superior do corpo parada, puxa os joelhos em direção ao peito enquanto expiras, deixando a bola rolar para a frente por baixo dos tornozelos. Aperta os abdominais e mantém essa posição durante um segundo.",
+"Agora estica lentamente as pernas, fazendo rolar a bola de volta à posição inicial enquanto inspiras.",
+"Repete o número de repetições recomendado."
+]
 }
 }
