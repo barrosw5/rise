@@ -2,6 +2,7 @@ package dev.barrosw5.rise
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.TimeZone
 import uniffi.rise_core.BodyWeightEntry
 import uniffi.rise_core.Category
 import uniffi.rise_core.DumbbellWeightMode
@@ -186,6 +187,18 @@ class RiseRepository(private val dbPath: String) {
         withContext(Dispatchers.IO) {
             store.createCustomExercise(exercise)
         }
+
+    // Last 30 days, with "today" in the phone's time zone
+    suspend fun loadHomeStats(): HomeStats = withContext(Dispatchers.IO) {
+        val nowMs = System.currentTimeMillis()
+        // Rust counts in UTC, so it needs to know how far the user's clock is from it
+        val offsetSeconds = TimeZone.getDefault().getOffset(nowMs) / 1000
+        val since = nowMs / 1000 - 30L * 86_400
+        HomeStats(
+            summary = store.homeSummary(since, offsetSeconds),
+            todayDay = Math.floorDiv(nowMs / 1000 + offsetSeconds, 86_400L)
+        )
+    }
 
     // Null when the profile was never saved
     suspend fun loadProfile(): UserProfile? = withContext(Dispatchers.IO) {

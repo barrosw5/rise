@@ -78,12 +78,15 @@ fun HomeScreen(
     onOpenWorkout: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory),
-    templatesViewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory)
+    templatesViewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory),
+    statsViewModel: HomeStatsViewModel = viewModel(factory = HomeStatsViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
     val templatesState by templatesViewModel.state.collectAsState()
+    val statsState by statsViewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
     RefreshOnResume(templatesViewModel::refresh)
+    RefreshOnResume(statsViewModel::refresh)
 
     Column(
         modifier = modifier
@@ -132,6 +135,14 @@ fun HomeScreen(
                     Button(onClick = onOpenWorkout) { Text("Resume workout") }
                 }
             }
+        }
+
+        // The short version of the Stats tab: your last days and what you trained
+        if (statsState is HomeStatsUiState.Ready) {
+            HomeStatsSection(
+                stats = (statsState as HomeStatsUiState.Ready).stats,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
     }
 }
