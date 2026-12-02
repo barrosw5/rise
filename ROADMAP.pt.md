@@ -473,7 +473,12 @@ template          set_entry              (template_id opcional)
 - [x] Mostrar "da última vez fizeste X" ao lado de cada exercício
 - [x] Pré-preencher a série com esses valores
 - [x] Temporizador de descanso baseado na hora de fim, não num contador em memória
-- [ ] Notificação no fim do descanso: pedir permissão e testar com o ecrã bloqueado (ver as regras atuais de alarmes na documentação Android)
+- [x] Notificação no fim do descanso: pedir permissão e testar com o ecrã bloqueado (ver as regras atuais de alarmes na documentação Android)
+- [x] Modelos de exemplo para apagar ou editar (Push, Pull, Pernas, Flexibilidade, Abdominais, Recuperação do joelho), com alvo de repetições ou de segundos
+- [x] Seletor de minutos e segundos (duas rodas) nos exercícios por tempo
+- [x] Abrir os detalhes do exercício (instruções e imagens) a partir do treino
+- [x] Resumo na Home: dias treinados (últimos 7), treinos, séries e tempo (últimos 30) e séries por grupo muscular
+- [x] Idioma: inglês e português de Portugal, à escolha no Perfil
 
 **Feito quando:** começas o treino habitual em menos de 10 segundos.
 
@@ -541,6 +546,18 @@ A app pergunta ao GitHub qual é a última release. O repo é público, por isso
 
 **Aprendes:** iteradores, closures, genéricos e testes de regras.
 
+### Separador Stats
+
+A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo muscular). O separador **Stats** é a versão completa dele: reaproveita a consulta `home_summary` (em `rust/src/stats.rs`) e alarga-a.
+
+- [ ] Peso corporal ao longo do tempo (já se regista no Perfil)
+- [ ] Evolução da força: PRs e 1RM estimado por exercício (ver as regras mais abaixo)
+- [ ] Calendário de dias treinados e frequência por semana e por mês
+- [ ] O que fizeste em cada tipo: séries e volume por grupo muscular e por modelo de treino (Push, Pull, Pernas...), por período
+- [ ] A Home passa a mostrar só o resumo e abre o Stats ao tocar
+
+### Regras e sugestões
+
 - [ ] Histórico por exercício
 - [ ] PR de peso máximo
 - [ ] PR de repetições para um dado peso
@@ -579,7 +596,7 @@ A app pergunta ao GitHub qual é a última release. O repo é público, por isso
 ## Mais tarde, só se fizer falta
 
 - Imagens dos exercícios (confirmar primeiro a origem e a licença)
-- Traduzir o catálogo para português
+- Traduzir o catálogo de exercícios (nomes e instruções) para português; a interface e os modelos de exemplo já estão traduzidos
 - Gráficos de progressão
 - Escadas de progressão (por exemplo, variantes de flexões)
 - Unidades em lb

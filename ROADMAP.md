@@ -473,7 +473,12 @@ template          set_entry              (optional template_id)
 - [x] Show "last time you did X" next to each exercise
 - [x] Pre-fill the set with those values
 - [x] Rest timer based on the end time, not on an in-memory counter
-- [ ] Notification when rest ends: ask for permission and test with the screen locked (check the current alarm rules in the Android docs)
+- [x] Notification when rest ends: ask for permission and test with the screen locked (check the current alarm rules in the Android docs)
+- [x] Example routines to edit or delete (Push, Pull, Legs, Flexibility, Abs, Knee recovery), with a target of reps or seconds
+- [x] Minutes and seconds picker (two wheels) for timed exercises
+- [x] Open the exercise details (instructions and images) from the workout
+- [x] Home summary: days trained (last 7), workouts, sets and time (last 30) and sets by muscle group
+- [x] Language: English and Portuguese from Portugal, chosen in the Profile
 
 **Done when:** you start your usual workout in under 10 seconds.
 
@@ -541,6 +546,18 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 
 **You learn:** iterators, closures, generics and testing rules.
 
+### Stats tab
+
+Home already has a **small summary** (last 7 and 30 days, sets by muscle group). The **Stats** tab is the full version of it: it reuses the `home_summary` query (in `rust/src/stats.rs`) and extends it.
+
+- [ ] Body weight over time (already logged in the Profile)
+- [ ] Strength progress: PRs and estimated 1RM per exercise (see the rules below)
+- [ ] Calendar of trained days and frequency per week and per month
+- [ ] What you did in each type: sets and volume by muscle group and by routine (Push, Pull, Legs...), by period
+- [ ] Home keeps only the summary and opens Stats when tapped
+
+### Rules and suggestions
+
 - [ ] History per exercise
 - [ ] Max weight PR
 - [ ] Rep PR for a given weight
@@ -579,7 +596,7 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 ## Later, only if needed
 
 - Exercise images (check their origin and licence first)
-- Translate the catalogue into Portuguese
+- Translate the exercise catalogue (names and instructions) into Portuguese; the interface and the example routines are already translated
 - Progress charts
 - Progression ladders (for example, push-up variations)
 - lb units

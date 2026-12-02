@@ -107,6 +107,8 @@ class RiseRepository(private val dbPath: String) {
     // ---------- Templates (routines) ----------
 
     suspend fun loadTemplates(): List<TemplateSummary> = withContext(Dispatchers.IO) {
+        // The example routines are shown in the app's language (edited ones are left alone)
+        store.localizeStarterTemplates(LocaleHelper.effectiveCode(RiseApplication.instance))
         store.listTemplates().map { template ->
             TemplateSummary(template, store.listTemplateExercises(template.id).size)
         }

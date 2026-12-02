@@ -121,7 +121,7 @@ private fun WeekStrip(activeDays: Set<Long>, today: Long) {
             }
             val weekdayName = DateFormatSymbols.getInstance().shortWeekdays[
                 calendar.get(Calendar.DAY_OF_WEEK)
-            ].removeSuffix(".").replaceFirstChar { it.uppercase() }
+            ].removeSuffix(".").take(3).replaceFirstChar { it.uppercase() }
             val trained = day in activeDays
             val circle = Modifier
                 .size(36.dp)

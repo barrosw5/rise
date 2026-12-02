@@ -53,7 +53,6 @@ import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
 import kotlinx.coroutines.delay
 import java.text.DateFormat
-import java.text.DecimalFormat
 import java.util.Date
 
 // Runs `onResume` every time this screen becomes visible again (for example after
@@ -319,7 +318,7 @@ private fun ExerciseCard(
     }
     var warmUp by remember(last?.id) { mutableStateOf(false) }
 
-    Card {
+    Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -548,8 +547,6 @@ private fun describeSet(set: SetEntry): String {
     return warm + text
 }
 
-// 22.5 -> "22,5" (or "22.5", following the phone's language); 20.0 -> "20"
-private fun formatNumber(number: Double): String = DecimalFormat("#.##").format(number)
 
 // Epoch seconds (UTC) -> time of day in the phone's time zone
 private fun formatTime(epochSeconds: Long): String =

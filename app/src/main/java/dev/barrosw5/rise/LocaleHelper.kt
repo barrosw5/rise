@@ -27,6 +27,15 @@ object LocaleHelper {
                 .getString("language", null)
         )
 
+    // "pt" or "en": the language the texts are really shown in (SYSTEM resolved)
+    fun effectiveCode(context: Context): String =
+        when (savedLanguage(context)) {
+            AppLanguage.ENGLISH -> "en"
+            AppLanguage.PORTUGUESE -> "pt"
+            AppLanguage.SYSTEM ->
+                if (Resources.getSystem().configuration.locales[0].language == "pt") "pt" else "en"
+        }
+
     fun wrap(context: Context): Context {
         val locale = when (savedLanguage(context)) {
             AppLanguage.ENGLISH -> Locale.ENGLISH

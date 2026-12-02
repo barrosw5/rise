@@ -147,7 +147,7 @@ private fun ProfileContent(
                 FilterChip(
                     selected = weightStep == step,
                     onClick = { onWeightStepChange(step) },
-                    label = { Text(step.toString()) }
+                    label = { Text(formatNumber(step)) }
                 )
             }
         }

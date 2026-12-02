@@ -113,9 +113,10 @@ fun DurationPicker(
     val minutes = (totalSeconds / 60).coerceIn(0, maxMinutes)
     val seconds = totalSeconds % 60
 
+    // Centered in the card, whatever its width
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -11,6 +11,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import java.text.DecimalFormat
+
+// 22.5 -> "22,5" (or "22.5", following the app's language); 20.0 -> "20"
+fun formatNumber(number: Double): String = DecimalFormat("#.##").format(number)
 
 // 30 -> "30 s", 300 -> "5 min", 90 -> "1 min 30 s"
 fun formatDuration(totalSeconds: Int): String {
