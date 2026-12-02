@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeMode by settings.themeMode.collectAsState()
+            val accent by settings.accent.collectAsState()
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -62,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
-            RiseTheme(darkTheme = darkTheme) {
+            RiseTheme(darkTheme = darkTheme, accent = accent) {
                 RiseApp()
             }
         }

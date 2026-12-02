@@ -1,11 +1,27 @@
 package dev.barrosw5.rise
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import android.app.AlarmManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import dev.barrosw5.rise.ui.theme.Accent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,12 +29,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,7 +51,9 @@ import uniffi.rise_core.DumbbellWeightMode
 import uniffi.rise_core.Sex
 import uniffi.rise_core.UserProfile
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 // The screen only observes the state and forwards what the user does
 @Composable
@@ -45,6 +63,7 @@ fun ProfileScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
+    val accent by viewModel.accent.collectAsState()
     val weightStep by viewModel.weightStepKg.collectAsState()
     val language by viewModel.language.collectAsState()
     val restSeconds by viewModel.defaultRestSeconds.collectAsState()
@@ -58,8 +77,13 @@ fun ProfileScreen(
             message = current.message,
             onSaveProfile = viewModel::saveProfile,
             onAddWeight = viewModel::addBodyWeight,
+            onReset = viewModel::resetAllData,
+            onExportBackup = viewModel::exportBackup,
+            onImportBackup = viewModel::importBackup,
             themeMode = themeMode,
             onThemeChange = viewModel::setThemeMode,
+            accent = accent,
+            onAccentChange = viewModel::setAccent,
             weightStep = weightStep,
             language = language,
             onLanguageChange = viewModel::setLanguage,
@@ -78,8 +102,13 @@ private fun ProfileContent(
     message: String?,
     onSaveProfile: (Sex?, String, String, DumbbellWeightMode) -> Unit,
     onAddWeight: (String) -> Unit,
+    onReset: () -> Unit,
+    onExportBackup: (Uri) -> Unit,
+    onImportBackup: (Uri) -> Unit,
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
+    accent: Accent,
+    onAccentChange: (Accent) -> Unit,
     weightStep: Double,
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
@@ -98,166 +127,348 @@ private fun ProfileContent(
         mutableStateOf(profile?.dumbbellWeightMode ?: DumbbellWeightMode.PER_DUMBBELL)
     }
     var weightText by remember { mutableStateOf("") }
+    var confirmReset by remember { mutableStateOf(false) }
+    // The file chosen to import, waiting for the user to confirm the replacement
+    var pendingImport by remember { mutableStateOf<Uri?>(null) }
+
+    // The system file pickers: the app never sees the file system, only the Uri the user picks
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> if (uri != null) onExportBackup(uri) }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) pendingImport = uri }
+
+    pendingImport?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text(appString(R.string.backup_import_title)) },
+            text = { Text(appString(R.string.backup_import_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImport = null
+                    onImportBackup(uri)
+                }) {
+                    Text(appString(R.string.backup_import_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) { Text(appString(R.string.cancel)) }
+            }
+        )
+    }
+
+    if (confirmReset) {
+        ResetDialog(
+            onConfirm = {
+                confirmReset = false
+                onReset()
+            },
+            onDismiss = { confirmReset = false }
+        )
+    }
 
     // The page can be taller than the screen, so it scrolls
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(appString(R.string.profile_title), style = MaterialTheme.typography.headlineMedium)
+        ScreenTitle(appString(R.string.profile_title))
 
-        // The theme applies immediately, with no Save button
-        Text(appString(R.string.theme), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = themeMode == ThemeMode.SYSTEM,
-                onClick = { onThemeChange(ThemeMode.SYSTEM) },
-                label = { Text(appString(R.string.theme_system)) }
-            )
-            FilterChip(
-                selected = themeMode == ThemeMode.LIGHT,
-                onClick = { onThemeChange(ThemeMode.LIGHT) },
-                label = { Text(appString(R.string.theme_light)) }
-            )
-            FilterChip(
-                selected = themeMode == ThemeMode.DARK,
-                onClick = { onThemeChange(ThemeMode.DARK) },
-                label = { Text(appString(R.string.theme_dark)) }
-            )
-        }
-
-        // Used by the + and - buttons when you log a set
-        Text(appString(R.string.language), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppLanguage.entries.forEach { option ->
-                FilterChip(
-                    selected = language == option,
-                    // The screen is recreated in the new language right after the tap
-                    onClick = { onLanguageChange(option) },
-                    label = { Text(option.pretty()) }
-                )
-            }
-        }
-
-        Text(appString(R.string.weight_step_title), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(1.0, 1.25, 2.5, 5.0).forEach { step ->
-                FilterChip(
-                    selected = weightStep == step,
-                    onClick = { onWeightStepChange(step) },
-                    label = { Text(formatNumber(step)) }
-                )
-            }
-        }
-
-        Text(appString(R.string.rest_title), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(60, 90, 120, 180).forEach { seconds ->
-                FilterChip(
-                    selected = restSeconds == seconds,
-                    onClick = { onRestSecondsChange(seconds) },
-                    label = { Text("$seconds s") }
-                )
-            }
-        }
-        // From Android 12 the rest alarm is only exact if the user allows it
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-        ) {
-            Text(appString(R.string.exact_alarms_hint))
-            OutlinedButton(onClick = {
-                context.startActivity(
-                    Intent(
-                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                        Uri.parse("package:${context.packageName}")
-                    )
-                )
-            }) { Text(appString(R.string.allow_exact_alarms)) }
-        }
-
+        // Feedback of the last action ("Profile saved", "Backup restored"...)
         if (message != null) {
-            Text(message, color = MaterialTheme.colorScheme.primary)
+            Panel(highlighted = true, padding = 12.dp) {
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
-        Text(appString(R.string.sex_optional), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = sex == Sex.MALE,
-                // Tapping the selected chip again clears the choice
-                onClick = { sex = if (sex == Sex.MALE) null else Sex.MALE },
-                label = { Text(appString(R.string.male)) }
-            )
-            FilterChip(
-                selected = sex == Sex.FEMALE,
-                onClick = { sex = if (sex == Sex.FEMALE) null else Sex.FEMALE },
-                label = { Text(appString(R.string.female)) }
+        // ---- How the app looks. These apply at once, with no Save button.
+        SectionHeader(appString(R.string.appearance))
+        Panel {
+            FieldLabel(appString(R.string.theme))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Pill(appString(R.string.theme_system), themeMode == ThemeMode.SYSTEM, { onThemeChange(ThemeMode.SYSTEM) })
+                Pill(appString(R.string.theme_light), themeMode == ThemeMode.LIGHT, { onThemeChange(ThemeMode.LIGHT) })
+                Pill(appString(R.string.theme_dark), themeMode == ThemeMode.DARK, { onThemeChange(ThemeMode.DARK) })
+            }
+            FieldLabel(appString(R.string.accent_title))
+            AccentSwatches(selected = accent, onSelect = onAccentChange)
+            FieldLabel(appString(R.string.language))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AppLanguage.entries.forEach { option ->
+                    // The screen is recreated in the new language right after the tap
+                    Pill(option.pretty(), language == option, { onLanguageChange(option) })
+                }
+            }
+        }
+
+        // ---- How a workout behaves
+        SectionHeader(appString(R.string.training_settings))
+        Panel {
+            // Used by the + and - buttons when you log a set
+            FieldLabel(appString(R.string.weight_step_title))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(1.0, 1.25, 2.5, 5.0).forEach { step ->
+                    Pill(formatNumber(step), weightStep == step, { onWeightStepChange(step) })
+                }
+            }
+            FieldLabel(appString(R.string.rest_title))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(60, 90, 120, 180).forEach { seconds ->
+                    Pill(formatDuration(seconds), restSeconds == seconds, { onRestSecondsChange(seconds) })
+                }
+            }
+            // From Android 12 the rest alarm is only exact if the user allows it
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+            ) {
+                Text(
+                    appString(R.string.exact_alarms_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                GhostButton(
+                    appString(R.string.allow_exact_alarms),
+                    onClick = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                        )
+                    },
+                    icon = RiseIcons.Timer
+                )
+            }
+        }
+
+        // ---- About you (used later for strength levels)
+        SectionHeader(appString(R.string.about_you))
+        Panel {
+            FieldLabel(appString(R.string.sex_optional))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Tapping the chosen one again clears the choice
+                Pill(appString(R.string.male), sex == Sex.MALE, { sex = if (sex == Sex.MALE) null else Sex.MALE })
+                Pill(appString(R.string.female), sex == Sex.FEMALE, { sex = if (sex == Sex.FEMALE) null else Sex.FEMALE })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = birthYear,
+                    onValueChange = { birthYear = it },
+                    label = { Text(appString(R.string.birth_year)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = height,
+                    onValueChange = { height = it },
+                    label = { Text(appString(R.string.height_cm)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            FieldLabel(appString(R.string.dumbbell_logged))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Pill(appString(R.string.per_dumbbell), mode == DumbbellWeightMode.PER_DUMBBELL, { mode = DumbbellWeightMode.PER_DUMBBELL })
+                Pill(appString(R.string.total_both), mode == DumbbellWeightMode.TOTAL, { mode = DumbbellWeightMode.TOTAL })
+            }
+            AccentButton(
+                appString(R.string.save_profile),
+                onClick = { onSaveProfile(sex, birthYear, height, mode) },
+                icon = RiseIcons.Check,
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
-        OutlinedTextField(
-            value = birthYear,
-            onValueChange = { birthYear = it },
-            label = { Text(appString(R.string.birth_year)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true
-        )
-        OutlinedTextField(
-            value = height,
-            onValueChange = { height = it },
-            label = { Text(appString(R.string.height_cm)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true
-        )
+        // ---- Body weight: add a weigh-in, see the latest ones
+        SectionHeader(appString(R.string.body_weight))
+        Panel {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = weightText,
+                    onValueChange = { weightText = it },
+                    label = { Text(appString(R.string.weight_in_kg)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                // Same height as the text field next to it (56 dp)
+                GhostButton(
+                    appString(R.string.add),
+                    onClick = {
+                        onAddWeight(weightText)
+                        weightText = ""
+                    },
+                    icon = RiseIcons.Plus,
+                    modifier = Modifier.height(56.dp)
+                )
+            }
 
-        Text(appString(R.string.dumbbell_logged), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = mode == DumbbellWeightMode.PER_DUMBBELL,
-                onClick = { mode = DumbbellWeightMode.PER_DUMBBELL },
-                label = { Text(appString(R.string.per_dumbbell)) }
-            )
-            FilterChip(
-                selected = mode == DumbbellWeightMode.TOTAL,
-                onClick = { mode = DumbbellWeightMode.TOTAL },
-                label = { Text(appString(R.string.total_both)) }
-            )
+            if (weights.isEmpty()) {
+                EmptyNote(appString(R.string.no_weighins))
+            } else {
+                // Newest first, as Rust returns them
+                weights.take(5).forEachIndexed { index, entry ->
+                    if (index > 0) Hairline()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${formatKg(entry.weightGrams)} kg",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            formatDate(entry.measuredAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
 
-        Button(onClick = { onSaveProfile(sex, birthYear, height, mode) }) {
-            Text(appString(R.string.save_profile))
-        }
-
-        Text(appString(R.string.body_weight), style = MaterialTheme.typography.titleLarge)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = weightText,
-                onValueChange = { weightText = it },
-                label = { Text(appString(R.string.weight_in_kg)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.weight(1f)
+        // ---- Your data: backup and reset
+        SectionHeader(appString(R.string.backup_title))
+        Panel {
+            Text(
+                appString(R.string.backup_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Button(onClick = {
-                onAddWeight(weightText)
-                weightText = ""
-            }) { Text(appString(R.string.add)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton(
+                    appString(R.string.backup_export),
+                    onClick = {
+                        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                        exportLauncher.launch("rise-backup-$day.json")
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                GhostButton(
+                    appString(R.string.backup_import),
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
-        if (weights.isEmpty()) {
-            Text(appString(R.string.no_weighins))
-        } else {
-            // Newest first, as Rust returns them
-            weights.take(10).forEach { entry ->
-                Text("${formatKg(entry.weightGrams)} kg  -  ${formatDate(entry.measuredAt)}")
+        // Dangerous action, at the very end and behind a confirmation
+        SectionHeader(appString(R.string.reset_title))
+        Panel(modifier = Modifier.padding(bottom = 16.dp)) {
+            Text(
+                appString(R.string.reset_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            GhostButton(
+                appString(R.string.reset_button),
+                onClick = { confirmReset = true },
+                icon = RiseIcons.Trash,
+                danger = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+// The small grey name above a group of choices
+@Composable
+private fun FieldLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun ResetDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(appString(R.string.reset_title)) },
+        text = { Text(appString(R.string.reset_text)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(appString(R.string.reset_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.cancel)) } }
+    )
+}
+
+// One circle per accent colour; the chosen one has a ring around it
+@Composable
+private fun AccentSwatches(selected: Accent, onSelect: (Accent) -> Unit) {
+    // Show each accent in the tone it really has in the current mode
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Accent.entries.forEach { option ->
+            val chosen = option == selected
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .border(
+                        width = 2.dp,
+                        color = if (chosen) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                        shape = CircleShape
+                    )
+                    .clickable { onSelect(option) }
+                    .padding(5.dp)
+                    .clip(CircleShape)
+                    .background(if (dark) option.dark else option.light),
+                contentAlignment = Alignment.Center
+            ) {
+                if (chosen) {
+                    Icon(
+                        RiseIcons.Check,
+                        contentDescription = accentName(option),
+                        tint = if (dark) option.onDark else option.onLight,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
 }
+
+private fun accentName(accent: Accent): String = appString(
+    when (accent) {
+        Accent.GREEN -> R.string.accent_green
+        Accent.RED -> R.string.accent_red
+        Accent.BLUE -> R.string.accent_blue
+        Accent.YELLOW -> R.string.accent_yellow
+        Accent.MONO -> R.string.accent_mono
+    }
+)
 
 // 72500 grams -> "72.5"
 private fun formatKg(grams: UInt): String = "%.1f".format(grams.toDouble() / 1000)

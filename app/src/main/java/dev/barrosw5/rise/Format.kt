@@ -3,9 +3,12 @@ package dev.barrosw5.rise
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -32,11 +35,12 @@ fun formatDuration(totalSeconds: Int): String {
 @Composable
 fun ExerciseThumb(path: String?, size: Dp = 56.dp, modifier: Modifier = Modifier) {
     if (path != null) {
-        ExerciseImage(path = path, modifier = modifier.size(size))
+        ExerciseImage(path = path, modifier = modifier.size(size).clip(RoundedCornerShape(8.dp)))
     } else {
         Box(
             modifier = modifier
                 .size(size)
+                .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         )
     }
@@ -48,13 +52,14 @@ fun ExerciseThumb(path: String?, size: Dp = 56.dp, modifier: Modifier = Modifier
 fun ExerciseImage(
     path: String,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Crop
+    contentScale: ContentScale = ContentScale.Crop,
+    background: Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
     val imageStore = (LocalContext.current.applicationContext as RiseApplication).imageStore
     AsyncImage(
         model = imageStore.modelFor(path),
         contentDescription = null,
         contentScale = contentScale,
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+        modifier = modifier.background(background)
     )
 }

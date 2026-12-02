@@ -1,6 +1,7 @@
 package dev.barrosw5.rise
 
 import android.content.Context
+import dev.barrosw5.rise.ui.theme.Accent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +46,15 @@ class SettingsRepository(context: Context) {
         _language.value = language
     }
 
+    private val _accent = MutableStateFlow(Accent.fromName(prefs.getString(KEY_ACCENT, null)))
+    // The one colour of the app (green, red, blue or yellow); the rest is grey
+    val accent: StateFlow<Accent> = _accent.asStateFlow()
+
+    fun setAccent(accent: Accent) {
+        prefs.edit().putString(KEY_ACCENT, accent.name).apply()
+        _accent.value = accent
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         // apply() writes to disk in the background
         prefs.edit().putString(KEY_THEME, mode.name).apply()
@@ -59,6 +69,7 @@ class SettingsRepository(context: Context) {
 
     private companion object {
         const val KEY_THEME = "theme_mode"
+        const val KEY_ACCENT = "accent"
         const val KEY_LANGUAGE = "language"
         const val KEY_WEIGHT_STEP = "weight_step_kg"
         const val KEY_REST = "default_rest_seconds"

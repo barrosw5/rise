@@ -1,6 +1,8 @@
 package dev.barrosw5.rise
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
+import dev.barrosw5.rise.ui.theme.Accent
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -13,6 +15,7 @@ import uniffi.rise_core.DumbbellWeightMode
 import uniffi.rise_core.Sex
 import uniffi.rise_core.StoreException
 import uniffi.rise_core.UserProfile
+import java.io.IOException
 import kotlin.math.roundToLong
 
 sealed interface ProfileUiState {
@@ -30,13 +33,18 @@ sealed interface ProfileUiState {
 
 class ProfileViewModel(
     private val repository: RiseRepository,
-    private val settings: SettingsRepository
+    private val settings: SettingsRepository,
+    private val restTimer: RestTimer
 ) : ViewModel() {
 
     // The theme is not in Rust, so it does not go through the loading/saving states above
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
 
     fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
+
+    val accent: StateFlow<Accent> = settings.accent
+
+    fun setAccent(accent: Accent) = settings.setAccent(accent)
 
     val weightStepKg: StateFlow<Double> = settings.weightStepKg
 
@@ -85,6 +93,40 @@ class ProfileViewModel(
         write(appString(R.string.weight_saved)) { repository.addBodyWeight(grams) }
     }
 
+    // Erases the workouts, routines, profile and weights. Theme and language stay.
+    fun resetAllData() {
+        write(appString(R.string.reset_done)) {
+            repository.resetAllData()
+            // A rest that was running belongs to a workout that no longer exists
+            restTimer.cancel()
+        }
+    }
+
+    fun exportBackup(uri: Uri) = backupWrite(appString(R.string.backup_saved)) {
+        repository.exportBackupTo(uri)
+    }
+
+    fun importBackup(uri: Uri) = backupWrite(appString(R.string.backup_restored)) {
+        repository.importBackupFrom(uri)
+        // The running rest (if any) belonged to the old data
+        restTimer.cancel()
+    }
+
+    // Like write(), but a bad file is explained, and a file that cannot be read is an IOException
+    private fun backupWrite(successMessage: String, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            val message = try {
+                action()
+                successMessage
+            } catch (e: StoreException) {
+                appString(R.string.backup_invalid, storeMessage(e, R.string.save_failed))
+            } catch (e: IOException) {
+                appString(R.string.backup_file_error)
+            }
+            refresh(message)
+        }
+    }
+
     // Runs a write, then reads everything again with a message for the user
     private fun write(successMessage: String, action: suspend () -> Unit) {
         viewModelScope.launch {
@@ -124,7 +166,7 @@ class ProfileViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = riseApplication()
-                ProfileViewModel(app.repository, app.settings)
+                ProfileViewModel(app.repository, app.settings, app.restTimer)
             }
         }
     }

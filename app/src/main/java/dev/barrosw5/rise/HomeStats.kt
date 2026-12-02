@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,43 +71,62 @@ class HomeStatsViewModel(private val repository: RiseRepository) : ViewModel() {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun HomeStatsSection(stats: HomeStats, modifier: Modifier = Modifier) {
+fun HomeStatsSection(stats: HomeStats, onOpenStats: () -> Unit, modifier: Modifier = Modifier) {
     val summary = stats.summary
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(appString(R.string.last_7_days), style = MaterialTheme.typography.titleMedium)
-        WeekStrip(activeDays = summary.activeDays.toSet(), today = stats.todayDay)
+        SectionHeader(
+            appString(R.string.home_this_week),
+            action = appString(R.string.home_see_stats),
+            onAction = onOpenStats
+        )
+        Panel {
+            WeekStrip(activeDays = summary.activeDays.toSet(), today = stats.todayDay)
+            val trained = summary.activeDays.count { it in stats.todayDay - 6..stats.todayDay }
+            Text(
+                appString(R.string.home_days_trained, trained),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
-        Text(appString(R.string.last_30_days), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(appString(R.string.stat_workouts), summary.workouts.toString(), Modifier.weight(1f))
-            StatTile(appString(R.string.stat_sets), summary.sets.toString(), Modifier.weight(1f))
-            StatTile(appString(R.string.stat_time), formatTotalTime(summary.totalSeconds.toInt()), Modifier.weight(1f))
+        SectionHeader(appString(R.string.last_30_days))
+        if (summary.workouts == 0u) {
+            EmptyNote(appString(R.string.home_quiet_month))
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile(appString(R.string.stat_workouts), summary.workouts.toString(), Modifier.weight(1f), accent = true)
+                StatTile(appString(R.string.stat_sets), summary.sets.toString(), Modifier.weight(1f))
+                StatTile(appString(R.string.stat_time), formatTotalTime(summary.totalSeconds.toInt()), Modifier.weight(1f))
+            }
         }
 
         if (summary.muscles.isNotEmpty()) {
-            Text(appString(R.string.sets_by_muscle), style = MaterialTheme.typography.titleMedium)
-            val most = summary.muscles.maxOf { it.sets }.coerceAtLeast(1u)
-            summary.muscles.take(6).forEach { entry ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(entry.muscle.pretty(), modifier = Modifier.weight(0.38f))
-                    LinearProgressIndicator(
-                        progress = { entry.sets.toFloat() / most.toFloat() },
-                        modifier = Modifier.weight(0.5f)
-                    )
-                    Text(entry.sets.toString(), modifier = Modifier.weight(0.12f))
+            SectionHeader(appString(R.string.sets_by_muscle))
+            Panel {
+                val most = summary.muscles.maxOf { it.sets }.coerceAtLeast(1u)
+                summary.muscles.take(6).forEach { entry ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row {
+                            Text(
+                                entry.muscle.pretty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(entry.sets.toString(), style = MaterialTheme.typography.titleSmall)
+                        }
+                        MeterBar(entry.sets.toFloat() / most.toFloat())
+                    }
                 }
             }
         }
     }
 }
 
-// Seven circles, one per day, today on the right. A filled circle is a day you trained.
+// Seven squares, one per day, today on the right. A filled square is a day you trained.
 @Composable
 private fun WeekStrip(activeDays: Set<Long>, today: Long) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -121,29 +138,32 @@ private fun WeekStrip(activeDays: Set<Long>, today: Long) {
             }
             val weekdayName = DateFormatSymbols.getInstance().shortWeekdays[
                 calendar.get(Calendar.DAY_OF_WEEK)
-            ].removeSuffix(".").take(3).replaceFirstChar { it.uppercase() }
+            ].removeSuffix(".").take(1).uppercase()
             val trained = day in activeDays
-            val circle = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(
-                    if (trained) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant
-                )
-                .let {
-                    // Today gets a ring, so you know where the week ends
-                    if (day == today) it.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                    else it
-                }
+            val isToday = day == today
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(weekdayName, style = MaterialTheme.typography.labelSmall)
-                Box(modifier = circle, contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    weekdayName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isToday) colors.onSurface else colors.onSurfaceVariant
+                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (trained) colors.primary else colors.surfaceVariant)
+                        // Today gets a frame, so you know where the week ends
+                        .let { if (isToday) it.border(2.dp, colors.onSurface, RoundedCornerShape(8.dp)) else it },
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
                         calendar.get(Calendar.DAY_OF_MONTH).toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (trained) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (trained) colors.onPrimary else colors.onSurfaceVariant
                     )
                 }
             }
@@ -151,18 +171,8 @@ private fun WeekStrip(activeDays: Set<Long>, today: Long) {
     }
 }
 
-@Composable
-private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineSmall)
-            Text(label, style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}
-
 // 3600 -> "1h", 5400 -> "1h 30m", 1500 -> "25m"
-private fun formatTotalTime(totalSeconds: Int): String {
+fun formatTotalTime(totalSeconds: Int): String {
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
     return when {

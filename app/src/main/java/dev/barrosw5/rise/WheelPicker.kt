@@ -73,8 +73,8 @@ fun WheelPicker(
                 .fillMaxWidth()
                 .height(ItemHeight)
                 .background(
-                    MaterialTheme.colorScheme.secondaryContainer,
-                    RoundedCornerShape(12.dp)
+                    MaterialTheme.colorScheme.primaryContainer,
+                    RoundedCornerShape(10.dp)
                 )
         )
         LazyColumn(
