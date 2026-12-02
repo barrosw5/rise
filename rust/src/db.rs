@@ -573,6 +573,28 @@ pub fn add_set(
     Ok(conn.last_insert_rowid())
 }
 
+// Puts a deleted set back with the SAME position and time (used by "undo").
+// It gets a new id, because the old row is gone.
+pub fn restore_set(conn: &Connection, set: &SetEntry) -> Result<i64, rusqlite::Error> {
+    let (weight, reps, duration) = set_value_to_columns(&set.value);
+    conn.execute(
+        "INSERT INTO set_entry (
+             workout_exercise_id, position, set_type,
+             weight_grams, reps, duration_seconds, logged_at
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
+        rusqlite::params![
+            set.workout_exercise_id,
+            set.position,
+            set_type_to_str(set.set_type),
+            weight,
+            reps,
+            duration,
+            set.logged_at
+        ],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
 // Returns how many rows changed (0 = set not found)
 pub fn update_set(
     conn: &Connection,
@@ -602,7 +624,7 @@ pub fn list_sets(
         "SELECT id, workout_exercise_id, position, set_type,
                 weight_grams, reps, duration_seconds, logged_at
          FROM set_entry WHERE workout_exercise_id = ?1
-         ORDER BY position ASC;",
+         ORDER BY position ASC, id ASC;",
     )?;
 
     stmt.query_map([workout_exercise_id], row_to_set_entry)?
@@ -844,6 +866,15 @@ impl RiseStore {
         Ok(())
     }
 
+    // Undo of delete_set: inserts the set again in its old position
+    pub fn restore_set(&self, set: SetEntry) -> Result<i64, StoreError> {
+        if !validate_set_value(&set.value) {
+            return Err(StoreError::Validation("invalid set values".to_string()));
+        }
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(restore_set(&conn, &set)?)
+    }
+
     pub fn delete_set(&self, set_id: i64) -> Result<(), StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
         if delete_set(&conn, set_id)? == 0 {
@@ -1068,6 +1099,18 @@ mod tests {
         assert_eq!(delete_set(&conn, set_a).expect("should delete"), 1);
         assert_eq!(list_sets(&conn, we_curl).expect("should list").len(), 1);
         assert_eq!(delete_set(&conn, set_a).expect("should not fail"), 0);
+
+        // Undo: a deleted set comes back in the same place, with the same values
+        let before = list_sets(&conn, we_curl).expect("should list");
+        let deleted = before[0].clone();
+        delete_set(&conn, deleted.id).expect("should delete");
+        let new_id = restore_set(&conn, &deleted).expect("should restore");
+        let after = list_sets(&conn, we_curl).expect("should list");
+        assert_eq!(after.len(), before.len());
+        assert_ne!(new_id, deleted.id);
+        assert_eq!(after[0].position, deleted.position);
+        assert_eq!(after[0].value, deleted.value);
+        assert_eq!(after[0].logged_at, deleted.logged_at);
 
         // The other kinds of set round-trip too
         let hold = SetValue::Time {
