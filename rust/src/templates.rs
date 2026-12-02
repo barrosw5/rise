@@ -342,6 +342,13 @@ impl RiseStore {
         Ok(new_workout_id)
     }
 
+    // Shows the starter routines in "pt" or "en" (see starter.rs). Edited routines are kept.
+    pub fn localize_starter_templates(&self, language: String) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        crate::starter::localize_starters(&conn, &language)?;
+        Ok(())
+    }
+
     // Turns a suggested set into a real one, stamping the time it was confirmed
     pub fn confirm_set(&self, set_id: i64, confirmed_at: i64) -> Result<(), StoreError> {
         let conn = self.lock()?;
@@ -557,6 +564,49 @@ mod tests {
         // A starter routine can be deleted like any other
         store.delete_template(push.id).expect("should delete");
         assert!(store.get_template(push.id).expect("read").is_none());
+    }
+
+    #[test]
+    fn starter_routines_follow_the_language_but_not_the_users_edits() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let names = |s: &RiseStore| -> Vec<String> {
+            s.list_templates()
+                .expect("list")
+                .into_iter()
+                .map(|t| t.name)
+                .collect()
+        };
+
+        store
+            .localize_starter_templates("pt".to_string())
+            .expect("pt");
+        let pt = names(&store);
+        assert!(pt.contains(&"Pernas".to_string()));
+        assert!(pt.contains(&"Abdominais".to_string()));
+        assert!(!pt.contains(&"Legs".to_string()));
+
+        // And back again
+        store
+            .localize_starter_templates("en".to_string())
+            .expect("en");
+        assert!(names(&store).contains(&"Legs".to_string()));
+
+        // A routine the user renamed keeps their name in every language
+        let legs = store
+            .list_templates()
+            .expect("list")
+            .into_iter()
+            .find(|t| t.name == "Legs")
+            .expect("Legs");
+        store
+            .update_template(legs.id, "My leg day".to_string(), legs.notes.clone())
+            .expect("rename");
+        store
+            .localize_starter_templates("pt".to_string())
+            .expect("pt");
+        let after = names(&store);
+        assert!(after.contains(&"My leg day".to_string()));
+        assert!(!after.contains(&"Pernas".to_string()));
     }
 
     #[test]

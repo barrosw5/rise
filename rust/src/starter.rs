@@ -13,6 +13,9 @@ struct Item {
 struct Starter {
     name: &'static str,
     notes: &'static str,
+    // The same texts in Portuguese from Portugal (used by localize_starters)
+    name_pt: &'static str,
+    notes_pt: &'static str,
     items: &'static [Item],
 }
 
@@ -40,6 +43,8 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Push",
         notes: "Chest, shoulders and triceps. 3 sets of 10.",
+        name_pt: "Push (empurrar)",
+        notes_pt: "Peito, ombros e tríceps. 3 séries de 10.",
         items: &[
             reps("Barbell_Bench_Press_-_Medium_Grip", 90),
             reps("Incline_Dumbbell_Press", 90),
@@ -52,6 +57,8 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Pull",
         notes: "Back and biceps. 3 sets of 10.",
+        name_pt: "Pull (puxar)",
+        notes_pt: "Costas e bíceps. 3 séries de 10.",
         items: &[
             reps("Bent_Over_Barbell_Row", 90),
             reps("Wide-Grip_Lat_Pulldown", 90),
@@ -64,6 +71,8 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Legs",
         notes: "Quads, hamstrings, glutes and calves. 3 sets of 10.",
+        name_pt: "Pernas",
+        notes_pt: "Quadríceps, isquiotibiais, glúteos e gémeos. 3 séries de 10.",
         items: &[
             reps("Barbell_Squat", 120),
             reps("Romanian_Deadlift", 120),
@@ -76,6 +85,8 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Flexibility",
         notes: "Full-body stretching. 3 holds of 30 seconds each.",
+        name_pt: "Flexibilidade",
+        notes_pt: "Alongamentos de corpo inteiro. 3 manutenções de 30 segundos cada.",
         items: &[
             hold("Hamstring_Stretch", 15),
             hold("Kneeling_Hip_Flexor", 15),
@@ -89,6 +100,8 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Abs",
         notes: "Core. 3 sets of 10, and 30-second holds for the plank and side bridge.",
+        name_pt: "Abdominais",
+        notes_pt: "Core. 3 séries de 10, e 30 segundos na prancha e na ponte lateral.",
         items: &[
             reps("Crunches", 45),
             reps("Cable_Crunch", 60),
@@ -102,6 +115,8 @@ const STARTERS: &[Starter] = &[
         name: "Knee recovery",
         notes: "Gentle, low-impact work around the knee. Keep it pain-free and light. \
                 This is a general idea, not medical advice: ask a physiotherapist first.",
+        name_pt: "Recuperação do joelho",
+        notes_pt: "Trabalho suave e de baixo impacto à volta do joelho. Sem dor e com carga leve. É uma ideia geral, não aconselhamento médico: fala primeiro com um fisioterapeuta.",
         items: &[
             // A 5-minute warm-up on the stationary bike, as one timed set
             Item {
@@ -159,5 +174,32 @@ pub fn seed_starter_templates(conn: &Connection) -> Result<(), rusqlite::Error> 
     }
     tx.execute_batch("PRAGMA user_version = 4;")?;
     tx.commit()?;
+    Ok(())
+}
+
+// Shows the starter routines in the chosen language ("pt" or "en"). A routine is changed only
+// while its name AND description are still exactly the ones the app wrote, in either language,
+// so anything the user renamed or edited is never touched.
+pub fn localize_starters(conn: &Connection, language: &str) -> Result<(), rusqlite::Error> {
+    let portuguese = language == "pt";
+    for starter in STARTERS {
+        let (target_name, target_notes) = if portuguese {
+            (starter.name_pt, starter.notes_pt)
+        } else {
+            (starter.name, starter.notes)
+        };
+        for (old_name, old_notes) in [
+            (starter.name, starter.notes),
+            (starter.name_pt, starter.notes_pt),
+        ] {
+            if (old_name, old_notes) == (target_name, target_notes) {
+                continue;
+            }
+            conn.execute(
+                "UPDATE template SET name = ?1, notes = ?2 WHERE name = ?3 AND notes = ?4;",
+                params![target_name, target_notes, old_name, old_notes],
+            )?;
+        }
+    }
     Ok(())
 }
