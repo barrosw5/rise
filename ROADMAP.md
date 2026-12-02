@@ -469,9 +469,9 @@ template          set_entry              (optional template_id)
 
 - [x] Create, edit and reorder templates
 - [x] Start a workout from a template
-- [ ] Copy the last workout (in a transaction; copied sets only count once confirmed)
-- [ ] Show "last time you did X" next to each exercise
-- [ ] Pre-fill the set with those values
+- [x] Copy the last workout (in a transaction; copied sets only count once confirmed)
+- [x] Show "last time you did X" next to each exercise
+- [x] Pre-fill the set with those values
 - [ ] Rest timer based on the end time, not on an in-memory counter
 - [ ] Notification when rest ends: ask for permission and test with the screen locked (check the current alarm rules in the Android docs)
 

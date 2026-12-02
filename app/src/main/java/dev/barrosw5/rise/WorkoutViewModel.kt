@@ -92,6 +92,10 @@ class WorkoutViewModel(
         write(onSuccess = onSaved) { repository.updateSet(setId, setType, value) }
     }
 
+    fun confirmSet(setId: Long) {
+        write { repository.confirmSet(setId) }
+    }
+
     // Deletes now, but remembers the set so "Undo" can bring it back
     fun deleteSet(set: SetEntry) {
         write(onSuccess = { rememberDeleted(set) }) { repository.deleteSet(set.id) }

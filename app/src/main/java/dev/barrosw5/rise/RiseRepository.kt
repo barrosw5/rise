@@ -41,7 +41,11 @@ data class WorkoutExerciseItem(
     val exerciseId: String,
     val name: String,
     val logType: LogType,
-    val sets: List<SetEntry>
+    val sets: List<SetEntry>,
+    // The sets of the last finished workout that had this exercise (empty: first time)
+    val lastTime: List<SetEntry>,
+    // Rest wanted after a set, taken from the routine this workout was started from
+    val restSeconds: Int?
 )
 
 // What the workout screen needs: the unfinished workout and its exercises
@@ -191,13 +195,21 @@ class RiseRepository(private val dbPath: String) {
     // Null when there is no unfinished workout
     suspend fun loadActiveWorkout(): WorkoutDetail? = withContext(Dispatchers.IO) {
         val workout = store.getActiveWorkout() ?: return@withContext null
+        // exercise id -> rest seconds, when the workout came from a routine
+        val restByExercise = workout.templateId
+            ?.let { store.listTemplateExercises(it) }
+            ?.associate { it.exerciseId to it.restSeconds?.toInt() }
+            ?: emptyMap()
+
         val exercises = store.listWorkoutExercises(workout.id).map { entry ->
             WorkoutExerciseItem(
                 id = entry.id,
                 exerciseId = entry.exerciseId,
                 name = store.getExercise(entry.exerciseId).name,
                 logType = store.exerciseLogType(entry.exerciseId),
-                sets = store.listSets(entry.id)
+                sets = store.listSets(entry.id),
+                lastTime = store.lastPerformance(entry.exerciseId),
+                restSeconds = restByExercise[entry.exerciseId]
             )
         }
         WorkoutDetail(workout.id, workout.name, workout.startedAt, exercises)
@@ -217,6 +229,11 @@ class RiseRepository(private val dbPath: String) {
         withContext(Dispatchers.IO) {
             store.addSet(workoutExerciseId, setType, value, nowSeconds())
         }
+
+    // A suggested set (copied from an old workout) becomes a real one
+    suspend fun confirmSet(setId: Long) = withContext(Dispatchers.IO) {
+        store.confirmSet(setId, nowSeconds())
+    }
 
     suspend fun updateSet(setId: Long, setType: SetType, value: SetValue) =
         withContext(Dispatchers.IO) {

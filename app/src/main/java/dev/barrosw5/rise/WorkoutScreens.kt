@@ -193,7 +193,8 @@ fun WorkoutScreen(
                                     setId, item.logType, weight, reps, seconds, warmUp, onSaved
                                 )
                             },
-                            onDeleteSet = viewModel::deleteSet
+                            onDeleteSet = viewModel::deleteSet,
+                            onConfirmSet = viewModel::confirmSet
                         )
                     }
 
@@ -217,14 +218,16 @@ private fun ExerciseCard(
         setId: Long, weight: String, reps: String, seconds: String,
         warmUp: Boolean, onSaved: () -> Unit
     ) -> Unit,
-    onDeleteSet: (SetEntry) -> Unit
+    onDeleteSet: (SetEntry) -> Unit,
+    onConfirmSet: (Long) -> Unit
 ) {
     // The set being edited, or null when no editor is open
     var editing by remember { mutableStateOf<SetEntry?>(null) }
 
-    // The fields start with the values of the last set, so repeating it is one tap.
-    // `remember(key)` resets them whenever the last set changes (a new set was saved).
-    val last = item.sets.lastOrNull()
+    // The fields start with the values of the last confirmed set of this workout, so
+    // repeating it is one tap. With no set yet, they start with what you did last time.
+    // `remember(key)` resets them whenever that set changes (a new set was saved).
+    val last = item.sets.lastOrNull { it.confirmed } ?: item.lastTime.lastOrNull()
     var weight by remember(last?.id) { mutableStateOf(initialWeight(last)) }
     var reps by remember(last?.id) { mutableStateOf(initialReps(last)) }
     var seconds by remember(last?.id) { mutableStateOf(initialSeconds(last)) }
@@ -237,12 +240,28 @@ private fun ExerciseCard(
         ) {
             Text(item.name, style = MaterialTheme.typography.titleMedium)
 
-            item.sets.forEachIndexed { index, set ->
-                // Tap a set to edit or delete it
+            if (item.lastTime.isNotEmpty()) {
                 Text(
-                    "${index + 1}. ${describeSet(set)}",
-                    modifier = Modifier.clickable { editing = set }
+                    "Last time: " + item.lastTime.joinToString(" | ") { describeSet(it) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            item.sets.forEachIndexed { index, set ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Tap a set to edit or delete it
+                    Text(
+                        "${index + 1}. ${describeSet(set)}" + if (set.confirmed) "" else "  (planned)",
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { editing = set }
+                    )
+                    // A copied set only counts once you confirm you really did it
+                    if (!set.confirmed) {
+                        TextButton(onClick = { onConfirmSet(set.id) }) { Text("Done") }
+                    }
+                }
             }
 
             // Only the fields this exercise needs
