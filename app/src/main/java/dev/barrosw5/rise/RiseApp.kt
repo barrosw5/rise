@@ -25,8 +25,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -93,6 +96,13 @@ fun RiseApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    // Created here, outside the NavHost, so it belongs to the whole app: it checks for a new
+    // version once when the app opens, and Home and Profile both see the same answer.
+    val updateViewModel: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory)
+    val updateState by updateViewModel.state.collectAsState()
+    // Set when the user taps the notice on Home, so Profile scrolls to the update button
+    var showUpdate by remember { mutableStateOf(false) }
+
     // Opens a tab the way the bottom bar does (also used by "See stats" on Home)
     val openTab: (String) -> Unit = { route ->
         navController.navigate(route) {
@@ -124,7 +134,12 @@ fun RiseApp() {
                 HomeScreen(
                     onOpenWorkout = { navController.navigate(Routes.WORKOUT) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                    onOpenStats = { openTab(Routes.STATS) }
+                    onOpenStats = { openTab(Routes.STATS) },
+                    update = updateState.newRelease,
+                    onOpenUpdate = {
+                        showUpdate = true
+                        openTab(Routes.PROFILE)
+                    }
                 )
             }
             composable(Routes.WORKOUTS) {
@@ -139,7 +154,16 @@ fun RiseApp() {
             composable(Routes.STATS) {
                 StatsScreen(onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) })
             }
-            composable(Routes.PROFILE) { ProfileScreen() }
+            composable(Routes.PROFILE) {
+                ProfileScreen(
+                    updateState = updateState,
+                    currentVersion = updateViewModel.currentVersion,
+                    onCheckUpdate = { updateViewModel.check(manual = true) },
+                    onDownloadUpdate = updateViewModel::download,
+                    scrollToUpdate = showUpdate,
+                    onScrolledToUpdate = { showUpdate = false }
+                )
+            }
 
             composable(Routes.EXERCISES) {
                 Column {

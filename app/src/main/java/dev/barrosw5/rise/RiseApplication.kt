@@ -29,6 +29,8 @@ class RiseApplication : Application() {
 
     val restTimer: RestTimer by lazy { RestTimer(this) }
 
+    val updates: UpdateRepository by lazy { UpdateRepository() }
+
     val repository: RiseRepository by lazy {
         val dbFile = getDatabasePath("rise.db")
         dbFile.parentFile?.mkdirs()

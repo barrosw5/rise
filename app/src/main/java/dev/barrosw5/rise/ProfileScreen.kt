@@ -26,6 +26,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +71,13 @@ import java.util.Locale
 // The screen only observes the state and forwards what the user does
 @Composable
 fun ProfileScreen(
+    updateState: UpdateUiState,
+    currentVersion: String,
+    onCheckUpdate: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    // True when the user came from the notice on Home: scroll down to the update section
+    scrollToUpdate: Boolean,
+    onScrolledToUpdate: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
@@ -90,6 +110,12 @@ fun ProfileScreen(
             onWeightStepChange = viewModel::setWeightStepKg,
             restSeconds = restSeconds,
             onRestSecondsChange = viewModel::setDefaultRestSeconds,
+            updateState = updateState,
+            currentVersion = currentVersion,
+            onCheckUpdate = onCheckUpdate,
+            onDownloadUpdate = onDownloadUpdate,
+            scrollToUpdate = scrollToUpdate,
+            onScrolledToUpdate = onScrolledToUpdate,
             modifier = modifier
         )
     }
@@ -115,9 +141,28 @@ private fun ProfileContent(
     onWeightStepChange: (Double) -> Unit,
     restSeconds: Int,
     onRestSecondsChange: (Int) -> Unit,
+    updateState: UpdateUiState,
+    currentVersion: String,
+    onCheckUpdate: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    scrollToUpdate: Boolean,
+    onScrolledToUpdate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+
+    // Marks the update section, so we can ask the scroll area to bring it into view
+    val updateRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(scrollToUpdate) {
+        if (scrollToUpdate) {
+            // Wait one frame so the section has been measured and placed
+            withFrameNanos { }
+            updateRequester.bringIntoView()
+            onScrolledToUpdate()
+        }
+    }
+
     // Form fields live here while the user types. `remember(profile)` resets them
     // to the saved values whenever a new profile arrives from Rust.
     var sex by remember(profile) { mutableStateOf(profile?.sex) }
@@ -377,6 +422,90 @@ private fun ProfileContent(
             }
         }
 
+        // ---- Updates: ask GitHub for the latest release. The version in use is shown below.
+        SectionHeader(appString(R.string.updates_title))
+        Panel(modifier = Modifier.bringIntoViewRequester(updateRequester)) {
+            // The button takes the free width; the GitHub icon sits next to it
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                when (updateState) {
+                    // A newer version exists: download it (also the "try again" after a failure)
+                    is UpdateUiState.Available -> AccentButton(
+                        appString(R.string.update_install, updateState.release.version),
+                        onClick = onDownloadUpdate,
+                        modifier = Modifier.weight(1f)
+                    )
+                    is UpdateUiState.DownloadFailed -> AccentButton(
+                        appString(R.string.update_retry),
+                        onClick = onDownloadUpdate,
+                        modifier = Modifier.weight(1f)
+                    )
+                    is UpdateUiState.Downloading -> GhostButton(
+                        appString(R.string.update_downloading, updateState.percent),
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Downloaded: hand the file to the Android installer
+                    is UpdateUiState.ReadyToInstall -> AccentButton(
+                        appString(R.string.update_ready, updateState.release.version),
+                        onClick = { installApk(context, updateState.apk) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    else -> {
+                        val checking = updateState == UpdateUiState.Checking
+                        GhostButton(
+                            appString(if (checking) R.string.update_checking else R.string.update_check),
+                            onClick = onCheckUpdate,
+                            enabled = !checking,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                // Opens the project page in the browser
+                IconButton(onClick = { uriHandler.openUri(REPO_URL) }) {
+                    Icon(
+                        RiseIcons.GitHub,
+                        contentDescription = appString(R.string.open_github),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            // The answer of the last check
+            when (updateState) {
+                UpdateUiState.UpToDate -> Text(
+                    appString(R.string.update_up_to_date),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                UpdateUiState.Failed -> Text(
+                    appString(R.string.update_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                is UpdateUiState.DownloadFailed -> Text(
+                    appString(R.string.update_download_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                is UpdateUiState.ReadyToInstall -> Text(
+                    appString(R.string.update_allow_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                else -> Unit
+            }
+            // The version installed on this phone, right under the button
+            Text(
+                appString(R.string.update_current_version, currentVersion),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
         // Dangerous action, at the very end and behind a confirmation
         SectionHeader(appString(R.string.reset_title))
         Panel(modifier = Modifier.padding(bottom = 16.dp)) {
@@ -393,8 +522,41 @@ private fun ProfileContent(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+
+        // The name is a link to the author's GitHub page
+        MadeBy(modifier = Modifier.padding(bottom = 24.dp))
     }
 }
+
+// "Made by barrosw5", with the name as a link. The sentence comes from strings.xml (so it is
+// translated), and we find where the name sits in it to give only the name the link.
+@Composable
+private fun MadeBy(modifier: Modifier = Modifier) {
+    val sentence = appString(R.string.made_by, AUTHOR)
+    val start = sentence.indexOf(AUTHOR)
+    val linkColor = MaterialTheme.colorScheme.primary
+    val text = buildAnnotatedString {
+        append(sentence.substring(0, start))
+        withLink(
+            LinkAnnotation.Url(
+                AUTHOR_URL,
+                TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+            )
+        ) { append(AUTHOR) }
+        append(sentence.substring(start + AUTHOR.length))
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+private const val AUTHOR = "barrosw5"
+private const val AUTHOR_URL = "https://github.com/barrosw5"
+private const val REPO_URL = "https://github.com/barrosw5/rise"
 
 // The small grey name above a group of choices
 @Composable

@@ -512,16 +512,16 @@ A app pergunta ao GitHub qual é a última release. O repo é público, por isso
 
 ### A. Avisar
 
-- [ ] Comparar versões em Rust, com testes
-- [ ] Adicionar a permissão `INTERNET`
-- [ ] Ler a última release do GitHub fora da thread da UI
-- [ ] Mostrar um aviso quando houver versão nova e abrir o download no browser
+- [x] Comparar versões em Rust, com testes
+- [x] Adicionar a permissão `INTERNET`
+- [x] Ler a última release do GitHub fora da thread da UI
+- [x] Mostrar um aviso quando houver versão nova e abrir o download no browser
 - [ ] Confirmar que a app funciona normalmente sem rede
 
 ### B. Instalar
 
-- [ ] Descarregar o APK dentro da app
-- [ ] Abrir o instalador do Android (`FileProvider` e permissão para instalar apps)
+- [x] Descarregar o APK dentro da app
+- [x] Abrir o instalador do Android (`FileProvider` e permissão para instalar apps)
 - [ ] Publicar uma versão nova (subir o `versionCode`) e confirmar que atualiza sem perder dados
 
 **Feito quando:** uma versão nova chega ao telemóvel sem ires ao GitHub.

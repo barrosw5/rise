@@ -302,4 +302,20 @@
     <string name="suggestion_why_repeat">Uma série ficou pelas %1$d reps. Mantém o peso até todas chegarem a %2$d.</string>
     <string name="suggestion_note">Dupla progressão, de %1$d a %2$d reps. É só uma sugestão: nada muda sozinho.</string>
     <string name="about_exercise">Sobre o exercício</string>
+    <string name="update_available_title">Atualização disponível</string>
+    <string name="update_available_text">A versão %1$s está pronta. Toca para ver.</string>
+    <string name="updates_title">Atualizações</string>
+    <string name="update_check">Verificar atualizações</string>
+    <string name="update_checking">A verificar…</string>
+    <string name="update_install">Atualizar para %1$s</string>
+    <string name="update_up_to_date">Tens a versão mais recente.</string>
+    <string name="update_failed">Não foi possível verificar. Tens ligação à internet?</string>
+    <string name="update_current_version">Versão atual: %1$s</string>
+    <string name="update_downloading">A descarregar… %1$d%%</string>
+    <string name="open_github">Abrir a página do Rise no GitHub</string>
+    <string name="made_by">Feito por %1$s</string>
+    <string name="update_ready">Instalar %1$s</string>
+    <string name="update_retry">Tentar de novo</string>
+    <string name="update_download_failed">O download falhou. Verifica a ligação e tenta de novo.</string>
+    <string name="update_allow_hint">Da primeira vez, o Android pede para permitires que o Rise instale apps. Permite, volta cá e toca em Instalar outra vez. Os teus dados ficam guardados.</string>
 </resources>

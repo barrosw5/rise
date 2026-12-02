@@ -512,16 +512,16 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 
 ### A. Notify
 
-- [ ] Compare versions in Rust, with tests
-- [ ] Add the `INTERNET` permission
-- [ ] Read the latest GitHub release off the UI thread
-- [ ] Show a notice when there is a new version and open the download in the browser
+- [x] Compare versions in Rust, with tests
+- [x] Add the `INTERNET` permission
+- [x] Read the latest GitHub release off the UI thread
+- [x] Show a notice when there is a new version and open the download in the browser
 - [ ] Confirm the app works normally without a network
 
 ### B. Install
 
-- [ ] Download the APK inside the app
-- [ ] Open the Android installer (`FileProvider` and the permission to install apps)
+- [x] Download the APK inside the app
+- [x] Open the Android installer (`FileProvider` and the permission to install apps)
 - [ ] Publish a new version (raise `versionCode`) and confirm it updates without losing data
 
 **Done when:** a new version reaches the phone without you going to GitHub.

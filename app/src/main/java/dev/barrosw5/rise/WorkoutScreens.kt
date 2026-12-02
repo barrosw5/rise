@@ -69,6 +69,9 @@ fun HomeScreen(
     onOpenWorkout: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenHistory: () -> Unit,
+    // The newer release found on GitHub, or null when there is nothing to announce
+    update: LatestRelease?,
+    onOpenUpdate: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory),
     templatesViewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory),
@@ -88,6 +91,21 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         HomeHeader()
+
+        // In-app notice (no system notification). Tapping it leads to the update button.
+        if (update != null) {
+            Panel(highlighted = true, onClick = onOpenUpdate) {
+                Text(
+                    appString(R.string.update_available_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    appString(R.string.update_available_text, update.version),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
 
         when (val current = state) {
             WorkoutUiState.Loading -> EmptyNote(appString(R.string.loading))
