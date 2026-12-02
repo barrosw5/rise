@@ -8,6 +8,8 @@ class RiseApplication : Application() {
 
     // `by lazy` builds it the first time it is used. Only the path is stored here;
     // the database itself is opened later, on Dispatchers.IO.
+    val settings: SettingsRepository by lazy { SettingsRepository(this) }
+
     val repository: RiseRepository by lazy {
         val dbFile = getDatabasePath("rise.db")
         dbFile.parentFile?.mkdirs()

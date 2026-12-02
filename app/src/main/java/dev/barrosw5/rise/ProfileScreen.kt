@@ -36,6 +36,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
 
     when (val current = state) {
         ProfileUiState.Loading -> Text("Loading...", modifier = modifier.padding(16.dp))
@@ -46,6 +47,8 @@ fun ProfileScreen(
             message = current.message,
             onSaveProfile = viewModel::saveProfile,
             onAddWeight = viewModel::addBodyWeight,
+            themeMode = themeMode,
+            onThemeChange = viewModel::setThemeMode,
             modifier = modifier
         )
     }
@@ -58,6 +61,8 @@ private fun ProfileContent(
     message: String?,
     onSaveProfile: (Sex?, String, String, DumbbellWeightMode) -> Unit,
     onAddWeight: (String) -> Unit,
+    themeMode: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Form fields live here while the user types. `remember(profile)` resets them
@@ -78,6 +83,26 @@ private fun ProfileContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Profile", style = MaterialTheme.typography.headlineMedium)
+
+        // The theme applies immediately, with no Save button
+        Text("Theme", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = themeMode == ThemeMode.SYSTEM,
+                onClick = { onThemeChange(ThemeMode.SYSTEM) },
+                label = { Text("System") }
+            )
+            FilterChip(
+                selected = themeMode == ThemeMode.LIGHT,
+                onClick = { onThemeChange(ThemeMode.LIGHT) },
+                label = { Text("Light") }
+            )
+            FilterChip(
+                selected = themeMode == ThemeMode.DARK,
+                onClick = { onThemeChange(ThemeMode.DARK) },
+                label = { Text("Dark") }
+            )
+        }
 
         if (message != null) {
             Text(message, color = MaterialTheme.colorScheme.primary)

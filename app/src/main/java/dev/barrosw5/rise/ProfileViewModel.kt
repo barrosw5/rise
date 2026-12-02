@@ -28,7 +28,15 @@ sealed interface ProfileUiState {
     data class Error(val message: String) : ProfileUiState
 }
 
-class ProfileViewModel(private val repository: RiseRepository) : ViewModel() {
+class ProfileViewModel(
+    private val repository: RiseRepository,
+    private val settings: SettingsRepository
+) : ViewModel() {
+
+    // The theme is not in Rust, so it does not go through the loading/saving states above
+    val themeMode: StateFlow<ThemeMode> = settings.themeMode
+
+    fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
 
     private val _state = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
@@ -102,7 +110,10 @@ class ProfileViewModel(private val repository: RiseRepository) : ViewModel() {
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { ProfileViewModel(riseApplication().repository) }
+            initializer {
+                val app = riseApplication()
+                ProfileViewModel(app.repository, app.settings)
+            }
         }
     }
 }
