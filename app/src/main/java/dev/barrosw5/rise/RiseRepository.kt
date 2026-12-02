@@ -80,6 +80,9 @@ data class ExerciseFilters(
 // so the UI thread is never blocked by the database.
 class RiseRepository(private val dbPath: String) {
 
+    // "pt" or "en": names and instructions of the exercises come in this language
+    private fun language(): String = LocaleHelper.effectiveCode(RiseApplication.instance)
+
     // Opened on first use (always inside withContext(IO) below). `lazy` is thread-safe.
     private val store: RiseStore by lazy { RiseStore.open(dbPath) }
 
@@ -92,12 +95,13 @@ class RiseRepository(private val dbPath: String) {
                 forces = filters.forces,
                 levels = filters.levels,
                 mechanics = filters.mechanics,
-                categories = filters.categories
+                categories = filters.categories,
+                language = language()
             )
         }
 
     suspend fun getExercise(id: String): Exercise = withContext(Dispatchers.IO) {
-        store.getExercise(id)
+        store.getExercise(id, language())
     }
 
     suspend fun exerciseLogType(id: String): LogType = withContext(Dispatchers.IO) {
@@ -118,7 +122,7 @@ class RiseRepository(private val dbPath: String) {
     suspend fun loadTemplate(id: Long): TemplateDetail? = withContext(Dispatchers.IO) {
         val template = store.getTemplate(id) ?: return@withContext null
         val items = store.listTemplateExercises(id).map { item ->
-            val exercise = store.getExercise(item.exerciseId)
+            val exercise = store.getExercise(item.exerciseId, language())
             TemplateItem(
                 id = item.id,
                 exerciseId = item.exerciseId,
@@ -235,7 +239,7 @@ class RiseRepository(private val dbPath: String) {
             ?: emptyMap()
 
         val exercises = store.listWorkoutExercises(workout.id).map { entry ->
-            val exercise = store.getExercise(entry.exerciseId)
+            val exercise = store.getExercise(entry.exerciseId, language())
             WorkoutExerciseItem(
                 id = entry.id,
                 exerciseId = entry.exerciseId,
