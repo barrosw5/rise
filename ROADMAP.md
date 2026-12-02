@@ -449,7 +449,7 @@ template          set_entry              (optional template_id)
 - [x] Make those calls on `Dispatchers.IO`
 - [x] Represent screen state: loading, ready, error
 - [x] Read the data again after each save
-- [ ] Set up the base screen navigation in Compose and test the flow with your friend
+- [x] Set up the base screen navigation in Compose and test the flow with your friend
 - [x] Home screen: start or resume a workout (and quick access to profile/body weight)
 - [x] Exercise screen: create and pick
 - [x] Workout screen: add sets
@@ -479,6 +479,7 @@ template          set_entry              (optional template_id)
 - [x] Open the exercise details (instructions and images) from the workout
 - [x] Home summary: days trained (last 7), workouts, sets and time (last 30) and sets by muscle group
 - [x] Language: English and Portuguese from Portugal, chosen in the Profile
+- [x] Whole exercise catalogue (876 names and instructions) translated into Portuguese from Portugal; search finds both names, ignoring accents
 
 **Done when:** you start your usual workout in under 10 seconds.
 
@@ -596,7 +597,6 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 ## Later, only if needed
 
 - Exercise images (check their origin and licence first)
-- Translate the exercise catalogue (names and instructions) into Portuguese; the interface and the example routines are already translated
 - Progress charts
 - Progression ladders (for example, push-up variations)
 - lb units

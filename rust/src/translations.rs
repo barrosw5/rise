@@ -145,9 +145,8 @@ mod tests {
         assert_eq!(ex.name, "Meu Exercício");
     }
 
-    // Becomes the rule once every exercise is translated
+    // Every catalogue exercise must have a Portuguese translation
     #[test]
-    #[ignore = "enable when the translation of the catalogue is complete"]
     fn every_catalogue_exercise_has_a_portuguese_translation() {
         let done = translations();
         let missing: Vec<String> = list_exercises()

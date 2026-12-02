@@ -449,7 +449,7 @@ template          set_entry              (template_id opcional)
 - [x] Fazer essas chamadas com `Dispatchers.IO`
 - [x] Representar o estado do ecrã: a carregar, pronto, erro
 - [x] Voltar a ler os dados depois de cada gravação
-- [ ] Montar a navegação base entre ecrãs no Compose e testar o fluxo com o teu amigo
+- [x] Montar a navegação base entre ecrãs no Compose e testar o fluxo com o teu amigo
 - [x] Ecrã inicial: começar ou retomar um treino (e acesso rápido ao perfil/peso corporal)
 - [x] Ecrã de exercícios: criar e escolher
 - [x] Ecrã de treino: adicionar séries
@@ -479,6 +479,7 @@ template          set_entry              (template_id opcional)
 - [x] Abrir os detalhes do exercício (instruções e imagens) a partir do treino
 - [x] Resumo na Home: dias treinados (últimos 7), treinos, séries e tempo (últimos 30) e séries por grupo muscular
 - [x] Idioma: inglês e português de Portugal, à escolha no Perfil
+- [x] Catálogo de exercícios inteiro (876 nomes e instruções) traduzido para português de Portugal; a pesquisa encontra os dois nomes, ignorando acentos
 
 **Feito quando:** começas o treino habitual em menos de 10 segundos.
 
@@ -596,7 +597,6 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 ## Mais tarde, só se fizer falta
 
 - Imagens dos exercícios (confirmar primeiro a origem e a licença)
-- Traduzir o catálogo de exercícios (nomes e instruções) para português; a interface e os modelos de exemplo já estão traduzidos
 - Gráficos de progressão
 - Escadas de progressão (por exemplo, variantes de flexões)
 - Unidades em lb
