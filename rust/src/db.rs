@@ -629,8 +629,18 @@ impl RiseStore {
             LogType::Time => "Time",
         };
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
-        let id = create_custom_exercise(&conn, &name, log_type_str, &primary_muscles)?;
-        Ok(id)
+        match create_custom_exercise(&conn, &name, log_type_str, &primary_muscles) {
+            Ok(id) => Ok(id),
+            // The id comes from the name, so a repeated name breaks the PRIMARY KEY
+            Err(rusqlite::Error::SqliteFailure(err, _))
+                if err.code == rusqlite::ErrorCode::ConstraintViolation =>
+            {
+                Err(StoreError::Validation(
+                    "an exercise with this name already exists".to_string(),
+                ))
+            }
+            Err(other) => Err(other.into()),
+        }
     }
 
     // Saves the single user profile; `updated_at` is epoch seconds (UTC)
@@ -1174,6 +1184,14 @@ mod tests {
                 .iter()
                 .any(|ex| ex.name == "Barbell Deadlift")
         );
+
+        // The same name twice is a validation error, not a storage error
+        let duplicate = store.create_custom_exercise(
+            "My Unique Rise Curl".to_string(),
+            LogType::WeightReps,
+            vec![Muscle::Biceps],
+        );
+        assert!(matches!(duplicate, Err(StoreError::Validation(_))));
 
         // Empty name should fail validation
         let empty_err =
