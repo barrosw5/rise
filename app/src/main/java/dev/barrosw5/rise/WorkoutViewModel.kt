@@ -8,12 +8,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import uniffi.rise_core.LogType
+import uniffi.rise_core.SetType
+import uniffi.rise_core.SetValue
 import uniffi.rise_core.StoreException
+import kotlin.math.roundToLong
 
 // The three states of the workout screens. `workout` is null when nothing is in progress.
 sealed interface WorkoutUiState {
     data object Loading : WorkoutUiState
-    data class Ready(val workout: WorkoutDetail?) : WorkoutUiState
+    // `message` is feedback for the user, such as what was wrong with a set
+    data class Ready(val workout: WorkoutDetail?, val message: String? = null) : WorkoutUiState
     data class Error(val message: String) : WorkoutUiState
 }
 
@@ -38,6 +43,24 @@ class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
         write { repository.addExerciseToWorkout(workout.id, exerciseId) }
     }
 
+    // The screen sends the raw texts of the fields; the ViewModel turns them into a set
+    fun addSet(
+        workoutExerciseId: Long,
+        logType: LogType,
+        weightText: String,
+        repsText: String,
+        secondsText: String,
+        warmUp: Boolean
+    ) {
+        val value = buildSetValue(logType, weightText, repsText, secondsText)
+        if (value == null) {
+            showMessage("Fill in the fields of the set with numbers")
+            return
+        }
+        val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
+        write { repository.addSet(workoutExerciseId, setType, value) }
+    }
+
     fun finishWorkout(onFinished: () -> Unit) {
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
         write(onSuccess = onFinished) { repository.finishWorkout(workout.id) }
@@ -48,12 +71,45 @@ class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 action()
+            } catch (e: StoreException.Validation) {
+                // A wrong value (for example 0 reps) is not a crash: keep the screen, say why
+                showMessage(e.message ?: "Invalid value")
+                return@launch
             } catch (e: StoreException) {
                 _state.value = WorkoutUiState.Error(e.message ?: "Database error")
                 return@launch
             }
             load()
             onSuccess()
+        }
+    }
+
+    // Keeps the current workout on screen and adds a message on top of it
+    private fun showMessage(message: String) {
+        val workout = (_state.value as? WorkoutUiState.Ready)?.workout
+        _state.value = WorkoutUiState.Ready(workout, message)
+    }
+
+    // Which fields are needed depends on how the exercise is logged. Null = unreadable text.
+    private fun buildSetValue(
+        logType: LogType,
+        weightText: String,
+        repsText: String,
+        secondsText: String
+    ): SetValue? {
+        val reps = repsText.trim().toUIntOrNull()
+        val seconds = secondsText.trim().toUIntOrNull()
+        // Accepts 22.5 and 22,5
+        val kg = weightText.trim().replace(',', '.').toDoubleOrNull()
+
+        return when (logType) {
+            LogType.WEIGHT_REPS -> {
+                if (kg == null || kg < 0 || reps == null) return null
+                // Rust stores whole grams, so 22.5 kg becomes 22500
+                SetValue.WeightReps((kg * 1000).roundToLong().toUInt(), reps)
+            }
+            LogType.REPS_ONLY -> reps?.let { SetValue.RepsOnly(it) }
+            LogType.TIME -> seconds?.let { SetValue.Time(it) }
         }
     }
 

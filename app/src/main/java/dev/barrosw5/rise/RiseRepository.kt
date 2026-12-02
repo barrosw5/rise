@@ -9,10 +9,14 @@ import uniffi.rise_core.Equipment
 import uniffi.rise_core.Exercise
 import uniffi.rise_core.Force
 import uniffi.rise_core.Level
+import uniffi.rise_core.LogType
 import uniffi.rise_core.Mechanic
 import uniffi.rise_core.Muscle
 import uniffi.rise_core.NewExercise
 import uniffi.rise_core.RiseStore
+import uniffi.rise_core.SetEntry
+import uniffi.rise_core.SetType
+import uniffi.rise_core.SetValue
 import uniffi.rise_core.Sex
 import uniffi.rise_core.UserProfile
 
@@ -21,7 +25,8 @@ data class WorkoutExerciseItem(
     val id: Long,
     val exerciseId: String,
     val name: String,
-    val setCount: Int
+    val logType: LogType,
+    val sets: List<SetEntry>
 )
 
 // What the workout screen needs: the unfinished workout and its exercises
@@ -100,7 +105,8 @@ class RiseRepository(private val dbPath: String) {
                 id = entry.id,
                 exerciseId = entry.exerciseId,
                 name = store.getExercise(entry.exerciseId).name,
-                setCount = store.listSets(entry.id).size
+                logType = store.exerciseLogType(entry.exerciseId),
+                sets = store.listSets(entry.id)
             )
         }
         WorkoutDetail(workout.id, workout.name, workout.startedAt, exercises)
@@ -113,6 +119,12 @@ class RiseRepository(private val dbPath: String) {
     suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: String) =
         withContext(Dispatchers.IO) {
             store.addWorkoutExercise(workoutId, exerciseId)
+        }
+
+    // Saves one set right away
+    suspend fun addSet(workoutExerciseId: Long, setType: SetType, value: SetValue) =
+        withContext(Dispatchers.IO) {
+            store.addSet(workoutExerciseId, setType, value, nowSeconds())
         }
 
     suspend fun finishWorkout(workoutId: Long) = withContext(Dispatchers.IO) {

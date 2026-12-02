@@ -452,10 +452,10 @@ template          set_entry              (template_id opcional)
 - [ ] Montar a navegação base entre ecrãs no Compose e testar o fluxo com o teu amigo
 - [x] Ecrã inicial: começar ou retomar um treino (e acesso rápido ao perfil/peso corporal)
 - [x] Ecrã de exercícios: criar e escolher
-- [ ] Ecrã de treino: adicionar séries
+- [x] Ecrã de treino: adicionar séries
 - [ ] Input numérico grande, com botões +/− e incremento configurável
-- [ ] Mostrar os campos certos para cada tipo de exercício
-- [ ] Aceitar vírgula como separador decimal
+- [x] Mostrar os campos certos para cada tipo de exercício
+- [x] Aceitar vírgula como separador decimal
 - [ ] Editar uma série e anular um apagamento
 - [ ] Manter o ecrã ligado durante o treino
 

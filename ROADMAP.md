@@ -452,10 +452,10 @@ template          set_entry              (optional template_id)
 - [ ] Set up the base screen navigation in Compose and test the flow with your friend
 - [x] Home screen: start or resume a workout (and quick access to profile/body weight)
 - [x] Exercise screen: create and pick
-- [ ] Workout screen: add sets
+- [x] Workout screen: add sets
 - [ ] Large numeric input, with +/− buttons and a configurable step
-- [ ] Show the right fields for each exercise type
-- [ ] Accept a comma as the decimal separator
+- [x] Show the right fields for each exercise type
+- [x] Accept a comma as the decimal separator
 - [ ] Edit a set and undo a delete
 - [ ] Keep the screen on during the workout
 
