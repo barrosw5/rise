@@ -12,6 +12,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
+// 30 -> "30 s", 300 -> "5 min", 90 -> "1 min 30 s"
+fun formatDuration(totalSeconds: Int): String {
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return when {
+        minutes == 0 -> "$seconds s"
+        seconds == 0 -> "$minutes min"
+        else -> "$minutes min $seconds s"
+    }
+}
+
 // BODY_ONLY -> "Body only", LOWER_BACK -> "Lower back"
 fun Enum<*>.pretty(): String =
     name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }

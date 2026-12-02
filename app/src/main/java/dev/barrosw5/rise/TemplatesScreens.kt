@@ -271,10 +271,16 @@ private fun TemplateEditorContent(
                 Stepper("Sets", "$sets",
                     onMinus = { viewModel.updateTargets(item, sets - 1, value, rest) },
                     onPlus = { viewModel.updateTargets(item, sets + 1, value, rest) })
-                Stepper(if (timed) "Seconds" else "Reps", "$value",
-                    onMinus = { viewModel.updateTargets(item, sets, value - valueStep, rest) },
-                    onPlus = { viewModel.updateTargets(item, sets, value + valueStep, rest) })
-                Stepper("Rest", "$rest s",
+                if (timed) {
+                    // Minutes and seconds on two wheels
+                    Text("Time")
+                    DurationPicker(value, { viewModel.updateTargets(item, sets, it, rest) })
+                } else {
+                    Stepper("Reps", "$value",
+                        onMinus = { viewModel.updateTargets(item, sets, value - valueStep, rest) },
+                        onPlus = { viewModel.updateTargets(item, sets, value + valueStep, rest) })
+                }
+                Stepper("Rest", formatDuration(rest),
                     onMinus = { viewModel.updateTargets(item, sets, value, rest - 15) },
                     onPlus = { viewModel.updateTargets(item, sets, value, rest + 15) })
             }

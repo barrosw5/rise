@@ -320,9 +320,13 @@ private fun ExerciseCard(
 
             // What the routine asks for, for example "Target: 3 x 10" or "Target: 3 x 30 s"
             if (item.targetSets != null && item.targetValue != null) {
-                val unit = if (item.logType == LogType.TIME) " s" else ""
+                val target = if (item.logType == LogType.TIME) {
+                    formatDuration(item.targetValue)
+                } else {
+                    item.targetValue.toString()
+                }
                 Text(
-                    "Target: ${item.targetSets} x ${item.targetValue}$unit",
+                    "Target: ${item.targetSets} x $target",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -362,8 +366,9 @@ private fun ExerciseCard(
                 }
                 LogType.REPS_ONLY ->
                     NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
+                // Time is picked with two wheels (minutes and seconds), not typed
                 LogType.TIME ->
-                    NumberField("Seconds", seconds, step = 5.0, decimal = false) { seconds = it }
+                    DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
             }
 
             Row(
@@ -431,9 +436,7 @@ private fun EditSetDialog(
                     LogType.REPS_ONLY ->
                         NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
                     LogType.TIME ->
-                        NumberField("Seconds", seconds, step = 5.0, decimal = false) {
-                            seconds = it
-                        }
+                        DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
                 }
                 FilterChip(
                     selected = warmUp,
@@ -520,7 +523,7 @@ private fun describeSet(set: SetEntry): String {
     val text = when (val v = set.value) {
         is SetValue.WeightReps -> "${formatNumber(v.weightGrams.toDouble() / 1000)} kg x ${v.reps}"
         is SetValue.RepsOnly -> "${v.reps} reps"
-        is SetValue.Time -> "${v.durationSeconds} s"
+        is SetValue.Time -> formatDuration(v.durationSeconds.toInt())
     }
     return warm + text
 }
