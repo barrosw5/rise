@@ -37,6 +37,7 @@ fun ProfileScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
+    val weightStep by viewModel.weightStepKg.collectAsState()
 
     when (val current = state) {
         ProfileUiState.Loading -> Text("Loading...", modifier = modifier.padding(16.dp))
@@ -49,6 +50,8 @@ fun ProfileScreen(
             onAddWeight = viewModel::addBodyWeight,
             themeMode = themeMode,
             onThemeChange = viewModel::setThemeMode,
+            weightStep = weightStep,
+            onWeightStepChange = viewModel::setWeightStepKg,
             modifier = modifier
         )
     }
@@ -63,6 +66,8 @@ private fun ProfileContent(
     onAddWeight: (String) -> Unit,
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
+    weightStep: Double,
+    onWeightStepChange: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Form fields live here while the user types. `remember(profile)` resets them
@@ -102,6 +107,18 @@ private fun ProfileContent(
                 onClick = { onThemeChange(ThemeMode.DARK) },
                 label = { Text("Dark") }
             )
+        }
+
+        // Used by the + and - buttons when you log a set
+        Text("Weight step in a workout (kg)", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1.0, 1.25, 2.5, 5.0).forEach { step ->
+                FilterChip(
+                    selected = weightStep == step,
+                    onClick = { onWeightStepChange(step) },
+                    label = { Text(step.toString()) }
+                )
+            }
         }
 
         if (message != null) {

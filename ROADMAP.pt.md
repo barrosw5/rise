@@ -453,11 +453,11 @@ template          set_entry              (template_id opcional)
 - [x] Ecrã inicial: começar ou retomar um treino (e acesso rápido ao perfil/peso corporal)
 - [x] Ecrã de exercícios: criar e escolher
 - [x] Ecrã de treino: adicionar séries
-- [ ] Input numérico grande, com botões +/− e incremento configurável
+- [x] Input numérico grande, com botões +/− e incremento configurável
 - [x] Mostrar os campos certos para cada tipo de exercício
 - [x] Aceitar vírgula como separador decimal
-- [ ] Editar uma série e anular um apagamento
-- [ ] Manter o ecrã ligado durante o treino
+- [x] Editar uma série e anular um apagamento
+- [x] Manter o ecrã ligado durante o treino
 
 **Feito quando:** fazes um treino real completo e repetir uma série exige no máximo 2 toques.
 

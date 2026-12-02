@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import uniffi.rise_core.LogType
+import uniffi.rise_core.SetEntry
 import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
 import uniffi.rise_core.StoreException
@@ -18,12 +19,23 @@ import kotlin.math.roundToLong
 sealed interface WorkoutUiState {
     data object Loading : WorkoutUiState
     // `message` is feedback for the user, such as what was wrong with a set
-    data class Ready(val workout: WorkoutDetail?, val message: String? = null) : WorkoutUiState
+    // `deletedSet` is the set that can still be brought back with "Undo"
+    data class Ready(
+        val workout: WorkoutDetail?,
+        val message: String? = null,
+        val deletedSet: SetEntry? = null
+    ) : WorkoutUiState
     data class Error(val message: String) : WorkoutUiState
 }
 
 // Holds the active workout for the Home and Workout screens
-class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
+class WorkoutViewModel(
+    private val repository: RiseRepository,
+    settings: SettingsRepository
+) : ViewModel() {
+
+    // Step of the + and - buttons for the weight (chosen in the Profile)
+    val weightStepKg: StateFlow<Double> = settings.weightStepKg
 
     private val _state = MutableStateFlow<WorkoutUiState>(WorkoutUiState.Loading)
     val state: StateFlow<WorkoutUiState> = _state.asStateFlow()
@@ -61,6 +73,35 @@ class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
         write { repository.addSet(workoutExerciseId, setType, value) }
     }
 
+    // Same fields as addSet, for a set that already exists. `onSaved` closes the editor.
+    fun updateSet(
+        setId: Long,
+        logType: LogType,
+        weightText: String,
+        repsText: String,
+        secondsText: String,
+        warmUp: Boolean,
+        onSaved: () -> Unit
+    ) {
+        val value = buildSetValue(logType, weightText, repsText, secondsText)
+        if (value == null) {
+            showMessage("Fill in the fields of the set with numbers")
+            return
+        }
+        val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
+        write(onSuccess = onSaved) { repository.updateSet(setId, setType, value) }
+    }
+
+    // Deletes now, but remembers the set so "Undo" can bring it back
+    fun deleteSet(set: SetEntry) {
+        write(onSuccess = { rememberDeleted(set) }) { repository.deleteSet(set.id) }
+    }
+
+    fun undoDelete() {
+        val set = (_state.value as? WorkoutUiState.Ready)?.deletedSet ?: return
+        write { repository.restoreSet(set) }
+    }
+
     fun finishWorkout(onFinished: () -> Unit) {
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
         write(onSuccess = onFinished) { repository.finishWorkout(workout.id) }
@@ -82,6 +123,11 @@ class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
             load()
             onSuccess()
         }
+    }
+
+    private fun rememberDeleted(set: SetEntry) {
+        val workout = (_state.value as? WorkoutUiState.Ready)?.workout
+        _state.value = WorkoutUiState.Ready(workout, deletedSet = set)
     }
 
     // Keeps the current workout on screen and adds a message on top of it
@@ -124,7 +170,10 @@ class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
     companion object {
         // Tells Android how to build this ViewModel (it needs the repository)
         val Factory = viewModelFactory {
-            initializer { WorkoutViewModel(riseApplication().repository) }
+            initializer {
+                val app = riseApplication()
+                WorkoutViewModel(app.repository, app.settings)
+            }
         }
     }
 }

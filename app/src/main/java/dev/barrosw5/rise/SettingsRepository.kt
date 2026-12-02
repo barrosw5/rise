@@ -18,6 +18,15 @@ class SettingsRepository(context: Context) {
     // Observers (the theme in MainActivity, the Profile screen) are told when it changes
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
+    private val _weightStepKg = MutableStateFlow(prefs.getFloat(KEY_WEIGHT_STEP, 2.5f).toDouble())
+    // How much the + and - buttons change the weight of a set, in kg
+    val weightStepKg: StateFlow<Double> = _weightStepKg.asStateFlow()
+
+    fun setWeightStepKg(step: Double) {
+        prefs.edit().putFloat(KEY_WEIGHT_STEP, step.toFloat()).apply()
+        _weightStepKg.value = step
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         // apply() writes to disk in the background
         prefs.edit().putString(KEY_THEME, mode.name).apply()
@@ -32,5 +41,6 @@ class SettingsRepository(context: Context) {
 
     private companion object {
         const val KEY_THEME = "theme_mode"
+        const val KEY_WEIGHT_STEP = "weight_step_kg"
     }
 }

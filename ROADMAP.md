@@ -453,11 +453,11 @@ template          set_entry              (optional template_id)
 - [x] Home screen: start or resume a workout (and quick access to profile/body weight)
 - [x] Exercise screen: create and pick
 - [x] Workout screen: add sets
-- [ ] Large numeric input, with +/− buttons and a configurable step
+- [x] Large numeric input, with +/− buttons and a configurable step
 - [x] Show the right fields for each exercise type
 - [x] Accept a comma as the decimal separator
-- [ ] Edit a set and undo a delete
-- [ ] Keep the screen on during the workout
+- [x] Edit a set and undo a delete
+- [x] Keep the screen on during the workout
 
 **Done when:** you complete a real workout and repeating a set takes at most 2 taps.
 

@@ -127,6 +127,20 @@ class RiseRepository(private val dbPath: String) {
             store.addSet(workoutExerciseId, setType, value, nowSeconds())
         }
 
+    suspend fun updateSet(setId: Long, setType: SetType, value: SetValue) =
+        withContext(Dispatchers.IO) {
+            store.updateSet(setId, setType, value)
+        }
+
+    suspend fun deleteSet(setId: Long) = withContext(Dispatchers.IO) {
+        store.deleteSet(setId)
+    }
+
+    // Undo of deleteSet: the set comes back in its old position
+    suspend fun restoreSet(set: SetEntry) = withContext(Dispatchers.IO) {
+        store.restoreSet(set)
+    }
+
     suspend fun finishWorkout(workoutId: Long) = withContext(Dispatchers.IO) {
         store.finishWorkout(workoutId, nowSeconds())
     }

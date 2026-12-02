@@ -38,6 +38,10 @@ class ProfileViewModel(
 
     fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
 
+    val weightStepKg: StateFlow<Double> = settings.weightStepKg
+
+    fun setWeightStepKg(step: Double) = settings.setWeightStepKg(step)
+
     private val _state = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 

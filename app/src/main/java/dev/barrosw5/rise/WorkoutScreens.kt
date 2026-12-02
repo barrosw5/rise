@@ -1,5 +1,6 @@
 package dev.barrosw5.rise
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -17,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -26,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -101,7 +105,15 @@ fun WorkoutScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsState()
+    val weightStep by viewModel.weightStepKg.collectAsState()
     RefreshOnResume(viewModel::refresh)
+
+    // Keeps the screen on while a workout is open, and lets it sleep again afterwards
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
 
     // A workout is taller than the screen, so it scrolls. imePadding keeps the
     // fields visible above the keyboard.
@@ -127,17 +139,31 @@ fun WorkoutScreen(
                         Text(current.message, color = MaterialTheme.colorScheme.error)
                     }
 
+                    if (current.deletedSet != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Set deleted.")
+                            TextButton(onClick = viewModel::undoDelete) { Text("Undo") }
+                        }
+                    }
+
                     if (workout.exercises.isEmpty()) {
                         Text("No exercises yet. Add the first one.")
                     }
                     workout.exercises.forEach { item ->
                         ExerciseCard(
                             item = item,
+                            weightStep = weightStep,
                             onAddSet = { weight, reps, seconds, warmUp ->
                                 viewModel.addSet(
                                     item.id, item.logType, weight, reps, seconds, warmUp
                                 )
-                            }
+                            },
+                            onUpdateSet = { setId, weight, reps, seconds, warmUp, onSaved ->
+                                viewModel.updateSet(
+                                    setId, item.logType, weight, reps, seconds, warmUp, onSaved
+                                )
+                            },
+                            onDeleteSet = viewModel::deleteSet
                         )
                     }
 
@@ -155,8 +181,17 @@ fun WorkoutScreen(
 @Composable
 private fun ExerciseCard(
     item: WorkoutExerciseItem,
-    onAddSet: (weight: String, reps: String, seconds: String, warmUp: Boolean) -> Unit
+    weightStep: Double,
+    onAddSet: (weight: String, reps: String, seconds: String, warmUp: Boolean) -> Unit,
+    onUpdateSet: (
+        setId: Long, weight: String, reps: String, seconds: String,
+        warmUp: Boolean, onSaved: () -> Unit
+    ) -> Unit,
+    onDeleteSet: (SetEntry) -> Unit
 ) {
+    // The set being edited, or null when no editor is open
+    var editing by remember { mutableStateOf<SetEntry?>(null) }
+
     // The fields start with the values of the last set, so repeating it is one tap.
     // `remember(key)` resets them whenever the last set changes (a new set was saved).
     val last = item.sets.lastOrNull()
@@ -173,13 +208,19 @@ private fun ExerciseCard(
             Text(item.name, style = MaterialTheme.typography.titleMedium)
 
             item.sets.forEachIndexed { index, set ->
-                Text("${index + 1}. ${describeSet(set)}")
+                // Tap a set to edit or delete it
+                Text(
+                    "${index + 1}. ${describeSet(set)}",
+                    modifier = Modifier.clickable { editing = set }
+                )
             }
 
             // Only the fields this exercise needs
             when (item.logType) {
                 LogType.WEIGHT_REPS -> {
-                    NumberField("Weight (kg)", weight, step = 2.5, decimal = true) { weight = it }
+                    NumberField("Weight (kg)", weight, step = weightStep, decimal = true) {
+                        weight = it
+                    }
                     NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
                 }
                 LogType.REPS_ONLY ->
@@ -203,6 +244,75 @@ private fun ExerciseCard(
             }
         }
     }
+
+    editing?.let { set ->
+        EditSetDialog(
+            set = set,
+            logType = item.logType,
+            weightStep = weightStep,
+            onSave = { w, r, sec, warm ->
+                // The editor closes only after the change was saved
+                onUpdateSet(set.id, w, r, sec, warm) { editing = null }
+            },
+            onDelete = {
+                onDeleteSet(set)
+                editing = null
+            },
+            onDismiss = { editing = null }
+        )
+    }
+}
+
+// Pop-up to correct a saved set, or delete it
+@Composable
+private fun EditSetDialog(
+    set: SetEntry,
+    logType: LogType,
+    weightStep: Double,
+    onSave: (weight: String, reps: String, seconds: String, warmUp: Boolean) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    // The fields start with the values saved in this set
+    var weight by remember(set.id) { mutableStateOf(initialWeight(set)) }
+    var reps by remember(set.id) { mutableStateOf(initialReps(set)) }
+    var seconds by remember(set.id) { mutableStateOf(initialSeconds(set)) }
+    var warmUp by remember(set.id) { mutableStateOf(set.setType == SetType.WARM_UP) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit set") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (logType) {
+                    LogType.WEIGHT_REPS -> {
+                        NumberField("Weight (kg)", weight, step = weightStep, decimal = true) {
+                            weight = it
+                        }
+                        NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
+                    }
+                    LogType.REPS_ONLY ->
+                        NumberField("Reps", reps, step = 1.0, decimal = false) { reps = it }
+                    LogType.TIME ->
+                        NumberField("Seconds", seconds, step = 5.0, decimal = false) {
+                            seconds = it
+                        }
+                }
+                FilterChip(
+                    selected = warmUp,
+                    onClick = { warmUp = !warmUp },
+                    label = { Text("Warm-up") }
+                )
+                TextButton(onClick = onDelete) {
+                    Text("Delete set", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(weight, reps, seconds, warmUp) }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 // A big number field with - and + buttons. The text is kept as text while typing.
