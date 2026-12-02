@@ -1,7 +1,11 @@
 use crate::catalog::{load_exercises, matches_filters};
+use crate::model::{
+    BodyWeightEntry, DumbbellWeightMode, SetEntry, SetType, SetValue, Sex, UserProfile, Workout,
+    WorkoutExercise, validate_birth_year, validate_height_cm, validate_set_value,
+};
 use crate::model::{Category, Equipment, Exercise, Force, Level, Mechanic, Muscle};
 use crate::rules::{LogType, log_type};
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -36,8 +40,8 @@ pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
 }
 
 pub fn seed_exercises(conn: &mut Connection) -> Result<(), rusqlite::Error> {
-    let exercises = load_exercises()
-        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    let exercises =
+        load_exercises().map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     let tx = conn.transaction()?;
 
     {
@@ -129,8 +133,8 @@ fn row_to_exercise(row: &rusqlite::Row) -> Result<Exercise, rusqlite::Error> {
 
     let category = serde_json::from_str(&format!("\"{category_str}\""))
         .unwrap_or(crate::model::Category::Strength);
-    let level = serde_json::from_str(&format!("\"{level_str}\""))
-        .unwrap_or(crate::model::Level::Beginner);
+    let level =
+        serde_json::from_str(&format!("\"{level_str}\"")).unwrap_or(crate::model::Level::Beginner);
     let equipment = equipment_str.and_then(|s| serde_json::from_str(&format!("\"{s}\"")).ok());
     let force = force_str.and_then(|s| serde_json::from_str(&format!("\"{s}\"")).ok());
     let mechanic = mechanic_str.and_then(|s| serde_json::from_str(&format!("\"{s}\"")).ok());
@@ -221,6 +225,332 @@ pub fn query_exercises(
     Ok(filtered)
 }
 
+// Enum <-> text conversions. The text must match the CHECK constraints in 001_init.sql
+fn sex_to_str(sex: Sex) -> &'static str {
+    match sex {
+        Sex::Male => "Male",
+        Sex::Female => "Female",
+    }
+}
+
+fn sex_from_str(text: &str) -> Option<Sex> {
+    match text {
+        "Male" => Some(Sex::Male),
+        "Female" => Some(Sex::Female),
+        _ => None,
+    }
+}
+
+fn dumbbell_mode_to_str(mode: DumbbellWeightMode) -> &'static str {
+    match mode {
+        DumbbellWeightMode::PerDumbbell => "PerDumbbell",
+        DumbbellWeightMode::Total => "Total",
+    }
+}
+
+fn dumbbell_mode_from_str(text: &str) -> Option<DumbbellWeightMode> {
+    match text {
+        "PerDumbbell" => Some(DumbbellWeightMode::PerDumbbell),
+        "Total" => Some(DumbbellWeightMode::Total),
+        _ => None,
+    }
+}
+
+// Inserts the profile (id = 1) or updates it if it already exists
+pub fn save_profile(
+    conn: &Connection,
+    sex: Option<Sex>,
+    birth_year: Option<u16>,
+    height_cm: Option<u16>,
+    dumbbell_weight_mode: DumbbellWeightMode,
+    updated_at: i64,
+) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "INSERT INTO user_profile (id, sex, birth_year, height_cm, dumbbell_weight_mode, updated_at)
+         VALUES (1, ?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(id) DO UPDATE SET
+             sex = excluded.sex,
+             birth_year = excluded.birth_year,
+             height_cm = excluded.height_cm,
+             dumbbell_weight_mode = excluded.dumbbell_weight_mode,
+             updated_at = excluded.updated_at;",
+        rusqlite::params![
+            sex.map(sex_to_str),
+            birth_year,
+            height_cm,
+            dumbbell_mode_to_str(dumbbell_weight_mode),
+            updated_at
+        ],
+    )?;
+    Ok(())
+}
+
+// Returns None when the profile was never saved
+pub fn get_profile(conn: &Connection) -> Result<Option<UserProfile>, rusqlite::Error> {
+    conn.query_row(
+        "SELECT id, sex, birth_year, height_cm, dumbbell_weight_mode, updated_at
+         FROM user_profile WHERE id = 1;",
+        [],
+        |row| {
+            let sex_text: Option<String> = row.get("sex")?;
+            let mode_text: String = row.get("dumbbell_weight_mode")?;
+            let dumbbell_weight_mode = dumbbell_mode_from_str(&mode_text).ok_or_else(|| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    4,
+                    rusqlite::types::Type::Text,
+                    format!("unknown dumbbell mode: {mode_text}").into(),
+                )
+            })?;
+
+            Ok(UserProfile {
+                id: row.get("id")?,
+                sex: sex_text.as_deref().and_then(sex_from_str),
+                birth_year: row.get("birth_year")?,
+                height_cm: row.get("height_cm")?,
+                dumbbell_weight_mode,
+                updated_at: row.get("updated_at")?,
+            })
+        },
+    )
+    .optional()
+}
+
+// Appends a body weight measurement and returns its new id
+pub fn add_body_weight(
+    conn: &Connection,
+    weight_grams: u32,
+    measured_at: i64,
+) -> Result<i64, rusqlite::Error> {
+    conn.execute(
+        "INSERT INTO body_weight_entry (weight_grams, measured_at) VALUES (?1, ?2);",
+        rusqlite::params![weight_grams, measured_at],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+// Newest measurement first
+pub fn list_body_weights(conn: &Connection) -> Result<Vec<BodyWeightEntry>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, weight_grams, measured_at
+         FROM body_weight_entry
+         ORDER BY measured_at DESC, id DESC;",
+    )?;
+
+    stmt.query_map([], |row| {
+        Ok(BodyWeightEntry {
+            id: row.get("id")?,
+            weight_grams: row.get("weight_grams")?,
+            measured_at: row.get("measured_at")?,
+        })
+    })?
+    .collect()
+}
+
+// ---------- Workout lifecycle (3.7) ----------
+
+fn set_type_to_str(set_type: SetType) -> &'static str {
+    match set_type {
+        SetType::WarmUp => "WarmUp",
+        SetType::Normal => "Normal",
+    }
+}
+
+fn set_type_from_str(text: &str) -> Option<SetType> {
+    match text {
+        "WarmUp" => Some(SetType::WarmUp),
+        "Normal" => Some(SetType::Normal),
+        _ => None,
+    }
+}
+
+// Splits a SetValue into the three nullable columns (weight, reps, duration)
+fn set_value_to_columns(value: &SetValue) -> (Option<u32>, Option<u32>, Option<u32>) {
+    match value {
+        SetValue::WeightReps { weight_grams, reps } => (Some(*weight_grams), Some(*reps), None),
+        SetValue::RepsOnly { reps } => (None, Some(*reps), None),
+        SetValue::Time { duration_seconds } => (None, None, Some(*duration_seconds)),
+    }
+}
+
+fn row_to_workout(row: &rusqlite::Row) -> Result<Workout, rusqlite::Error> {
+    Ok(Workout {
+        id: row.get("id")?,
+        template_id: row.get("template_id")?,
+        name: row.get("name")?,
+        started_at: row.get("started_at")?,
+        finished_at: row.get("finished_at")?,
+        notes: row.get("notes")?,
+    })
+}
+
+fn row_to_set_entry(row: &rusqlite::Row) -> Result<SetEntry, rusqlite::Error> {
+    let set_type_text: String = row.get("set_type")?;
+    let weight: Option<u32> = row.get("weight_grams")?;
+    let reps: Option<u32> = row.get("reps")?;
+    let duration: Option<u32> = row.get("duration_seconds")?;
+
+    let bad_row = |message: String| {
+        rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, message.into())
+    };
+
+    let set_type = set_type_from_str(&set_type_text)
+        .ok_or_else(|| bad_row(format!("unknown set type: {set_type_text}")))?;
+
+    // Only these three column combinations are valid sets
+    let value = match (weight, reps, duration) {
+        (Some(weight_grams), Some(reps), None) => SetValue::WeightReps { weight_grams, reps },
+        (None, Some(reps), None) => SetValue::RepsOnly { reps },
+        (None, None, Some(duration_seconds)) => SetValue::Time { duration_seconds },
+        _ => return Err(bad_row("invalid combination of set columns".to_string())),
+    };
+
+    Ok(SetEntry {
+        id: row.get("id")?,
+        workout_exercise_id: row.get("workout_exercise_id")?,
+        position: row.get("position")?,
+        set_type,
+        value,
+        logged_at: row.get("logged_at")?,
+    })
+}
+
+pub fn start_workout(
+    conn: &Connection,
+    template_id: Option<i64>,
+    name: &str,
+    started_at: i64,
+) -> Result<i64, rusqlite::Error> {
+    conn.execute(
+        "INSERT INTO workout (template_id, name, started_at) VALUES (?1, ?2, ?3);",
+        rusqlite::params![template_id, name, started_at],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+// The active workout is the one that was not finished yet
+pub fn get_active_workout(conn: &Connection) -> Result<Option<Workout>, rusqlite::Error> {
+    conn.query_row(
+        "SELECT id, template_id, name, started_at, finished_at, notes
+         FROM workout WHERE finished_at IS NULL
+         ORDER BY started_at DESC LIMIT 1;",
+        [],
+        row_to_workout,
+    )
+    .optional()
+}
+
+// Returns how many rows changed (0 = unknown workout or already finished)
+pub fn finish_workout(
+    conn: &Connection,
+    workout_id: i64,
+    finished_at: i64,
+) -> Result<usize, rusqlite::Error> {
+    conn.execute(
+        "UPDATE workout SET finished_at = ?1 WHERE id = ?2 AND finished_at IS NULL;",
+        rusqlite::params![finished_at, workout_id],
+    )
+}
+
+// The position is computed by SQL itself: last position + 1 (or 0 when empty)
+pub fn add_workout_exercise(
+    conn: &Connection,
+    workout_id: i64,
+    exercise_id: &str,
+) -> Result<i64, rusqlite::Error> {
+    conn.execute(
+        "INSERT INTO workout_exercise (workout_id, exercise_id, position)
+         SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1
+         FROM workout_exercise WHERE workout_id = ?1;",
+        rusqlite::params![workout_id, exercise_id],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+pub fn list_workout_exercises(
+    conn: &Connection,
+    workout_id: i64,
+) -> Result<Vec<WorkoutExercise>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, workout_id, exercise_id, position, notes
+         FROM workout_exercise WHERE workout_id = ?1
+         ORDER BY position ASC;",
+    )?;
+
+    stmt.query_map([workout_id], |row| {
+        Ok(WorkoutExercise {
+            id: row.get("id")?,
+            workout_id: row.get("workout_id")?,
+            exercise_id: row.get("exercise_id")?,
+            position: row.get("position")?,
+            notes: row.get("notes")?,
+        })
+    })?
+    .collect()
+}
+
+pub fn add_set(
+    conn: &Connection,
+    workout_exercise_id: i64,
+    set_type: SetType,
+    value: &SetValue,
+    logged_at: i64,
+) -> Result<i64, rusqlite::Error> {
+    let (weight, reps, duration) = set_value_to_columns(value);
+    conn.execute(
+        "INSERT INTO set_entry (
+             workout_exercise_id, position, set_type,
+             weight_grams, reps, duration_seconds, logged_at
+         )
+         SELECT ?1, COALESCE(MAX(position), -1) + 1, ?2, ?3, ?4, ?5, ?6
+         FROM set_entry WHERE workout_exercise_id = ?1;",
+        rusqlite::params![
+            workout_exercise_id,
+            set_type_to_str(set_type),
+            weight,
+            reps,
+            duration,
+            logged_at
+        ],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+// Returns how many rows changed (0 = set not found)
+pub fn update_set(
+    conn: &Connection,
+    set_id: i64,
+    set_type: SetType,
+    value: &SetValue,
+) -> Result<usize, rusqlite::Error> {
+    let (weight, reps, duration) = set_value_to_columns(value);
+    conn.execute(
+        "UPDATE set_entry
+         SET set_type = ?1, weight_grams = ?2, reps = ?3, duration_seconds = ?4
+         WHERE id = ?5;",
+        rusqlite::params![set_type_to_str(set_type), weight, reps, duration, set_id],
+    )
+}
+
+// Returns how many rows changed (0 = set not found)
+pub fn delete_set(conn: &Connection, set_id: i64) -> Result<usize, rusqlite::Error> {
+    conn.execute("DELETE FROM set_entry WHERE id = ?1;", [set_id])
+}
+
+pub fn list_sets(
+    conn: &Connection,
+    workout_exercise_id: i64,
+) -> Result<Vec<SetEntry>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, workout_exercise_id, position, set_type,
+                weight_grams, reps, duration_seconds, logged_at
+         FROM set_entry WHERE workout_exercise_id = ?1
+         ORDER BY position ASC;",
+    )?;
+
+    stmt.query_map([workout_exercise_id], row_to_set_entry)?
+        .collect()
+}
+
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 #[uniffi(flat_error)]
 pub enum StoreError {
@@ -302,6 +632,160 @@ impl RiseStore {
         let id = create_custom_exercise(&conn, &name, log_type_str, &primary_muscles)?;
         Ok(id)
     }
+
+    // Saves the single user profile; `updated_at` is epoch seconds (UTC)
+    pub fn save_profile(
+        &self,
+        sex: Option<Sex>,
+        birth_year: Option<u16>,
+        height_cm: Option<u16>,
+        dumbbell_weight_mode: DumbbellWeightMode,
+        updated_at: i64,
+    ) -> Result<(), StoreError> {
+        // Approximate current year from epoch seconds (good enough for a sanity check)
+        let current_year = (1970 + updated_at / 31_556_952) as u16;
+        if let Some(year) = birth_year
+            && !validate_birth_year(year, current_year)
+        {
+            return Err(StoreError::Validation("invalid birth year".to_string()));
+        }
+        if let Some(height) = height_cm
+            && !validate_height_cm(height)
+        {
+            return Err(StoreError::Validation("invalid height".to_string()));
+        }
+
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        save_profile(
+            &conn,
+            sex,
+            birth_year,
+            height_cm,
+            dumbbell_weight_mode,
+            updated_at,
+        )?;
+        Ok(())
+    }
+
+    pub fn get_profile(&self) -> Result<Option<UserProfile>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(get_profile(&conn)?)
+    }
+
+    // Logs a body weight in grams (e.g. 72.5 kg = 72500); returns the entry id
+    pub fn add_body_weight(&self, weight_grams: u32, measured_at: i64) -> Result<i64, StoreError> {
+        if weight_grams == 0 {
+            return Err(StoreError::Validation(
+                "body weight must be greater than zero".to_string(),
+            ));
+        }
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(add_body_weight(&conn, weight_grams, measured_at)?)
+    }
+
+    pub fn list_body_weights(&self) -> Result<Vec<BodyWeightEntry>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(list_body_weights(&conn)?)
+    }
+
+    // Starts a workout; only one workout can be active at a time
+    pub fn start_workout(
+        &self,
+        name: String,
+        template_id: Option<i64>,
+        started_at: i64,
+    ) -> Result<i64, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        if get_active_workout(&conn)?.is_some() {
+            return Err(StoreError::Validation(
+                "there is already an active workout".to_string(),
+            ));
+        }
+        Ok(start_workout(&conn, template_id, &name, started_at)?)
+    }
+
+    // Used on app start to resume an unfinished workout
+    pub fn get_active_workout(&self) -> Result<Option<Workout>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(get_active_workout(&conn)?)
+    }
+
+    pub fn finish_workout(&self, workout_id: i64, finished_at: i64) -> Result<(), StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        if finish_workout(&conn, workout_id, finished_at)? == 0 {
+            return Err(StoreError::Validation(
+                "workout not found or already finished".to_string(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn add_workout_exercise(
+        &self,
+        workout_id: i64,
+        exercise_id: String,
+    ) -> Result<i64, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(add_workout_exercise(&conn, workout_id, &exercise_id)?)
+    }
+
+    pub fn list_workout_exercises(
+        &self,
+        workout_id: i64,
+    ) -> Result<Vec<WorkoutExercise>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(list_workout_exercises(&conn, workout_id)?)
+    }
+
+    // Saves one set immediately; returns the set id
+    pub fn add_set(
+        &self,
+        workout_exercise_id: i64,
+        set_type: SetType,
+        value: SetValue,
+        logged_at: i64,
+    ) -> Result<i64, StoreError> {
+        if !validate_set_value(&value) {
+            return Err(StoreError::Validation("invalid set values".to_string()));
+        }
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(add_set(
+            &conn,
+            workout_exercise_id,
+            set_type,
+            &value,
+            logged_at,
+        )?)
+    }
+
+    pub fn update_set(
+        &self,
+        set_id: i64,
+        set_type: SetType,
+        value: SetValue,
+    ) -> Result<(), StoreError> {
+        if !validate_set_value(&value) {
+            return Err(StoreError::Validation("invalid set values".to_string()));
+        }
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        if update_set(&conn, set_id, set_type, &value)? == 0 {
+            return Err(StoreError::Validation("set not found".to_string()));
+        }
+        Ok(())
+    }
+
+    pub fn delete_set(&self, set_id: i64) -> Result<(), StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        if delete_set(&conn, set_id)? == 0 {
+            return Err(StoreError::Validation("set not found".to_string()));
+        }
+        Ok(())
+    }
+
+    pub fn list_sets(&self, workout_exercise_id: i64) -> Result<Vec<SetEntry>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        Ok(list_sets(&conn, workout_exercise_id)?)
+    }
 }
 
 #[cfg(test)]
@@ -314,8 +798,6 @@ impl RiseStore {
         })
     }
 }
-
-
 
 #[cfg(test)]
 mod tests {
@@ -376,6 +858,271 @@ mod tests {
     }
 
     #[test]
+    fn profile_is_none_then_saved_then_updated_in_place() {
+        let conn = open_in_memory().expect("should open db");
+        assert_eq!(get_profile(&conn).expect("should read"), None);
+
+        save_profile(
+            &conn,
+            Some(Sex::Male),
+            Some(1995),
+            Some(180),
+            DumbbellWeightMode::Total,
+            1_000,
+        )
+        .expect("should save");
+        let saved = get_profile(&conn)
+            .expect("should read")
+            .expect("should exist");
+        assert_eq!(saved.id, 1);
+        assert_eq!(saved.sex, Some(Sex::Male));
+        assert_eq!(saved.birth_year, Some(1995));
+        assert_eq!(saved.dumbbell_weight_mode, DumbbellWeightMode::Total);
+
+        // Saving again must update the same row, with optional fields cleared
+        save_profile(
+            &conn,
+            None,
+            None,
+            None,
+            DumbbellWeightMode::PerDumbbell,
+            2_000,
+        )
+        .expect("should update");
+        let updated = get_profile(&conn)
+            .expect("should read")
+            .expect("should exist");
+        assert_eq!(updated.sex, None);
+        assert_eq!(updated.height_cm, None);
+        assert_eq!(updated.updated_at, 2_000);
+
+        let rows: u32 = conn
+            .query_row("SELECT COUNT(*) FROM user_profile;", [], |row| row.get(0))
+            .expect("should count");
+        assert_eq!(rows, 1);
+    }
+
+    #[test]
+    fn body_weights_are_listed_newest_first() {
+        let conn = open_in_memory().expect("should open db");
+        add_body_weight(&conn, 72_500, 100).expect("should add");
+        add_body_weight(&conn, 73_000, 300).expect("should add");
+        add_body_weight(&conn, 72_800, 200).expect("should add");
+
+        let list = list_body_weights(&conn).expect("should list");
+        let weights: Vec<u32> = list.iter().map(|e| e.weight_grams).collect();
+        assert_eq!(weights, vec![73_000, 72_800, 72_500]);
+    }
+
+    #[test]
+    fn store_validates_profile_and_body_weight() {
+        let store = RiseStore::open_in_memory().expect("should open store");
+        let now = 1_800_000_000; // around 2027
+
+        let bad_height =
+            store.save_profile(None, None, Some(30), DumbbellWeightMode::PerDumbbell, now);
+        assert!(matches!(bad_height, Err(StoreError::Validation(_))));
+
+        let bad_year =
+            store.save_profile(None, Some(1800), None, DumbbellWeightMode::PerDumbbell, now);
+        assert!(matches!(bad_year, Err(StoreError::Validation(_))));
+
+        assert!(matches!(
+            store.add_body_weight(0, now),
+            Err(StoreError::Validation(_))
+        ));
+
+        store
+            .save_profile(
+                Some(Sex::Female),
+                Some(2000),
+                Some(165),
+                DumbbellWeightMode::Total,
+                now,
+            )
+            .expect("valid profile should save");
+        assert!(store.get_profile().expect("should read").is_some());
+    }
+
+    #[test]
+    fn full_workout_cycle_in_memory() {
+        let conn = open_in_memory().expect("should open db");
+        assert_eq!(get_active_workout(&conn).expect("should read"), None);
+
+        let workout_id = start_workout(&conn, None, "Push day", 1_000).expect("should start");
+        let active = get_active_workout(&conn)
+            .expect("should read")
+            .expect("should be active");
+        assert_eq!(active.id, workout_id);
+        assert_eq!(active.finished_at, None);
+
+        // Exercises keep their order
+        let curl = create_custom_exercise(&conn, "Test Curl", "WeightReps", &[Muscle::Biceps])
+            .expect("should create");
+        let plank = create_custom_exercise(&conn, "Test Plank", "Time", &[Muscle::Abdominals])
+            .expect("should create");
+        let we_curl = add_workout_exercise(&conn, workout_id, &curl).expect("should add");
+        let we_plank = add_workout_exercise(&conn, workout_id, &plank).expect("should add");
+        let exercises = list_workout_exercises(&conn, workout_id).expect("should list");
+        assert_eq!(exercises.len(), 2);
+        assert_eq!((exercises[0].id, exercises[0].position), (we_curl, 0));
+        assert_eq!((exercises[1].id, exercises[1].position), (we_plank, 1));
+
+        // Sets: add, edit, delete
+        let value = SetValue::WeightReps {
+            weight_grams: 20_000,
+            reps: 10,
+        };
+        let set_a = add_set(&conn, we_curl, SetType::WarmUp, &value, 1_010).expect("should add");
+        let set_b = add_set(&conn, we_curl, SetType::Normal, &value, 1_020).expect("should add");
+        let sets = list_sets(&conn, we_curl).expect("should list");
+        assert_eq!(sets.len(), 2);
+        assert_eq!(sets[0].set_type, SetType::WarmUp);
+        assert_eq!(sets[1].position, 1);
+
+        let edited = SetValue::WeightReps {
+            weight_grams: 22_500,
+            reps: 8,
+        };
+        assert_eq!(
+            update_set(&conn, set_b, SetType::Normal, &edited).expect("should update"),
+            1
+        );
+        let sets = list_sets(&conn, we_curl).expect("should list");
+        assert_eq!(sets[1].value, edited);
+
+        assert_eq!(delete_set(&conn, set_a).expect("should delete"), 1);
+        assert_eq!(list_sets(&conn, we_curl).expect("should list").len(), 1);
+        assert_eq!(delete_set(&conn, set_a).expect("should not fail"), 0);
+
+        // The other kinds of set round-trip too
+        let hold = SetValue::Time {
+            duration_seconds: 60,
+        };
+        add_set(&conn, we_plank, SetType::Normal, &hold, 1_030).expect("should add");
+        assert_eq!(
+            list_sets(&conn, we_plank).expect("should list")[0].value,
+            hold
+        );
+
+        // Finishing removes it from "active"
+        assert_eq!(
+            finish_workout(&conn, workout_id, 2_000).expect("should finish"),
+            1
+        );
+        assert_eq!(get_active_workout(&conn).expect("should read"), None);
+        assert_eq!(
+            finish_workout(&conn, workout_id, 3_000).expect("should not fail"),
+            0
+        );
+    }
+
+    #[test]
+    fn store_enforces_workout_rules() {
+        let store = RiseStore::open_in_memory().expect("should open store");
+        let workout_id = store
+            .start_workout("Legs".to_string(), None, 1_000)
+            .expect("should start");
+
+        // Only one active workout at a time
+        assert!(matches!(
+            store.start_workout("Another".to_string(), None, 1_001),
+            Err(StoreError::Validation(_))
+        ));
+
+        // Unknown exercise is rejected by the foreign key
+        assert!(
+            store
+                .add_workout_exercise(workout_id, "does_not_exist".to_string())
+                .is_err()
+        );
+
+        let exercise_id = store
+            .create_custom_exercise("Test Squat".to_string(), LogType::WeightReps, vec![])
+            .expect("should create");
+        let we = store
+            .add_workout_exercise(workout_id, exercise_id)
+            .expect("should add");
+
+        // Invalid set (reps = 0) is rejected before touching the database
+        let bad = SetValue::WeightReps {
+            weight_grams: 100_000,
+            reps: 0,
+        };
+        assert!(matches!(
+            store.add_set(we, SetType::Normal, bad, 1_010),
+            Err(StoreError::Validation(_))
+        ));
+
+        let good = SetValue::WeightReps {
+            weight_grams: 100_000,
+            reps: 5,
+        };
+        let set_id = store
+            .add_set(we, SetType::Normal, good, 1_010)
+            .expect("should add set");
+        store.delete_set(set_id).expect("should delete");
+        assert!(matches!(
+            store.delete_set(set_id),
+            Err(StoreError::Validation(_))
+        ));
+
+        store
+            .finish_workout(workout_id, 2_000)
+            .expect("should finish");
+        assert!(store.get_active_workout().expect("should read").is_none());
+    }
+
+    #[test]
+    fn data_survives_closing_and_reopening_the_store() {
+        // Unique file in the system temp folder so parallel test runs don't collide
+        let path = std::env::temp_dir().join(format!("rise_reopen_{}.db", std::process::id()));
+        let path_text = path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&path);
+
+        let (workout_id, we_id) = {
+            let store = RiseStore::open(path_text.clone()).expect("should open");
+            let workout_id = store
+                .start_workout("Reopen test".to_string(), None, 1_000)
+                .expect("should start");
+            let exercise_id = store
+                .create_custom_exercise("Reopen Curl".to_string(), LogType::WeightReps, vec![])
+                .expect("should create");
+            let we_id = store
+                .add_workout_exercise(workout_id, exercise_id)
+                .expect("should add");
+            let value = SetValue::WeightReps {
+                weight_grams: 20_000,
+                reps: 10,
+            };
+            store
+                .add_set(we_id, SetType::Normal, value, 1_010)
+                .expect("should add set");
+            (workout_id, we_id)
+            // `store` is dropped here: the connection is closed
+        };
+
+        let reopened = RiseStore::open(path_text).expect("should reopen");
+        let active = reopened
+            .get_active_workout()
+            .expect("should read")
+            .expect("workout should still be active");
+        assert_eq!(active.id, workout_id);
+        let sets = reopened.list_sets(we_id).expect("should list");
+        assert_eq!(sets.len(), 1);
+        assert_eq!(
+            sets[0].value,
+            SetValue::WeightReps {
+                weight_grams: 20_000,
+                reps: 10
+            }
+        );
+
+        drop(reopened);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
     fn rise_store_counts_exercises() {
         let store = RiseStore::open_in_memory().expect("should open in-memory store");
         let count = store.exercise_count().expect("should count exercises");
@@ -422,14 +1169,15 @@ mod tests {
                 vec![],
             )
             .expect("search should succeed");
-        assert!(barbell_results.iter().any(|ex| ex.name == "Barbell Deadlift"));
+        assert!(
+            barbell_results
+                .iter()
+                .any(|ex| ex.name == "Barbell Deadlift")
+        );
 
         // Empty name should fail validation
-        let empty_err = store.create_custom_exercise(
-            "   ".to_string(),
-            LogType::RepsOnly,
-            vec![Muscle::Chest],
-        );
+        let empty_err =
+            store.create_custom_exercise("   ".to_string(), LogType::RepsOnly, vec![Muscle::Chest]);
         assert!(matches!(empty_err, Err(StoreError::Validation(_))));
     }
 }

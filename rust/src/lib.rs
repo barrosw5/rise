@@ -2,9 +2,9 @@ uniffi::setup_scaffolding!();
 
 // Each module lives in the file with the same name
 pub mod catalog;
+pub mod db;
 pub mod model;
 pub mod rules;
-pub mod db;
 
 #[uniffi::export]
 pub fn greeting(name: String) -> String {

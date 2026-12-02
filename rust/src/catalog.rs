@@ -25,6 +25,7 @@ pub fn list_exercises() -> Result<Vec<Exercise>, CatalogError> {
 }
 
 // Shared filter predicate used by both the JSON catalogue and the SQLite store
+#[allow(clippy::too_many_arguments)]
 pub fn matches_filters(
     exercise: &Exercise,
     query_lowercase: &str,
@@ -48,8 +49,7 @@ pub fn matches_filters(
             .as_ref()
             .is_some_and(|e| equipment.contains(e));
 
-    let force_ok =
-        forces.is_empty() || exercise.force.as_ref().is_some_and(|f| forces.contains(f));
+    let force_ok = forces.is_empty() || exercise.force.as_ref().is_some_and(|f| forces.contains(f));
 
     let mechanic_ok = mechanics.is_empty()
         || exercise
@@ -61,13 +61,7 @@ pub fn matches_filters(
     let level_ok = levels.is_empty() || levels.contains(&exercise.level);
     let category_ok = categories.is_empty() || categories.contains(&exercise.category);
 
-    name_ok
-        && muscle_ok
-        && equipment_ok
-        && force_ok
-        && level_ok
-        && mechanic_ok
-        && category_ok
+    name_ok && muscle_ok && equipment_ok && force_ok && level_ok && mechanic_ok && category_ok
 }
 
 // Returns the exercises that match the name query and every filter.
