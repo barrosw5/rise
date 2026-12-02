@@ -473,7 +473,7 @@ template          set_entry              (optional template_id)
 - [x] Show "last time you did X" next to each exercise
 - [x] Pre-fill the set with those values
 - [x] Rest timer based on the end time, not on an in-memory counter
-- [x] Notification when rest ends: ask for permission and test with the screen locked (check the current alarm rules in the Android docs)
+- [ ] Notification when rest ends: ask for permission and test with the screen locked (check the current alarm rules in the Android docs)
 
 **Done when:** you start your usual workout in under 10 seconds.
 
