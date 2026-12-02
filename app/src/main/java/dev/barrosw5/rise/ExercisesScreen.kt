@@ -5,27 +5,26 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import uniffi.rise_core.Category
@@ -49,8 +51,8 @@ import uniffi.rise_core.Mechanic
 import uniffi.rise_core.Muscle
 import uniffi.rise_core.NewExercise
 
-// The exercise catalogue. With `onPick` set, tapping a row chooses that exercise
-// (used when adding exercises to a workout); without it, tapping opens the details (`onOpen`).
+// The exercise catalogue. Tapping a row always opens the details (`onOpen`).
+// With `onPick` set (adding exercises to a workout), each row also gets a + that picks it.
 @Composable
 fun ExerciseScreen(
     modifier: Modifier = Modifier,
@@ -65,27 +67,57 @@ fun ExerciseScreen(
     // Only this screen cares whether the "new exercise" dialog is open
     var showDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.padding(horizontal = 16.dp)) {
-        Button(onClick = { showDialog = true }) { Text(appString(R.string.new_exercise)) }
+    Column(
+        modifier = modifier.padding(horizontal = ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = filters.query,
+                // copy() builds a new filters object with only this field changed
+                onValueChange = { viewModel.setFilters(filters.copy(query = it)) },
+                placeholder = { Text(appString(R.string.search_hint)) },
+                leadingIcon = {
+                    Icon(RiseIcons.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+                },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            // New custom exercise
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable { showDialog = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    RiseIcons.Plus,
+                    contentDescription = appString(R.string.new_exercise),
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
 
         if (message != null) {
             // Tapping the message hides it
             Text(
                 message.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { viewModel.dismissMessage() }
             )
         }
 
-        OutlinedTextField(
-            value = filters.query,
-            // copy() builds a new filters object with only this field changed
-            onValueChange = { viewModel.setFilters(filters.copy(query = it)) },
-            label = { Text(appString(R.string.search_hint)) },
-            singleLine = true
-        )
-        // Buttons move to the next line when they do not fit
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Filters move to the next line when they do not fit
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             EnumFilter(appString(R.string.filter_muscles), Muscle.entries, filters.muscles) {
                 viewModel.setFilters(filters.copy(muscles = it))
             }
@@ -106,14 +138,18 @@ fun ExerciseScreen(
             }
         }
         when (val current = state) {
-            ExercisesUiState.Loading -> Text(appString(R.string.loading))
-            is ExercisesUiState.Error -> Text(appString(R.string.error_prefix, current.message))
+            ExercisesUiState.Loading -> EmptyNote(appString(R.string.loading))
+            is ExercisesUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is ExercisesUiState.Ready -> {
-                Text(appString(R.string.number_of_exercises, current.exercises.size))
+                Text(
+                    appString(R.string.number_of_exercises, current.exercises.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 ExercisesList(
                     exercises = current.exercises,
-                    // A pick wins over opening the details
-                    onClick = { exercise -> if (onPick != null) onPick(exercise) else onOpen(exercise) }
+                    onClick = onOpen,
+                    onAdd = onPick
                 )
             }
         }
@@ -134,41 +170,79 @@ fun ExerciseScreen(
 fun ExercisesList(
     exercises: List<Exercise>,
     onClick: (Exercise) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAdd: ((Exercise) -> Unit)? = null
 ) {
     LazyColumn(modifier = modifier) {
         // Called only for the rows that need to be on screen
         items(exercises, key = { it.id }) { exercise ->
-            ExerciseRow(exercise, onClick = { onClick(exercise) })
+            ExerciseRow(
+                exercise,
+                onClick = { onClick(exercise) },
+                onAdd = onAdd?.let { add -> { add(exercise) } }
+            )
         }
     }
 }
 
 // One row of the catalogue: small picture, name and the facts you scan for
 @Composable
-private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ExerciseThumb(exercise.images.firstOrNull(), size = 64.dp)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                exercise.primaryMuscles.joinToString { it.pretty() }.ifEmpty { appString(R.string.no_muscle) },
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                listOfNotNull(exercise.equipment?.pretty(), exercise.level.pretty())
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit, onAdd: (() -> Unit)?) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ExerciseThumb(exercise.images.firstOrNull(), size = 56.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    exercise.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    exercise.primaryMuscles.joinToString { it.pretty() }.ifEmpty { appString(R.string.no_muscle) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    listOfNotNull(exercise.equipment?.pretty(), exercise.level.pretty())
+                        .joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            // When choosing, only this + adds the exercise; otherwise an arrow says "this opens it"
+            if (onAdd != null) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onAdd),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        RiseIcons.Plus,
+                        contentDescription = appString(R.string.add_exercise),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            } else {
+                Icon(
+                    RiseIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
+        Hairline()
     }
 }
 
@@ -203,7 +277,7 @@ private fun NewExerciseDialog(
             // The form is taller than a dialog, so it scrolls
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = name,
@@ -214,22 +288,13 @@ private fun NewExerciseDialog(
 
                 // What is logged for each set
                 Text(appString(R.string.log_label), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = logType == LogType.WEIGHT_REPS,
-                        onClick = { logType = LogType.WEIGHT_REPS },
-                        label = { Text(appString(R.string.log_weight_reps)) }
-                    )
-                    FilterChip(
-                        selected = logType == LogType.REPS_ONLY,
-                        onClick = { logType = LogType.REPS_ONLY },
-                        label = { Text(appString(R.string.log_reps_only)) }
-                    )
-                    FilterChip(
-                        selected = logType == LogType.TIME,
-                        onClick = { logType = LogType.TIME },
-                        label = { Text(appString(R.string.log_time)) }
-                    )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Pill(appString(R.string.log_weight_reps), logType == LogType.WEIGHT_REPS, { logType = LogType.WEIGHT_REPS })
+                    Pill(appString(R.string.log_reps_only), logType == LogType.REPS_ONLY, { logType = LogType.REPS_ONLY })
+                    Pill(appString(R.string.log_time), logType == LogType.TIME, { logType = LogType.TIME })
                 }
 
                 EnumPicker(appString(R.string.filter_category), Category.entries, category, allowNone = false) {
@@ -246,11 +311,16 @@ private fun NewExerciseDialog(
                     mechanic = it
                 }
 
-                EnumFilter(appString(R.string.primary_muscles), Muscle.entries, primaryMuscles) {
-                    primaryMuscles = it
-                }
-                EnumFilter(appString(R.string.secondary_muscles), Muscle.entries, secondaryMuscles) {
-                    secondaryMuscles = it
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    EnumFilter(appString(R.string.primary_muscles), Muscle.entries, primaryMuscles) {
+                        primaryMuscles = it
+                    }
+                    EnumFilter(appString(R.string.secondary_muscles), Muscle.entries, secondaryMuscles) {
+                        secondaryMuscles = it
+                    }
                 }
 
                 OutlinedTextField(
@@ -261,14 +331,20 @@ private fun NewExerciseDialog(
                 )
 
                 Text(appString(R.string.images_title), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        imagePicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    }) { Text(appString(R.string.choose_images, imageUris.size)) }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GhostButton(
+                        appString(R.string.choose_images, imageUris.size),
+                        onClick = {
+                            imagePicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
                     if (imageUris.isNotEmpty()) {
-                        TextButton(onClick = { imageUris = emptyList() }) { Text(appString(R.string.clear)) }
+                        TextAction(appString(R.string.clear), onClick = { imageUris = emptyList() })
                     }
                 }
             }
@@ -303,6 +379,35 @@ private fun NewExerciseDialog(
     )
 }
 
+// The button that opens a dropdown: "Label: value  v"
+@Composable
+private fun DropdownButton(text: String, active: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (active) colors.primary else Color.Transparent)
+            .border(1.dp, if (active) colors.primary else colors.outline, shape)
+            .clickable(onClick = onClick)
+            .padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (active) colors.onPrimary else colors.onSurface
+        )
+        Icon(
+            RiseIcons.ChevronDown,
+            contentDescription = null,
+            tint = if (active) colors.onPrimary else colors.onSurfaceVariant,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
 // Dropdown to choose ONE value of any enum (T). With allowNone the choice can be cleared.
 @Composable
 fun <T : Enum<T>> EnumPicker(
@@ -315,9 +420,11 @@ fun <T : Enum<T>> EnumPicker(
     var expanded by remember { mutableStateOf(false) }
 
     Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text("$label: ${selected?.pretty() ?: appString(R.string.none)}")
-        }
+        DropdownButton(
+            text = "$label: ${selected?.pretty() ?: appString(R.string.none)}",
+            active = false,
+            onClick = { expanded = true }
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (allowNone) {
                 DropdownMenuItem(
@@ -341,7 +448,7 @@ fun <T : Enum<T>> EnumPicker(
     }
 }
 
-// Multi-choice dropdown that works with any enum (T)
+// Multi-choice dropdown that works with any enum (T). It turns accent when something is chosen.
 @Composable
 fun <T : Enum<T>> EnumFilter(
     label: String,
@@ -353,16 +460,41 @@ fun <T : Enum<T>> EnumFilter(
     var expanded by remember { mutableStateOf(false) }
 
     Box {
-        Button(onClick = { expanded = true }) {
-            Text("$label (${selected.size})")
-        }
+        DropdownButton(
+            text = if (selected.isEmpty()) label else "$label · ${selected.size}",
+            active = selected.isNotEmpty(),
+            onClick = { expanded = true }
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 val checked = option in selected
 
                 DropdownMenuItem(
                     text = { Text(option.pretty()) },
-                    leadingIcon = { Checkbox(checked = checked, onCheckedChange = null) },
+                    leadingIcon = {
+                        // Our own tick in a small box, instead of the Material checkbox
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(if (checked) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .border(
+                                    1.5.dp,
+                                    if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    RoundedCornerShape(5.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (checked) {
+                                Icon(
+                                    RiseIcons.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    },
                     // Builds a new list, so Compose notices the change
                     onClick = { onChange(if (checked) selected - option else selected + option) }
                 )
