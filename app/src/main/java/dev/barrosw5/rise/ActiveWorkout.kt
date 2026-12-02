@@ -1,0 +1,540 @@
+package dev.barrosw5.rise
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
+import uniffi.rise_core.LogType
+import uniffi.rise_core.SetEntry
+
+// The workout in progress, ONE exercise at a time. `viewModel` is a parameter so the exercise
+// picker can share it.
+@Composable
+fun WorkoutScreen(
+    onAddExercise: () -> Unit,
+    onOpenExercise: (String) -> Unit,
+    onFinished: () -> Unit,
+    viewModel: WorkoutViewModel,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.state.collectAsState()
+    val weightStep by viewModel.weightStepKg.collectAsState()
+    val restEndsAt by viewModel.restEndsAtMs.collectAsState()
+    val restTotal by viewModel.restTotalMs.collectAsState()
+    RefreshOnResume(viewModel::refresh)
+
+    // Android 13+ asks before showing notifications. We ask when the first rest starts.
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* if denied, the rest still shows on screen, only the alert is missing */ }
+    LaunchedEffect(restEndsAt != 0L) {
+        if (restEndsAt != 0L &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // Keeps the screen on while a workout is open, and lets it sleep again afterwards
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
+        when (val current = state) {
+            WorkoutUiState.Loading ->
+                EmptyNote(appString(R.string.loading), Modifier.padding(horizontal = ScreenPadding))
+            is WorkoutUiState.Error ->
+                EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(horizontal = ScreenPadding))
+            is WorkoutUiState.Ready -> {
+                val workout = current.workout
+                if (workout == null) {
+                    EmptyNote(appString(R.string.workout_none), Modifier.padding(horizontal = ScreenPadding))
+                } else {
+                    ActiveWorkout(
+                        workout = workout,
+                        message = current.message,
+                        deletedSet = current.deletedSet,
+                        restEndsAt = restEndsAt,
+                        restTotal = restTotal,
+                        weightStep = weightStep,
+                        viewModel = viewModel,
+                        onAddExercise = onAddExercise,
+                        onOpenExercise = onOpenExercise,
+                        onFinished = onFinished
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Decides what to show: the countdown while resting, otherwise the current exercise
+@Composable
+private fun ActiveWorkout(
+    workout: WorkoutDetail,
+    message: String?,
+    deletedSet: SetEntry?,
+    restEndsAt: Long,
+    restTotal: Long,
+    weightStep: Double,
+    viewModel: WorkoutViewModel,
+    onAddExercise: () -> Unit,
+    onOpenExercise: (String) -> Unit,
+    onFinished: () -> Unit
+) {
+    val exercises = workout.exercises
+    if (exercises.isEmpty()) {
+        Column(
+            modifier = Modifier.padding(horizontal = ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ScreenTitle(workout.name)
+            EmptyNote(appString(R.string.workout_no_exercises))
+            AccentButton(
+                appString(R.string.add_exercise),
+                onClick = onAddExercise,
+                icon = RiseIcons.Plus,
+                modifier = Modifier.fillMaxWidth()
+            )
+            GhostButton(
+                appString(R.string.finish_workout),
+                onClick = { viewModel.finishWorkout(onFinished) },
+                icon = RiseIcons.Check,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        return
+    }
+
+    // Which exercise is open. It starts at the first one that is not finished yet, and
+    // survives rotating the phone.
+    var index by rememberSaveable(workout.id) {
+        mutableIntStateOf(
+            exercises.indexOfFirst { !it.isDone() }.let { if (it < 0) exercises.lastIndex else it }
+        )
+    }
+    val position = index.coerceIn(0, exercises.lastIndex)
+    val item = exercises[position]
+    val isLast = position == exercises.lastIndex
+
+    if (restEndsAt != 0L) {
+        // After the last set of an exercise, the next exercise is what comes up
+        val upNext = if (item.isDone()) {
+            exercises.getOrNull(position + 1)?.name?.let { appString(R.string.up_next, it) }
+        } else {
+            appString(R.string.up_next, setLabel(item))
+        }
+        RestView(
+            endsAtMs = restEndsAt,
+            totalMs = restTotal,
+            upNext = upNext,
+            onAddSeconds = viewModel::addRestSeconds,
+            onContinue = {
+                viewModel.skipRest()
+                if (item.isDone() && !isLast) index = position + 1
+            }
+        )
+    } else {
+        ExercisePage(
+            item = item,
+            position = position,
+            count = exercises.size,
+            isLast = isLast,
+            message = message,
+            deletedSet = deletedSet,
+            weightStep = weightStep,
+            onPrevious = if (position > 0) ({ index = position - 1 }) else null,
+            onNext = if (!isLast) ({ index = position + 1 }) else null,
+            viewModel = viewModel,
+            onOpenExercise = { onOpenExercise(item.exerciseId) },
+            onAddExercise = onAddExercise,
+            onFinish = { viewModel.finishWorkout(onFinished) }
+        )
+    }
+}
+
+// "Set 2/3", or "Set 2" when the exercise has no planned number of sets
+@Composable
+private fun setLabel(item: WorkoutExerciseItem): String {
+    val number = item.doneCount() + 1
+    val total = item.totalSets()
+    return if (total != null) {
+        appString(R.string.set_progress, minOf(number, total), total)
+    } else {
+        appString(R.string.set_progress_free, number)
+    }
+}
+
+// The page of ONE exercise: where you are, the numbers of this set, and one big button
+@Composable
+private fun ExercisePage(
+    item: WorkoutExerciseItem,
+    position: Int,
+    count: Int,
+    isLast: Boolean,
+    message: String?,
+    deletedSet: SetEntry?,
+    weightStep: Double,
+    onPrevious: (() -> Unit)?,
+    onNext: (() -> Unit)?,
+    viewModel: WorkoutViewModel,
+    onOpenExercise: () -> Unit,
+    onAddExercise: () -> Unit,
+    onFinish: () -> Unit
+) {
+    // The set being edited, or null when no editor is open
+    var editing by remember { mutableStateOf<SetEntry?>(null) }
+
+    val done = item.isDone()
+    // A set copied from an old workout and not done yet: it is the one in front of you
+    val planned = item.sets.firstOrNull { !it.confirmed }
+
+    // The fields start with the planned set, or the last set of this workout, or what you did
+    // last time, so repeating a set is one tap. `remember(key)` resets them when that set changes.
+    val last = planned ?: item.sets.lastOrNull { it.confirmed } ?: item.lastTime.lastOrNull()
+    // With no history at all, the routine's target is the starting point
+    val target = item.targetValue?.toString() ?: ""
+    var weight by remember(last?.id) { mutableStateOf(initialWeight(last)) }
+    var reps by remember(last?.id) { mutableStateOf(if (last == null) target else initialReps(last)) }
+    var seconds by remember(last?.id) { mutableStateOf(if (last == null) target else initialSeconds(last)) }
+    var warmUp by remember(last?.id) { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Previous and next exercise, with "Exercise 2 of 4" between them
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconAction(
+                RiseIcons.Back, appString(R.string.previous_exercise),
+                onClick = { onPrevious?.invoke() }, enabled = onPrevious != null
+            )
+            Text(
+                appString(R.string.exercise_progress, position + 1, count),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            IconAction(
+                RiseIcons.ChevronRight, appString(R.string.next_exercise),
+                onClick = { onNext?.invoke() }, enabled = onNext != null
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // The big counter: which set you are on
+            Text(
+                if (done) appString(R.string.sets_done) else setLabel(item),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            // Tap the picture or the name to see the instructions and more images
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenExercise),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ExerciseThumb(item.imagePath, size = 56.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(item.name, style = MaterialTheme.typography.titleLarge)
+                    // What the routine asks for, for example "Target: 3 x 10"
+                    if (item.targetSets != null && item.targetValue != null) {
+                        val goal = if (item.logType == LogType.TIME) {
+                            formatDuration(item.targetValue)
+                        } else {
+                            item.targetValue.toString()
+                        }
+                        Text(
+                            appString(R.string.target_line, item.targetSets, goal),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Icon(
+                    RiseIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            if (item.lastTime.isNotEmpty()) {
+                Text(
+                    appString(R.string.last_time, item.lastTime.joinToString(" | ") { describeSet(it) }),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // The sets already done: tap one to correct or delete it
+            val finished = item.sets.filter { it.confirmed }
+            if (finished.isNotEmpty()) {
+                Hairline()
+                finished.forEachIndexed { number, set ->
+                    SetRow(number = number + 1, set = set, onEdit = { editing = set }, onConfirm = {})
+                }
+                Hairline()
+            }
+
+            if (message != null) {
+                Text(message, color = MaterialTheme.colorScheme.error)
+            }
+            if (deletedSet != null) {
+                Panel(padding = 8.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            appString(R.string.set_deleted),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp)
+                        )
+                        TextAction(appString(R.string.undo), viewModel::undoDelete)
+                    }
+                }
+            }
+
+            // The numbers of the set in front of you. Only the fields this exercise needs.
+            if (!done) {
+                when (item.logType) {
+                    LogType.WEIGHT_REPS -> {
+                        NumberField(appString(R.string.weight_kg), weight, step = weightStep, decimal = true) {
+                            weight = it
+                        }
+                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                    }
+                    LogType.REPS_ONLY ->
+                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                    // Time is picked with two wheels (minutes and seconds), not typed
+                    LogType.TIME ->
+                        DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
+                }
+                Row {
+                    Pill(appString(R.string.warm_up), warmUp, { warmUp = !warmUp })
+                }
+            }
+        }
+
+        // The one big button, always in the same place
+        Column(
+            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            when {
+                !done -> AccentButton(
+                    appString(R.string.finished_set),
+                    onClick = {
+                        if (planned != null && !warmUp) {
+                            viewModel.completePlannedSet(planned.id, item.id, item.logType, weight, reps, seconds)
+                        } else {
+                            viewModel.addSet(item.id, item.logType, weight, reps, seconds, warmUp)
+                        }
+                    },
+                    icon = RiseIcons.Check,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                isLast -> AccentButton(
+                    appString(R.string.finish_workout),
+                    onClick = onFinish,
+                    icon = RiseIcons.Check,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                else -> AccentButton(
+                    appString(R.string.next_exercise),
+                    onClick = { onNext?.invoke() },
+                    icon = RiseIcons.ChevronRight,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextAction(appString(R.string.add_exercise), onClick = onAddExercise)
+                // When the big button already finishes the workout, this would only repeat it
+                if (!(done && isLast)) {
+                    TextAction(appString(R.string.finish_workout), onClick = onFinish)
+                }
+            }
+        }
+    }
+
+    editing?.let { set ->
+        EditSetDialog(
+            set = set,
+            logType = item.logType,
+            weightStep = weightStep,
+            onSave = { w, r, sec, warm ->
+                // The editor closes only after the change was saved
+                viewModel.updateSet(set.id, item.logType, w, r, sec, warm) { editing = null }
+            },
+            onDelete = {
+                viewModel.deleteSet(set)
+                editing = null
+            },
+            onDismiss = { editing = null }
+        )
+    }
+}
+
+// The rest between sets: a ring that empties in real time, the time in the middle, "+30 s" and
+// a button to go on. It only reads the end time and subtracts "now" many times per second, so
+// it is always right, even after the app was closed and reopened.
+@Composable
+private fun RestView(
+    endsAtMs: Long,
+    totalMs: Long,
+    upNext: String?,
+    onAddSeconds: (Int) -> Unit,
+    onContinue: () -> Unit
+) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Restarts when a new end time arrives, and stops by itself when the rest is over
+    LaunchedEffect(endsAtMs) {
+        while (true) {
+            now = System.currentTimeMillis()
+            if (now >= endsAtMs) break
+            delay(50)
+        }
+    }
+    val remainingMs = (endsAtMs - now).coerceAtLeast(0)
+    val seconds = (remainingMs + 999) / 1000
+    val running = remainingMs > 0
+    // Never more than full, even if the total was not known
+    val fraction = if (totalMs > 0) (remainingMs.toFloat() / totalMs).coerceIn(0f, 1f) else 0f
+
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val fill = MaterialTheme.colorScheme.primary
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = ScreenPadding),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            appString(R.string.rest),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 24.dp)
+        )
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(280.dp)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val stroke = 16.dp.toPx()
+                    val inset = stroke / 2
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    val topLeft = Offset(inset, inset)
+                    drawArc(
+                        color = track, startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                        topLeft = topLeft, size = arcSize, style = Stroke(stroke)
+                    )
+                    // Starts at the top and shrinks clockwise, like the timer of a clock
+                    drawArc(
+                        color = fill, startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
+                        topLeft = topLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round)
+                    )
+                }
+                Text(
+                    "%d:%02d".format(seconds / 60, seconds % 60),
+                    style = MaterialTheme.typography.displayLarge
+                )
+            }
+        }
+
+        if (!running) {
+            Text(
+                appString(R.string.rest_over),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (upNext != null) {
+            Text(
+                upNext,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            GhostButton("+30 s", onClick = { onAddSeconds(30) }, modifier = Modifier.weight(1f))
+            AccentButton(
+                if (running) appString(R.string.skip) else appString(R.string.rest_continue),
+                onClick = onContinue,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}

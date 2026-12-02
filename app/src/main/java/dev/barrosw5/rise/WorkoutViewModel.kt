@@ -38,6 +38,9 @@ class WorkoutViewModel(
     // When the current rest ends (clock time in ms), or 0 when no rest is running
     val restEndsAtMs: StateFlow<Long> = restTimer.endsAtMs
 
+    // How long the current rest is in total, for the countdown ring
+    val restTotalMs: StateFlow<Long> = restTimer.totalMs
+
     fun addRestSeconds(seconds: Int) = restTimer.addSeconds(seconds)
 
     fun skipRest() = restTimer.cancel()
@@ -86,9 +89,32 @@ class WorkoutViewModel(
     }
 
     private fun startRest(workoutExerciseId: Long) {
-        val exercise = (_state.value as? WorkoutUiState.Ready)?.workout
-            ?.exercises?.firstOrNull { it.id == workoutExerciseId }
+        val workout = (_state.value as? WorkoutUiState.Ready)?.workout
+        val exercise = workout?.exercises?.firstOrNull { it.id == workoutExerciseId }
+        // Nothing to rest for after the very last set of the workout
+        if (exercise != null && exercise.id == workout.exercises.last().id && exercise.isDone()) return
         restTimer.start(exercise?.restSeconds ?: settings.defaultRestSeconds.value)
+    }
+
+    // The set in front of the user is a planned one (copied from an old workout): save the
+    // numbers they see, then confirm it
+    fun completePlannedSet(
+        setId: Long,
+        workoutExerciseId: Long,
+        logType: LogType,
+        weightText: String,
+        repsText: String,
+        secondsText: String
+    ) {
+        val value = buildSetValue(logType, weightText, repsText, secondsText)
+        if (value == null) {
+            showMessage(appString(R.string.set_fields_numbers))
+            return
+        }
+        write(onSuccess = { startRest(workoutExerciseId) }) {
+            repository.updateSet(setId, SetType.NORMAL, value)
+            repository.confirmSet(setId)
+        }
     }
 
     // Same fields as addSet, for a set that already exists. `onSaved` closes the editor.

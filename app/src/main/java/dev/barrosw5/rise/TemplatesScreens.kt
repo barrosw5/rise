@@ -1,23 +1,23 @@
 package dev.barrosw5.rise
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,26 +29,51 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import uniffi.rise_core.LogType
 
-// The heart icon: filled in the accent colour for a favourite, grey otherwise
+// The star: filled in the accent colour for a favourite, an outline otherwise
 @Composable
-private fun FavoriteIcon(favorite: Boolean) {
-    Icon(
-        Icons.Filled.Favorite,
+private fun FavoriteToggle(favorite: Boolean, onToggle: () -> Unit) {
+    IconAction(
+        icon = if (favorite) RiseIcons.StarFilled else RiseIcons.Star,
         contentDescription = if (favorite) appString(R.string.fav_remove) else appString(R.string.fav_add),
-        tint = if (favorite) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.outlineVariant
+        onClick = onToggle,
+        tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     )
+}
+
+// A round accent button with a play triangle: "start this routine now"
+@Composable
+private fun StartButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            RiseIcons.Play,
+            contentDescription = appString(R.string.start),
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
 }
 
 // The "Workouts" tab: your routines, to start, create and edit
 @Composable
 fun WorkoutsScreen(
     onOpenTemplate: (Long) -> Unit,
+    onEditTemplate: (Long) -> Unit,
     onOpenCatalogue: () -> Unit,
+    onOpenHistory: () -> Unit,
     onWorkoutStarted: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory)
@@ -61,57 +86,72 @@ fun WorkoutsScreen(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = ScreenPadding, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(appString(R.string.workouts_title), style = MaterialTheme.typography.headlineMedium)
+        ScreenTitle(appString(R.string.workouts_title))
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { showNewDialog = true }) { Text(appString(R.string.new_workout)) }
-            OutlinedButton(onClick = { viewModel.copyLastWorkout(onWorkoutStarted) }) {
-                Text(appString(R.string.home_repeat_last))
-            }
-            OutlinedButton(onClick = onOpenCatalogue) { Text(appString(R.string.exercise_catalogue)) }
+        AccentButton(
+            appString(R.string.new_workout),
+            onClick = { showNewDialog = true },
+            icon = RiseIcons.Plus,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GhostButton(
+                appString(R.string.see_history),
+                onClick = onOpenHistory,
+                icon = RiseIcons.Calendar,
+                modifier = Modifier.weight(1f)
+            )
+            GhostButton(
+                appString(R.string.catalogue_short),
+                onClick = onOpenCatalogue,
+                icon = RiseIcons.List,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         when (val current = state) {
-            TemplatesUiState.Loading -> Text(appString(R.string.loading))
-            is TemplatesUiState.Error -> Text(appString(R.string.error_prefix, current.message))
+            TemplatesUiState.Loading -> EmptyNote(appString(R.string.loading))
+            is TemplatesUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplatesUiState.Ready -> {
                 if (current.message != null) {
                     Text(current.message, color = MaterialTheme.colorScheme.error)
                 }
+                SectionHeader(appString(R.string.your_routines))
                 if (current.templates.isEmpty()) {
-                    Text(appString(R.string.workouts_empty))
+                    EmptyNote(appString(R.string.workouts_empty))
                 }
                 current.templates.forEach { summary ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenTemplate(summary.template.id) }
-                    ) {
+                    Panel(onClick = { onOpenTemplate(summary.template.id) }, padding = 14.dp) {
                         Row(
-                            modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(summary.template.name, style = MaterialTheme.typography.titleMedium)
-                                Text(exerciseCountText(summary.exerciseCount))
+                                Text(
+                                    exerciseCountText(summary.exerciseCount),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                                 // The short description, when the routine has one
                                 summary.template.notes?.let {
                                     Text(
                                         it,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
-                            IconButton(onClick = { viewModel.toggleFavorite(summary) }) {
-                                FavoriteIcon(summary.template.isFavorite)
-                            }
-                            Button(onClick = {
-                                viewModel.startFromTemplate(summary.template.id, onWorkoutStarted)
-                            }) { Text(appString(R.string.start)) }
+                            FavoriteToggle(summary.template.isFavorite) { viewModel.toggleFavorite(summary) }
+                            StartButton { viewModel.startFromTemplate(summary.template.id, onWorkoutStarted) }
                         }
                     }
                 }
@@ -125,7 +165,7 @@ fun WorkoutsScreen(
             onCreate = { name ->
                 showNewDialog = false
                 // Opens the editor right away, to add the exercises
-                viewModel.createTemplate(name, onCreated = onOpenTemplate)
+                viewModel.createTemplate(name, onCreated = onEditTemplate)
             }
         )
     }
@@ -158,6 +198,7 @@ private fun NewTemplateDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit)
 @Composable
 fun TemplateEditorScreen(
     onAddExercise: () -> Unit,
+    onOpenExercise: (String) -> Unit,
     onDeleted: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TemplateEditorViewModel = viewModel(factory = TemplateEditorViewModel.Factory)
@@ -168,22 +209,23 @@ fun TemplateEditorScreen(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = ScreenPadding, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         when (val current = state) {
-            TemplateEditorUiState.Loading -> Text(appString(R.string.loading))
-            is TemplateEditorUiState.Error -> Text(appString(R.string.error_prefix, current.message))
+            TemplateEditorUiState.Loading -> EmptyNote(appString(R.string.loading))
+            is TemplateEditorUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplateEditorUiState.Ready -> {
                 val detail = current.detail
                 if (detail == null) {
-                    Text(appString(R.string.template_missing))
+                    EmptyNote(appString(R.string.template_missing))
                 } else {
                     TemplateEditorContent(
                         detail = detail,
                         message = current.message,
                         viewModel = viewModel,
                         onAddExercise = onAddExercise,
+                        onOpenExercise = onOpenExercise,
                         onDeleted = onDeleted
                     )
                 }
@@ -198,6 +240,7 @@ private fun TemplateEditorContent(
     message: String?,
     viewModel: TemplateEditorViewModel,
     onAddExercise: () -> Unit,
+    onOpenExercise: (String) -> Unit,
     onDeleted: () -> Unit
 ) {
     // The text being typed; it resets when the saved name changes
@@ -209,84 +252,114 @@ private fun TemplateEditorContent(
             value = name,
             onValueChange = { name = it },
             label = { Text(appString(R.string.name)) },
+            textStyle = MaterialTheme.typography.titleLarge,
             singleLine = true,
             modifier = Modifier.weight(1f)
         )
-        IconButton(onClick = viewModel::toggleFavorite) {
-            FavoriteIcon(detail.template.isFavorite)
-        }
+        FavoriteToggle(detail.template.isFavorite, viewModel::toggleFavorite)
     }
     if (name.trim() != detail.template.name) {
-        Button(onClick = { viewModel.rename(name) }, enabled = name.isNotBlank()) {
-            Text(appString(R.string.save_name))
-        }
+        AccentButton(
+            appString(R.string.save_name),
+            onClick = { viewModel.rename(name) },
+            enabled = name.isNotBlank(),
+            icon = RiseIcons.Check
+        )
     }
 
     if (message != null) {
         Text(message, color = MaterialTheme.colorScheme.error)
     }
 
+    SectionHeader(exerciseCountText(detail.items.size))
     if (detail.items.isEmpty()) {
-        Text(appString(R.string.workout_no_exercises))
+        EmptyNote(appString(R.string.workout_no_exercises))
     }
     detail.items.forEachIndexed { index, item ->
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+        Panel(padding = 12.dp) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                // Tapping the picture or the name opens the exercise details
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenExercise(item.exerciseId) },
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ExerciseThumb(item.imagePath, size = 56.dp)
-                    Text(item.name, style = MaterialTheme.typography.titleMedium)
+                    ExerciseThumb(item.imagePath, size = 48.dp)
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-
-                // The buttons at the ends of the list do nothing, so they are disabled
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
-                        enabled = index > 0,
-                        onClick = { viewModel.move(item.id, up = true) }
-                    ) { Text(appString(R.string.up)) }
-                    TextButton(
-                        enabled = index < detail.items.size - 1,
-                        onClick = { viewModel.move(item.id, up = false) }
-                    ) { Text(appString(R.string.down)) }
-                    TextButton(onClick = { viewModel.removeExercise(item.id) }) {
-                        Text(appString(R.string.remove), color = MaterialTheme.colorScheme.error)
-                    }
-                }
-
-                // Timed exercises (stretches, plank) have a target in seconds, not in reps
-                val timed = item.logType == LogType.TIME
-                val sets = item.targetSets ?: 3
-                val value = item.targetValue ?: if (timed) 30 else 10
-                val rest = item.restSeconds ?: 90
-                val valueStep = if (timed) 5 else 1
-                Stepper(appString(R.string.sets), "$sets",
-                    onMinus = { viewModel.updateTargets(item, sets - 1, value, rest) },
-                    onPlus = { viewModel.updateTargets(item, sets + 1, value, rest) })
-                if (timed) {
-                    // Minutes and seconds on two wheels
-                    Text(appString(R.string.time))
-                    DurationPicker(value, { viewModel.updateTargets(item, sets, it, rest) })
-                } else {
-                    Stepper(appString(R.string.reps), "$value",
-                        onMinus = { viewModel.updateTargets(item, sets, value - valueStep, rest) },
-                        onPlus = { viewModel.updateTargets(item, sets, value + valueStep, rest) })
-                }
-                Stepper(appString(R.string.rest), formatDuration(rest),
-                    onMinus = { viewModel.updateTargets(item, sets, value, rest - 15) },
-                    onPlus = { viewModel.updateTargets(item, sets, value, rest + 15) })
+                // The arrows at the ends of the list do nothing, so they are disabled
+                IconAction(
+                    RiseIcons.ChevronUp, appString(R.string.up),
+                    onClick = { viewModel.move(item.id, up = true) },
+                    enabled = index > 0
+                )
+                IconAction(
+                    RiseIcons.ChevronDown, appString(R.string.down),
+                    onClick = { viewModel.move(item.id, up = false) },
+                    enabled = index < detail.items.size - 1
+                )
+                IconAction(
+                    RiseIcons.Trash, appString(R.string.remove),
+                    onClick = { viewModel.removeExercise(item.id) },
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
+
+            Hairline()
+
+            // Timed exercises (stretches, plank) have a target in seconds, not in reps
+            val timed = item.logType == LogType.TIME
+            val sets = item.targetSets ?: 3
+            val value = item.targetValue ?: if (timed) 30 else 10
+            val rest = item.restSeconds ?: 90
+            val valueStep = if (timed) 5 else 1
+            Stepper(appString(R.string.sets), "$sets",
+                onMinus = { viewModel.updateTargets(item, sets - 1, value, rest) },
+                onPlus = { viewModel.updateTargets(item, sets + 1, value, rest) })
+            if (timed) {
+                // Minutes and seconds on two wheels
+                Text(
+                    appString(R.string.time),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                DurationPicker(value, { viewModel.updateTargets(item, sets, it, rest) })
+            } else {
+                Stepper(appString(R.string.reps), "$value",
+                    onMinus = { viewModel.updateTargets(item, sets, value - valueStep, rest) },
+                    onPlus = { viewModel.updateTargets(item, sets, value + valueStep, rest) })
+            }
+            Stepper(appString(R.string.rest), formatDuration(rest),
+                onMinus = { viewModel.updateTargets(item, sets, value, rest - 15) },
+                onPlus = { viewModel.updateTargets(item, sets, value, rest + 15) })
         }
     }
 
-    Button(onClick = onAddExercise) { Text(appString(R.string.add_exercise)) }
-    TextButton(onClick = { confirmDelete = true }) {
-        Text(appString(R.string.delete_this_workout), color = MaterialTheme.colorScheme.error)
-    }
+    AccentButton(
+        appString(R.string.add_exercise),
+        onClick = onAddExercise,
+        icon = RiseIcons.Plus,
+        modifier = Modifier.fillMaxWidth()
+    )
+    GhostButton(
+        appString(R.string.delete_this_workout),
+        onClick = { confirmDelete = true },
+        icon = RiseIcons.Trash,
+        danger = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+    )
 
     if (confirmDelete) {
         AlertDialog(
@@ -304,16 +377,28 @@ private fun TemplateEditorContent(
     }
 }
 
-// "Label  [-] value [+]" with small buttons
+// "Label        [ - ]  value  [ + ]"
 @Composable
-private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = onMinus) { Text("-") }
-        Text(value, style = MaterialTheme.typography.titleMedium)
-        OutlinedButton(onClick = onPlus) { Text("+") }
+fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconAction(RiseIcons.Minus, "-", onMinus)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(min = 64.dp)
+            )
+            IconAction(RiseIcons.Plus, "+", onPlus)
+        }
     }
 }

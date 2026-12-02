@@ -49,10 +49,6 @@ class TemplatesViewModel(private val repository: RiseRepository) : ViewModel() {
         write(onSuccess = onStarted) { repository.startWorkoutFromTemplate(templateId) }
     }
 
-    fun copyLastWorkout(onStarted: () -> Unit) {
-        write(onSuccess = onStarted) { repository.copyLastWorkout() }
-    }
-
     private fun write(onSuccess: () -> Unit = {}, action: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -139,6 +135,11 @@ class TemplateEditorViewModel(
 
     fun delete(onDeleted: () -> Unit) {
         write(onSuccess = onDeleted) { repository.deleteTemplate(templateId) }
+    }
+
+    // Starts a workout from this routine, then `onStarted` opens it
+    fun start(onStarted: () -> Unit) {
+        write(onSuccess = onStarted) { repository.startWorkoutFromTemplate(templateId) }
     }
 
     private fun write(onSuccess: () -> Unit = {}, action: suspend () -> Unit) {
