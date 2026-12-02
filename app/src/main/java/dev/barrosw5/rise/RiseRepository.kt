@@ -13,13 +13,24 @@ import uniffi.rise_core.Mechanic
 import uniffi.rise_core.Muscle
 import uniffi.rise_core.NewExercise
 import uniffi.rise_core.RiseStore
-import uniffi.rise_core.SetType
-import uniffi.rise_core.SetValue
 import uniffi.rise_core.Sex
 import uniffi.rise_core.UserProfile
 
-// What the screen needs to know about the active workout
-data class ActiveWorkoutSummary(val workoutId: Long, val setCount: Int)
+// One exercise inside a workout, with its name already looked up
+data class WorkoutExerciseItem(
+    val id: Long,
+    val exerciseId: String,
+    val name: String,
+    val setCount: Int
+)
+
+// What the workout screen needs: the unfinished workout and its exercises
+data class WorkoutDetail(
+    val id: Long,
+    val name: String,
+    val startedAt: Long,
+    val exercises: List<WorkoutExerciseItem>
+)
 
 // Everything the user can type or tick to narrow down the exercise list
 data class ExerciseFilters(
@@ -82,40 +93,30 @@ class RiseRepository(private val dbPath: String) {
     }
 
     // Null when there is no unfinished workout
-    suspend fun loadActiveWorkout(): ActiveWorkoutSummary? = withContext(Dispatchers.IO) {
+    suspend fun loadActiveWorkout(): WorkoutDetail? = withContext(Dispatchers.IO) {
         val workout = store.getActiveWorkout() ?: return@withContext null
-        val setCount = store.listWorkoutExercises(workout.id)
-            .sumOf { store.listSets(it.id).size }
-        ActiveWorkoutSummary(workout.id, setCount)
+        val exercises = store.listWorkoutExercises(workout.id).map { entry ->
+            WorkoutExerciseItem(
+                id = entry.id,
+                exerciseId = entry.exerciseId,
+                name = store.getExercise(entry.exerciseId).name,
+                setCount = store.listSets(entry.id).size
+            )
+        }
+        WorkoutDetail(workout.id, workout.name, workout.startedAt, exercises)
     }
 
-    // Resumes the active workout (or starts one) and saves one set right away
-    suspend fun logTestSet() = withContext(Dispatchers.IO) {
-        val workoutId = store.getActiveWorkout()?.id
-            ?: store.startWorkout("Test workout", null, nowSeconds())
+    suspend fun startWorkout(name: String): Long = withContext(Dispatchers.IO) {
+        store.startWorkout(name, null, nowSeconds())
+    }
 
-        val existing = store.listWorkoutExercises(workoutId)
-        val workoutExerciseId = if (existing.isEmpty()) {
-            // First exercise of the catalogue, only for this test
-            val first = store.searchExercises(
-                "", emptyList(), emptyList(), emptyList(),
-                emptyList(), emptyList(), emptyList()
-            ).first()
-            store.addWorkoutExercise(workoutId, first.id)
-        } else {
-            existing[0].id
+    suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: String) =
+        withContext(Dispatchers.IO) {
+            store.addWorkoutExercise(workoutId, exerciseId)
         }
 
-        store.addSet(
-            workoutExerciseId,
-            SetType.NORMAL,
-            SetValue.WeightReps(20000u, 10u),
-            nowSeconds()
-        )
-    }
-
-    suspend fun finishWorkout() = withContext(Dispatchers.IO) {
-        store.getActiveWorkout()?.let { store.finishWorkout(it.id, nowSeconds()) }
+    suspend fun finishWorkout(workoutId: Long) = withContext(Dispatchers.IO) {
+        store.finishWorkout(workoutId, nowSeconds())
     }
 
     // Current time as UTC epoch seconds, the unit Rust expects

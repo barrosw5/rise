@@ -10,29 +10,41 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import uniffi.rise_core.StoreException
 
-// The three states the workout screen can be in
+// The three states of the workout screens. `workout` is null when nothing is in progress.
 sealed interface WorkoutUiState {
     data object Loading : WorkoutUiState
-    data class Ready(val active: ActiveWorkoutSummary?) : WorkoutUiState
+    data class Ready(val workout: WorkoutDetail?) : WorkoutUiState
     data class Error(val message: String) : WorkoutUiState
 }
 
-// Holds the screen state. It survives screen rotation, unlike a plain composable.
+// Holds the active workout for the Home and Workout screens
 class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
 
     private val _state = MutableStateFlow<WorkoutUiState>(WorkoutUiState.Loading)
     val state: StateFlow<WorkoutUiState> = _state.asStateFlow()
 
-    init {
-        viewModelScope.launch { refresh() }
+    // Reads the workout again from Rust. Screens call it every time they come back into view.
+    fun refresh() {
+        viewModelScope.launch { load() }
     }
 
-    fun logTestSet() = run { repository.logTestSet() }
+    // `onStarted` runs after the workout exists, so the screen can navigate to it
+    fun startWorkout(onStarted: () -> Unit) {
+        write(onSuccess = onStarted) { repository.startWorkout("Workout") }
+    }
 
-    fun finishWorkout() = run { repository.finishWorkout() }
+    fun addExercise(exerciseId: String) {
+        val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
+        write { repository.addExerciseToWorkout(workout.id, exerciseId) }
+    }
 
-    // Runs a write, then reads the data again so the screen shows what is really saved
-    private fun run(action: suspend () -> Unit) {
+    fun finishWorkout(onFinished: () -> Unit) {
+        val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
+        write(onSuccess = onFinished) { repository.finishWorkout(workout.id) }
+    }
+
+    // Runs a write, reads everything again, and only then tells the screen it worked
+    private fun write(onSuccess: () -> Unit = {}, action: suspend () -> Unit) {
         viewModelScope.launch {
             try {
                 action()
@@ -40,15 +52,16 @@ class WorkoutViewModel(private val repository: RiseRepository) : ViewModel() {
                 _state.value = WorkoutUiState.Error(e.message ?: "Database error")
                 return@launch
             }
-            refresh()
+            load()
+            onSuccess()
         }
     }
 
-    private suspend fun refresh() {
+    private suspend fun load() {
         _state.value = try {
             WorkoutUiState.Ready(repository.loadActiveWorkout())
         } catch (e: StoreException) {
-            WorkoutUiState.Error(e.message ?: "Could not open the database")
+            WorkoutUiState.Error(e.message ?: "Could not load the workout")
         }
     }
 

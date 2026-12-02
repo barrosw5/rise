@@ -18,9 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -38,6 +40,7 @@ object Routes {
     // Full-screen pages opened from the tabs (no bottom bar)
     const val EXERCISES = "exercises"
     const val WORKOUT = "workout"
+    const val PICK_EXERCISE = "pick_exercise"
 }
 
 // One button of the bottom bar
@@ -112,24 +115,37 @@ fun RiseApp() {
             composable(Routes.WORKOUT) {
                 Column {
                     BackButton(onBack = { navController.popBackStack() })
-                    Text("Workout screen (coming soon)")
+                    WorkoutScreen(
+                        onAddExercise = { navController.navigate(Routes.PICK_EXERCISE) },
+                        // Finishing returns to Home
+                        onFinished = { navController.popBackStack() },
+                        viewModel = viewModel(factory = WorkoutViewModel.Factory)
+                    )
+                }
+            }
+            composable(Routes.PICK_EXERCISE) {
+                // The workout screen is still on the back stack, so we borrow ITS ViewModel.
+                // That way the pick is saved by the same object that shows the workout.
+                val workoutEntry = remember(it) { navController.getBackStackEntry(Routes.WORKOUT) }
+                val workoutViewModel: WorkoutViewModel = viewModel(
+                    viewModelStoreOwner = workoutEntry,
+                    factory = WorkoutViewModel.Factory
+                )
+                Column {
+                    BackButton(onBack = { navController.popBackStack() })
+                    Text(
+                        "Tap an exercise to add it to the workout",
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    ExerciseScreen(
+                        onPick = { exercise ->
+                            workoutViewModel.addExercise(exercise.id)
+                            navController.popBackStack()
+                        }
+                    )
                 }
             }
         }
-    }
-}
-
-// Dashboard: quick data and shortcuts
-@Composable
-fun HomeScreen(onOpenWorkout: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("Rise", style = MaterialTheme.typography.headlineMedium)
-        // Temporary test panel from phase 3, replaced by the real dashboard later
-        SetTestScreen()
-        Button(onClick = onOpenWorkout) { Text("Workout") }
     }
 }
 
