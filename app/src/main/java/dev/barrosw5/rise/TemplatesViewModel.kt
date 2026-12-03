@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import uniffi.rise_core.StoreException
+import java.io.File
+import java.io.IOException
 
 // ---------------------------------------------------------------------------
 // The list of routines (used by the Workouts tab and by the Home shortcuts)
@@ -100,6 +102,7 @@ sealed interface TemplateEditorUiState {
 
 class TemplateEditorViewModel(
     private val repository: RiseRepository,
+    private val routineShare: RoutineShare,
     private val templateId: Long
 ) : ViewModel() {
 
@@ -137,6 +140,20 @@ class TemplateEditorViewModel(
         write(onSuccess = onDeleted) { repository.deleteTemplate(templateId) }
     }
 
+    // Builds the `.workout` file of this routine; `onFile` opens the share sheet with it
+    fun share(onFile: (File) -> Unit) {
+        val detail = (_state.value as? TemplateEditorUiState.Ready)?.detail ?: return
+        viewModelScope.launch {
+            try {
+                onFile(routineShare.createFile(templateId, detail.template.name))
+            } catch (e: StoreException) {
+                _state.value = TemplateEditorUiState.Ready(detail, storeMessage(e, R.string.share_failed))
+            } catch (e: IOException) {
+                _state.value = TemplateEditorUiState.Ready(detail, appString(R.string.share_failed))
+            }
+        }
+    }
+
     // Starts a workout from this routine, then `onStarted` opens it
     fun start(onStarted: () -> Unit) {
         write(onSuccess = onStarted) { repository.startWorkoutFromTemplate(templateId) }
@@ -172,7 +189,8 @@ class TemplateEditorViewModel(
             initializer {
                 // The route argument "id" arrives in a SavedStateHandle
                 val id = createSavedStateHandle().get<Long>("id") ?: 0L
-                TemplateEditorViewModel(riseApplication().repository, id)
+                val app = riseApplication()
+                TemplateEditorViewModel(app.repository, app.routineShare, id)
             }
         }
     }

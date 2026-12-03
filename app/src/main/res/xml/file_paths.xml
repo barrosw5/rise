@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The only folder FileProvider may share: cache/updates/ (the downloaded APK) -->
+<!-- The only folders FileProvider may share, both inside the cache:
+     updates/ (the downloaded APK) and shared/ (the routine file being shared) -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <cache-path name="shared" path="shared/" />
 </paths>

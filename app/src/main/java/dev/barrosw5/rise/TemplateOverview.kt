@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,6 +53,7 @@ fun TemplateOverviewScreen(
 
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val detail = (state as? TemplateEditorUiState.Ready)?.detail
 
@@ -69,6 +71,13 @@ fun TemplateOverviewScreen(
                             onClick = {
                                 menuOpen = false
                                 onEdit()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appString(R.string.share_routine)) },
+                            onClick = {
+                                menuOpen = false
+                                viewModel.share { file -> shareRoutineFile(context, file) }
                             }
                         )
                         DropdownMenuItem(

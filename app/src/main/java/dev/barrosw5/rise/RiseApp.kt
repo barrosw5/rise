@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +72,9 @@ object Routes {
     const val TEMPLATE_EDITOR = "template/{id}"
     const val TEMPLATE_PICK = "template/{id}/pick"
 
+    // A routine file that arrived (see RoutineImport.kt); the file itself is not in the route
+    const val IMPORT_ROUTINE = "import_routine"
+
     fun templateView(id: Long) = "template/$id/view"
     fun templateEditor(id: Long) = "template/$id"
     fun templatePick(id: Long) = "template/$id/pick"
@@ -86,11 +90,24 @@ private val tabs = listOf(
     Tab(Routes.PROFILE, R.string.tab_profile, RiseIcons.Person)
 )
 
-// The root of the app: bottom bar + the screen of the current route
+// The root of the app: bottom bar + the screen of the current route.
+// `incomingFile` is a routine file that another app asked to open with this one.
 @Composable
-fun RiseApp() {
+fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
     // Remembers the stack of screens the user has visited (for the back button)
     val navController = rememberNavController()
+
+    // Shows the import screen for a routine file (opened from outside, or picked in Workouts)
+    val openRoutineFile: (Uri) -> Unit = { uri ->
+        RiseApplication.instance.pendingRoutineUri = uri
+        navController.navigate(Routes.IMPORT_ROUTINE)
+    }
+    LaunchedEffect(incomingFile) {
+        if (incomingFile != null) {
+            openRoutineFile(incomingFile)
+            onIncomingHandled()
+        }
+    }
 
     // Observing the back stack makes the bar redraw when the screen changes
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -148,6 +165,7 @@ fun RiseApp() {
                     onEditTemplate = { navController.navigate(Routes.templateEditor(it)) },
                     onOpenCatalogue = { navController.navigate(Routes.EXERCISES) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    onImportFile = openRoutineFile,
                     onWorkoutStarted = { navController.navigate(Routes.WORKOUT) }
                 )
             }
@@ -165,6 +183,17 @@ fun RiseApp() {
                 )
             }
 
+            composable(Routes.IMPORT_ROUTINE) {
+                ImportRoutineScreen(
+                    onBack = { navController.popBackStack() },
+                    // The new routine replaces the import screen, so back returns to the list
+                    onImported = { id ->
+                        navController.navigate(Routes.templateView(id)) {
+                            popUpTo(Routes.IMPORT_ROUTINE) { inclusive = true }
+                        }
+                    }
+                )
+            }
             composable(Routes.EXERCISES) {
                 Column {
                     BackButton(

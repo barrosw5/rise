@@ -1,7 +1,9 @@
 package dev.barrosw5.rise
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -27,6 +29,9 @@ import uniffi.rise_core.greeting
 
 class MainActivity : ComponentActivity() {
 
+    // A routine file that another app asked to open with this one (null: nothing waiting)
+    private val incomingFile = mutableStateOf<Uri?>(null)
+
     // Runs before anything is drawn: gives the activity the language chosen in the Profile
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
@@ -37,6 +42,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val settings = (application as RiseApplication).settings
+
+        // Only on a fresh start: when the screen is rebuilt (for example by a language change)
+        // the same file must not be opened again
+        if (savedInstanceState == null && intent?.action == Intent.ACTION_VIEW) {
+            incomingFile.value = intent.data
+        }
 
         // When the language changes, rebuild the screen so every text is read again.
         // drop(1) skips the value it has right now: only real changes matter.
@@ -64,7 +75,14 @@ class MainActivity : ComponentActivity() {
             }
 
             RiseTheme(darkTheme = darkTheme, accent = accent) {
-                RiseApp()
+                RiseApp(
+                    incomingFile = incomingFile.value,
+                    onIncomingHandled = {
+                        incomingFile.value = null
+                        // Forget the file in the intent, so a rebuild does not reopen it
+                        intent = Intent()
+                    }
+                )
             }
         }
     }

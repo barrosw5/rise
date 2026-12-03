@@ -36,11 +36,28 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A routine file (.workout) opened from another app. The generic type is needed
+                 because most apps give the file no type of its own, so it is the name that
+                 counts. If an app hides the name, "Import routine" in Workouts still works. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="*/*" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.workout" />
+                <data android:pathPattern=".*\\..*\\.workout" />
+                <data android:pathPattern=".*\\..*\\..*\\.workout" />
+            </intent-filter>
         </activity>
         <receiver
             android:name=".RestAlarmReceiver"
             android:exported="false" />
-        <!-- Shares the downloaded APK with the installer (see res/xml/file_paths.xml) -->
+        <!-- Shares the downloaded APK with the installer, and a routine file with the share sheet
+             (see res/xml/file_paths.xml) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

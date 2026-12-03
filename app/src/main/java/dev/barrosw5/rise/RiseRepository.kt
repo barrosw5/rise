@@ -442,6 +442,19 @@ class RiseRepository(private val dbPath: String) {
         store.resumeWorkout(workoutId, nowSeconds())
     }
 
+    // The routine as text for a `.workout` file, and the images it needs
+    suspend fun exportRoutine(templateId: Long): uniffi.rise_core.RoutineExport =
+        withContext(Dispatchers.IO) { store.exportRoutine(templateId) }
+
+    // What importing a routine file would do (nothing is changed)
+    suspend fun previewRoutine(json: String): uniffi.rise_core.RoutinePreview =
+        withContext(Dispatchers.IO) { store.previewRoutine(json) }
+
+    // `images` maps the image names of the file to the paths where they were saved here.
+    // Returns the id of the new routine.
+    suspend fun importRoutine(json: String, images: Map<String, String>): Long =
+        withContext(Dispatchers.IO) { store.importRoutine(json, images, nowSeconds()) }
+
     // Current time as UTC epoch seconds, the unit Rust expects
     private fun nowSeconds(): Long = System.currentTimeMillis() / 1000
 }

@@ -36,4 +36,11 @@ class RiseApplication : Application() {
         dbFile.parentFile?.mkdirs()
         RiseRepository(dbFile.absolutePath)
     }
+
+    // The routine file the user just picked or opened, until the import screen reads it.
+    // Kept here and not in the route, because the address of a file is long and has slashes.
+    var pendingRoutineUri: android.net.Uri? = null
+
+    // Makes and reads the `.workout` files (zip + images) around what Rust exports and imports
+    val routineShare: RoutineShare by lazy { RoutineShare(this, repository, imageStore) }
 }

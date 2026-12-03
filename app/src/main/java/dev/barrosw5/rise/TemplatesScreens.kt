@@ -1,5 +1,8 @@
 package dev.barrosw5.rise
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -74,12 +77,19 @@ fun WorkoutsScreen(
     onEditTemplate: (Long) -> Unit,
     onOpenCatalogue: () -> Unit,
     onOpenHistory: () -> Unit,
+    // A routine file picked from the phone (see "Import routine")
+    onImportFile: (Uri) -> Unit,
     onWorkoutStarted: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
+
+    // Any type is accepted: other apps often give the file a generic type
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onImportFile(uri)
+    }
 
     var showNewDialog by remember { mutableStateOf(false) }
 
@@ -111,6 +121,11 @@ fun WorkoutsScreen(
                 modifier = Modifier.weight(1f)
             )
         }
+        GhostButton(
+            appString(R.string.import_routine),
+            onClick = { filePicker.launch(arrayOf("*/*")) },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         when (val current = state) {
             TemplatesUiState.Loading -> EmptyNote(appString(R.string.loading))
