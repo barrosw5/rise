@@ -248,6 +248,8 @@ private fun ProfileContent(
             }
             FieldLabel(appString(R.string.accent_title))
             AccentSwatches(selected = accent, onSelect = onAccentChange)
+            FieldLabel(appString(R.string.app_icon_title))
+            AppIconPicker()
             FieldLabel(appString(R.string.language))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

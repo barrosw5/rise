@@ -20,9 +20,9 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:name=".RiseApplication"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_dark"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/ic_launcher_dark"
         android:supportsRtl="true"
         android:theme="@style/Theme.Rise">
         <activity
@@ -31,11 +31,6 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.Rise"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- A routine file (.workout) opened from another app. The generic type is needed
                  because most apps give the file no type of its own, so it is the name that
                  counts. If an app hides the name, "Import routine" in Workouts still works. -->
@@ -53,6 +48,37 @@
                 <data android:pathPattern=".*\\..*\\..*\\.workout" />
             </intent-filter>
         </activity>
+        <!-- The two icons of the app. Each is an "alias" of MainActivity with its own icon and
+             the launcher entry; only one is enabled at a time (the Profile switches them, see
+             AppIcon.kt). The dark one is the default. -->
+        <activity-alias
+            android:name=".IconDark"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dark"
+            android:roundIcon="@mipmap/ic_launcher_dark"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconLight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_light"
+            android:roundIcon="@mipmap/ic_launcher_light"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <receiver
             android:name=".RestAlarmReceiver"
             android:exported="false" />

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon 2: black drawing on white -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icon_background_light" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/logo_black"
+            android:inset="20%" />
+    </foreground>
+</adaptive-icon>

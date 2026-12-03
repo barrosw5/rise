@@ -215,13 +215,21 @@ private fun HomeHeader() {
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
     val today = SimpleDateFormat(pattern, locale).format(Date())
         .replaceFirstChar { it.uppercase(locale) }
-    Column(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
-        Text("Rise", style = MaterialTheme.typography.headlineLarge)
-        Text(
-            today,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    Row(
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // The drawing of the app, in the colour that fits the theme
+        RiseLogo(size = 48.dp)
+        Column {
+            Text("Rise", style = MaterialTheme.typography.headlineLarge)
+            Text(
+                today,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

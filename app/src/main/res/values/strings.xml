@@ -257,6 +257,10 @@
     <string name="home_finished_text">%1$s ended %2$d min ago. You can still continue it.</string>
     <string name="home_resume_finished">Continue this workout</string>
     <string name="err_cannot_resume">This workout can no longer be continued.</string>
+    <string name="app_icon_title">App icon</string>
+    <string name="app_icon_dark">Dark icon</string>
+    <string name="app_icon_light">Light icon</string>
+    <string name="app_icon_note">Shown on the home screen of your phone. The launcher can take a few seconds to change it.</string>
     <string name="share_routine">Share</string>
     <string name="share_chooser">Share routine</string>
     <string name="share_failed">Could not create the file to share.</string>

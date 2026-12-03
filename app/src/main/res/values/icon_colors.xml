@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Backgrounds of the two app icons (see AppIcon.kt) -->
+    <color name="icon_background_dark">#000000</color>
+    <color name="icon_background_light">#FFFFFF</color>
+</resources>

@@ -256,6 +256,10 @@
     <string name="home_finished_text">%1$s terminou há %2$d min. Ainda podes continuá-lo.</string>
     <string name="home_resume_finished">Continuar este treino</string>
     <string name="err_cannot_resume">Este treino já não pode ser continuado.</string>
+    <string name="app_icon_title">Ícone da app</string>
+    <string name="app_icon_dark">Ícone escuro</string>
+    <string name="app_icon_light">Ícone claro</string>
+    <string name="app_icon_note">Aparece no ecrã inicial do telemóvel. O launcher pode demorar alguns segundos a mudá-lo.</string>
     <string name="share_routine">Partilhar</string>
     <string name="share_chooser">Partilhar rotina</string>
     <string name="share_failed">Não foi possível criar o ficheiro para partilhar.</string>
