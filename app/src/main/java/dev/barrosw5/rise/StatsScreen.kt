@@ -66,7 +66,8 @@ data class StatsData(
     val overview: StatsOverview,
     val weights: List<BodyWeightEntry>,
     val todayDay: Long,
-    val since: Long
+    val since: Long,
+    val strength: StrengthSummary
 )
 
 sealed interface StatsUiState {
@@ -157,6 +158,9 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
         StatTile(appString(R.string.stat_volume), formatVolume(overview.volumeKg.toLong()), Modifier.weight(1f))
         StatTile(appString(R.string.stat_time), formatTotalTime(overview.totalSeconds.toInt()), Modifier.weight(1f))
     }
+
+    // Your level does not depend on the period: it uses your best lifts ever
+    StrengthSection(data.strength)
 
     if (overview.workouts == 0u) {
         EmptyNote(appString(R.string.stats_empty))

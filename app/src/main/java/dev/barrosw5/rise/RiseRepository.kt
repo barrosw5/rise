@@ -5,6 +5,7 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.Calendar
 import java.util.TimeZone
 import uniffi.rise_core.BodyWeightEntry
 import uniffi.rise_core.Category
@@ -23,7 +24,10 @@ import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
 import uniffi.rise_core.Template
 import uniffi.rise_core.Sex
+import uniffi.rise_core.StrengthLift
 import uniffi.rise_core.UserProfile
+import uniffi.rise_core.strengthExerciseIds
+import uniffi.rise_core.strengthLevel
 
 // A routine in the list, with how many exercises it has
 data class TemplateSummary(val template: Template, val exerciseCount: Int)
@@ -247,8 +251,37 @@ class RiseRepository(private val dbPath: String) {
         HomeStats(
             summary = store.homeSummary(since, offsetSeconds),
             todayDay = Math.floorDiv(nowMs / 1000 + offsetSeconds, 86_400L),
-            streak = store.streak(goalDays.toUInt(), nowMs / 1000, offsetSeconds)
+            streak = store.streak(goalDays.toUInt(), nowMs / 1000, offsetSeconds),
+            strength = strengthSummary()
         )
+    }
+
+    // The strength level of the squat, bench press and deadlift, from the best estimated 1RM ever.
+    // Blocking: call it from inside withContext(Dispatchers.IO).
+    private fun strengthSummary(): StrengthSummary {
+        val profile = store.getProfile()
+        val sex = profile?.sex
+        val birthYear = profile?.birthYear
+        // listBodyWeights is newest first, so the first one is the current body weight
+        val bodyWeight = store.listBodyWeights().firstOrNull()?.weightGrams
+        if (sex == null || birthYear == null || bodyWeight == null) return StrengthSummary.NeedProfile
+
+        val age = (Calendar.getInstance().get(Calendar.YEAR) - birthYear.toInt()).coerceAtLeast(0)
+
+        // For each lift, the best 1RM among the exercises that count for it
+        val oneRms = StrengthLift.entries.mapNotNull { lift ->
+            val best = strengthExerciseIds(lift)
+                .mapNotNull { id -> store.exerciseProgress(id).records.bestEstimated1rm?.value }
+                .maxOrNull()
+            if (best == null) null else lift to best
+        }
+        if (oneRms.isEmpty()) return StrengthSummary.NoLifts
+
+        val lifts = oneRms.mapNotNull { (lift, oneRm) ->
+            // Rust says null when there is no data for this age
+            strengthLevel(lift, sex, age.toUInt(), bodyWeight, oneRm)?.let { LiftStrength(it, oneRm) }
+        }
+        return if (lifts.isEmpty()) StrengthSummary.NeedAge else StrengthSummary.Ready(lifts)
     }
 
     // The Stats tab for the last `days` days (null = everything)
@@ -261,7 +294,8 @@ class RiseRepository(private val dbPath: String) {
             overview = store.statsOverview(since, now, offsetSeconds, language()),
             weights = store.listBodyWeights(),
             todayDay = Math.floorDiv(now + offsetSeconds, 86_400L),
-            since = since
+            since = since,
+            strength = strengthSummary()
         )
     }
 

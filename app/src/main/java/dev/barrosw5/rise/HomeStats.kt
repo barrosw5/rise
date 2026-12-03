@@ -37,7 +37,12 @@ import java.util.TimeZone
 // ---------------------------------------------------------------------------
 
 // The summary plus what the screen needs to place it on the calendar
-data class HomeStats(val summary: HomeSummary, val todayDay: Long, val streak: StreakInfo)
+data class HomeStats(
+    val summary: HomeSummary,
+    val todayDay: Long,
+    val streak: StreakInfo,
+    val strength: StrengthSummary
+)
 
 sealed interface HomeStatsUiState {
     data object Loading : HomeStatsUiState
@@ -97,6 +102,8 @@ fun HomeStatsSection(stats: HomeStats, onOpenStats: () -> Unit, modifier: Modifi
             )
         }
         GoalPanel(stats.streak)
+
+        StrengthHomeCard(stats.strength, onOpenStats)
 
         SectionHeader(appString(R.string.last_30_days))
         if (summary.workouts == 0u) {

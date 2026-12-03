@@ -12,6 +12,7 @@ pub mod progress;
 pub mod rules;
 pub mod starter;
 pub mod stats;
+pub mod strength;
 pub mod templates;
 pub mod translations;
 
