@@ -4,6 +4,7 @@ uniffi::setup_scaffolding!();
 pub mod backup;
 pub mod catalog;
 pub mod db;
+pub mod exercise_settings;
 pub mod model;
 pub mod progress;
 pub mod rules;

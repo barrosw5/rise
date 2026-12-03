@@ -568,7 +568,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Exclude warm-ups from PRs and volume
 - [x] Recalculate PRs correctly after editing or deleting
 - [x] Weekly volume (define when the week starts and how exercises without weight count)
-- [ ] Double progression: rep range and weight step per exercise
+- [x] Double progression: rep range and weight step per exercise
 - [x] Explain each suggestion ("you did 12 on every set")
 - [x] A suggestion never changes data on its own
 - [ ] Offline estimated strength level (compare weight lifted against body weight, sex and age using local reference tables in Rust, without needing internet)

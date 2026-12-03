@@ -264,6 +264,19 @@ class RiseRepository(private val dbPath: String) {
         )
     }
 
+    // The rep range and weight step the user chose for this exercise (null: the defaults)
+    suspend fun progressionSettings(exerciseId: String): uniffi.rise_core.ProgressionSettings? =
+        withContext(Dispatchers.IO) { store.getProgressionSettings(exerciseId) }
+
+    suspend fun saveProgressionSettings(
+        exerciseId: String,
+        settings: uniffi.rise_core.ProgressionSettings
+    ) = withContext(Dispatchers.IO) { store.setProgressionSettings(exerciseId, settings) }
+
+    suspend fun clearProgressionSettings(exerciseId: String) = withContext(Dispatchers.IO) {
+        store.clearProgressionSettings(exerciseId)
+    }
+
     // Records and history of one exercise
     suspend fun exerciseProgress(exerciseId: String): ExerciseProgress = withContext(Dispatchers.IO) {
         store.exerciseProgress(exerciseId)

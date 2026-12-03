@@ -308,6 +308,15 @@
     <string name="pr_reps">Most reps in a set: %1$s</string>
     <string name="pr_time">Longest set: %1$s</string>
     <string name="pr_before">Before: %1$s. Tap to dismiss.</string>
+    <string name="range_title">Rep range and weight step</string>
+    <string name="range_summary">%1$d to %2$d reps, step %3$s kg</string>
+    <string name="range_edit">Edit</string>
+    <string name="range_close">Close</string>
+    <string name="range_min">Minimum reps</string>
+    <string name="range_max">Maximum reps</string>
+    <string name="range_step">Weight step (kg)</string>
+    <string name="range_save">Save</string>
+    <string name="range_reset">Use defaults</string>
     <string name="about_exercise">About the exercise</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_text">Version %1$s is ready. Tap to see it.</string>

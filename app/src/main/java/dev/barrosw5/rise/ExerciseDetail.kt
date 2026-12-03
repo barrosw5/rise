@@ -1,6 +1,7 @@
 package dev.barrosw5.rise
 
 import uniffi.rise_core.ExerciseProgress
+import uniffi.rise_core.ProgressionSettings
 import uniffi.rise_core.ProgressionSuggestion
 import uniffi.rise_core.suggestProgression
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,8 @@ sealed interface ExerciseDetailUiState {
         val exercise: Exercise,
         val logType: LogType,
         val progress: ExerciseProgress,
-        val suggestion: ProgressionSuggestion?
+        val suggestion: ProgressionSuggestion?,
+        val range: RepRange
     ) : ExerciseDetailUiState
     data class Error(val message: String) : ExerciseDetailUiState
 }
@@ -79,20 +81,60 @@ class ExerciseDetailViewModel(
             _state.value = try {
                 val logType = repository.exerciseLogType(exerciseId)
                 val progress = repository.exerciseProgress(exerciseId)
+                // The exercise's own rep range and step, or the defaults (8-12, the Profile step)
+                val saved = repository.progressionSettings(exerciseId)
+                val range = RepRange(
+                    repMin = saved?.repMin?.toInt() ?: DEFAULT_REP_MIN,
+                    repMax = saved?.repMax?.toInt() ?: DEFAULT_REP_MAX,
+                    stepKg = saved?.let { it.stepGrams.toDouble() / 1000 } ?: settings.weightStepKg.value,
+                    custom = saved != null
+                )
                 // Only weighted exercises get a weight suggestion, based on the last workout
-                val stepGrams = Math.round(settings.weightStepKg.value * 1000).toUInt()
+                val stepGrams = Math.round(range.stepKg * 1000).toUInt()
                 val suggestion = progress.sessions.firstOrNull()
                     ?.takeIf { logType == LogType.WEIGHT_REPS }
-                    ?.let { suggestProgression(it, DEFAULT_REP_MIN.toUInt(), DEFAULT_REP_MAX.toUInt(), stepGrams) }
+                    ?.let { suggestProgression(it, range.repMin.toUInt(), range.repMax.toUInt(), stepGrams) }
                 ExerciseDetailUiState.Ready(
                     repository.getExercise(exerciseId),
                     logType,
                     progress,
-                    suggestion
+                    suggestion,
+                    range
                 )
             } catch (e: StoreException) {
                 ExerciseDetailUiState.Error(storeMessage(e, R.string.load_exercise_failed))
             }
+        }
+    }
+
+    // Saves this exercise's rep range and step, then shows the new suggestion
+    fun saveRange(repMin: Int, repMax: Int, stepKg: Double) {
+        viewModelScope.launch {
+            try {
+                repository.saveProgressionSettings(
+                    exerciseId,
+                    ProgressionSettings(
+                        repMin.toUInt(), repMax.toUInt(), Math.round(stepKg * 1000).toUInt()
+                    )
+                )
+            } catch (e: StoreException) {
+                _state.value = ExerciseDetailUiState.Error(storeMessage(e, R.string.load_exercise_failed))
+                return@launch
+            }
+            refresh()
+        }
+    }
+
+    // Back to the defaults
+    fun resetRange() {
+        viewModelScope.launch {
+            try {
+                repository.clearProgressionSettings(exerciseId)
+            } catch (e: StoreException) {
+                _state.value = ExerciseDetailUiState.Error(storeMessage(e, R.string.load_exercise_failed))
+                return@launch
+            }
+            refresh()
         }
     }
 
@@ -121,13 +163,14 @@ fun ExerciseDetailScreen(
         is ExerciseDetailUiState.Error ->
             Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ExerciseDetailUiState.Ready ->
-            ExerciseDetailContent(current, modifier)
+            ExerciseDetailContent(current, viewModel, modifier)
     }
 }
 
 @Composable
 private fun ExerciseDetailContent(
     ready: ExerciseDetailUiState.Ready,
+    viewModel: ExerciseDetailViewModel,
     modifier: Modifier = Modifier
 ) {
     val exercise = ready.exercise
@@ -188,7 +231,12 @@ private fun ExerciseDetailContent(
         }
 
         // What you did with it: suggestion, records, trend and history
-        ExerciseProgressSection(ready.progress, ready.suggestion, logType)
+        ExerciseProgressSection(
+            ready.progress, ready.suggestion, logType,
+            range = ready.range,
+            onSaveRange = viewModel::saveRange,
+            onResetRange = viewModel::resetRange
+        )
 
         SectionHeader(appString(R.string.about_exercise))
         // The facts as a small spec sheet. Optional ones only appear when the exercise has them.

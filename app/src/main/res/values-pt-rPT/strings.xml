@@ -307,6 +307,15 @@
     <string name="pr_reps">Mais repetições numa série: %1$s</string>
     <string name="pr_time">Série mais longa: %1$s</string>
     <string name="pr_before">Antes: %1$s. Toca para fechar.</string>
+    <string name="range_title">Intervalo de repetições e incremento</string>
+    <string name="range_summary">%1$d a %2$d repetições, incremento de %3$s kg</string>
+    <string name="range_edit">Editar</string>
+    <string name="range_close">Fechar</string>
+    <string name="range_min">Mínimo de repetições</string>
+    <string name="range_max">Máximo de repetições</string>
+    <string name="range_step">Incremento de peso (kg)</string>
+    <string name="range_save">Guardar</string>
+    <string name="range_reset">Usar o padrão</string>
     <string name="about_exercise">Sobre o exercício</string>
     <string name="update_available_title">Atualização disponível</string>
     <string name="update_available_text">A versão %1$s está pronta. Toca para ver.</string>

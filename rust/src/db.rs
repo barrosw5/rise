@@ -12,6 +12,8 @@ use std::sync::Mutex;
 const MIGRATION_001: &str = include_str!("../migrations/001_init.sql");
 const MIGRATION_002: &str = include_str!("../migrations/002_templates_and_confirmed_sets.sql");
 const MIGRATION_003: &str = include_str!("../migrations/003_template_targets.sql");
+// Runs on every open (it is written with IF NOT EXISTS), not through `user_version`
+const MIGRATION_004: &str = include_str!("../migrations/004_exercise_progression.sql");
 
 // Helper that opens a connection and configures it
 fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Error> {
@@ -48,6 +50,8 @@ pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
     if current_version < 3 {
         conn.execute_batch(&format!("BEGIN;\n{MIGRATION_003}\nCOMMIT;"))?;
     }
+    // Safe to repeat: the table is only created when it is missing
+    conn.execute_batch(MIGRATION_004)?;
 
     Ok(())
 }
@@ -724,6 +728,7 @@ pub(crate) fn clear_user_data(conn: &Connection) -> Result<(), rusqlite::Error> 
          DELETE FROM workout;
          DELETE FROM template_exercise;
          DELETE FROM template;
+         DELETE FROM exercise_progression;
          DELETE FROM body_weight_entry;
          DELETE FROM user_profile;
          DELETE FROM exercise WHERE is_custom = 1;

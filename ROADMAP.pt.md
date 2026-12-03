@@ -568,7 +568,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Excluir aquecimentos dos PRs e do volume
 - [x] Recalcular os PRs corretamente depois de editar ou apagar
 - [x] Volume semanal (definir quando começa a semana e como contam os exercícios sem peso)
-- [ ] Progressão dupla: intervalo de reps e incremento por exercício
+- [x] Progressão dupla: intervalo de reps e incremento por exercício
 - [x] Explicar cada sugestão ("fizeste 12 em todas as séries")
 - [x] A sugestão nunca altera dados sozinha
 - [ ] Nível de força estimado offline (comparar carga com peso corporal, sexo e idade usando tabelas de referência locais em Rust, sem precisar de internet)

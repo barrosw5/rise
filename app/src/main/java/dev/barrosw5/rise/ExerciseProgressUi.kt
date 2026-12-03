@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
@@ -21,9 +25,12 @@ import uniffi.rise_core.SuggestionKind
 import java.text.DateFormat
 import java.util.Date
 
-// The rep range used by the double progression until each exercise can have its own
+// The rep range of the double progression for an exercise that has no range of its own
 const val DEFAULT_REP_MIN = 8
 const val DEFAULT_REP_MAX = 12
+
+// The rep range and weight step in use for one exercise. `custom` = chosen by the user.
+data class RepRange(val repMin: Int, val repMax: Int, val stepKg: Double, val custom: Boolean)
 
 // "Your progress" on the exercise page: the suggestion, the records, a chart and the history.
 // Every number comes from Rust; this file only lays them out.
@@ -31,15 +38,21 @@ const val DEFAULT_REP_MAX = 12
 fun ExerciseProgressSection(
     progress: ExerciseProgress,
     suggestion: ProgressionSuggestion?,
-    logType: LogType
+    logType: LogType,
+    range: RepRange,
+    onSaveRange: (Int, Int, Double) -> Unit,
+    onResetRange: () -> Unit
 ) {
     SectionHeader(appString(R.string.progress_title))
     if (progress.sessions.isEmpty()) {
         EmptyNote(appString(R.string.progress_empty))
+        // The range can be chosen before the first workout
+        if (logType == LogType.WEIGHT_REPS) RepRangePanel(range, onSaveRange, onResetRange)
         return
     }
 
     suggestion?.let { SuggestionPanel(it) }
+    if (logType == LogType.WEIGHT_REPS) RepRangePanel(range, onSaveRange, onResetRange)
 
     RecordTiles(progress, logType)
 
@@ -61,6 +74,78 @@ fun ExerciseProgressSection(
         progress.sessions.take(6).forEachIndexed { index, session ->
             if (index > 0) Hairline()
             SessionRow(session)
+        }
+    }
+}
+
+// "8 to 12 reps, step 2.5 kg" with a small editor behind "Edit"
+@Composable
+private fun RepRangePanel(
+    range: RepRange,
+    onSave: (Int, Int, Double) -> Unit,
+    onReset: () -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    // The fields are texts, so half-typed numbers are allowed; they restart when the range changes
+    var min by remember(range) { mutableStateOf(range.repMin.toString()) }
+    var max by remember(range) { mutableStateOf(range.repMax.toString()) }
+    var step by remember(range) { mutableStateOf(formatNumber(range.stepKg)) }
+
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    appString(R.string.range_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    appString(
+                        R.string.range_summary,
+                        range.repMin, range.repMax, formatNumber(range.stepKg)
+                    ),
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
+            TextAction(
+                appString(if (open) R.string.range_close else R.string.range_edit),
+                onClick = { open = !open }
+            )
+        }
+        if (open) {
+            NumberField(appString(R.string.range_min), min, step = 1.0, decimal = false) { min = it }
+            NumberField(appString(R.string.range_max), max, step = 1.0, decimal = false) { max = it }
+            NumberField(appString(R.string.range_step), step, step = 0.5, decimal = true) { step = it }
+
+            val minValue = min.trim().toIntOrNull()
+            val maxValue = max.trim().toIntOrNull()
+            val stepValue = step.trim().replace(',', '.').toDoubleOrNull()
+            // The same limits Rust checks: 1 to 100 reps, minimum not above the maximum
+            val valid = minValue != null && maxValue != null && stepValue != null &&
+                minValue >= 1 && minValue <= maxValue && maxValue <= 100 &&
+                stepValue > 0 && stepValue <= 100
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AccentButton(
+                    appString(R.string.range_save),
+                    onClick = {
+                        if (minValue != null && maxValue != null && stepValue != null) {
+                            onSave(minValue, maxValue, stepValue)
+                            open = false
+                        }
+                    },
+                    enabled = valid,
+                    modifier = Modifier.weight(1f)
+                )
+                if (range.custom) {
+                    TextAction(appString(R.string.range_reset), onClick = {
+                        onReset()
+                        open = false
+                    })
+                }
+            }
         }
     }
 }

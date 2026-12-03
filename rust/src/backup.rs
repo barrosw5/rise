@@ -28,6 +28,17 @@ pub struct Backup {
     pub workouts: Vec<WorkoutRow>,
     pub workout_exercises: Vec<WorkoutExerciseRow>,
     pub sets: Vec<SetRow>,
+    // Added after the first files were written: an older file simply has none
+    #[serde(default)]
+    pub progressions: Vec<ProgressionRow>,
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+pub struct ProgressionRow {
+    pub exercise_id: String,
+    pub rep_min: u32,
+    pub rep_max: u32,
+    pub step_grams: u32,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -299,6 +310,20 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
         },
     )?;
 
+    let progressions = query_all(
+        conn,
+        "SELECT exercise_id, rep_min, rep_max, step_grams
+         FROM exercise_progression ORDER BY exercise_id;",
+        |row| {
+            Ok(ProgressionRow {
+                exercise_id: row.get(0)?,
+                rep_min: row.get(1)?,
+                rep_max: row.get(2)?,
+                step_grams: row.get(3)?,
+            })
+        },
+    )?;
+
     Ok(Backup {
         schema_version: SCHEMA_VERSION,
         exported_at,
@@ -310,6 +335,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
         workouts,
         workout_exercises,
         sets,
+        progressions,
     })
 }
 
@@ -443,6 +469,27 @@ pub fn validate(conn: &Connection, backup: &Backup) -> Result<(), BackupError> {
         }
     }
 
+    let mut progression_ids: HashSet<&str> = HashSet::new();
+    for p in &backup.progressions {
+        if !exercise_ids.contains(&p.exercise_id) {
+            return invalid(format!(
+                "unknown exercise \"{}\" in a rep range",
+                p.exercise_id
+            ));
+        }
+        if !progression_ids.insert(p.exercise_id.as_str()) {
+            return invalid(format!("exercise \"{}\" has two rep ranges", p.exercise_id));
+        }
+        let settings = crate::exercise_settings::ProgressionSettings {
+            rep_min: p.rep_min,
+            rep_max: p.rep_max,
+            step_grams: p.step_grams,
+        };
+        if crate::exercise_settings::validate_progression(&settings).is_err() {
+            return invalid(format!("a bad rep range for \"{}\"", p.exercise_id));
+        }
+    }
+
     for set in &backup.sets {
         if !workout_exercise_ids.contains(&set.workout_exercise_id) {
             return invalid("a set has no exercise");
@@ -501,6 +548,13 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<(), BackupError> {
                 json_text(&e.images)?,
                 enum_text(&e.log_type)?,
             ],
+        )?;
+    }
+    for p in &backup.progressions {
+        tx.execute(
+            "INSERT INTO exercise_progression (exercise_id, rep_min, rep_max, step_grams)
+             VALUES (?1, ?2, ?3, ?4);",
+            params![p.exercise_id, p.rep_min, p.rep_max, p.step_grams],
         )?;
     }
     for t in &backup.templates {
@@ -614,6 +668,8 @@ mod tests {
                  VALUES (1, 0, 'Normal', NULL, NULL, 30, 11, 1),
                         (2, 0, 'WarmUp', 20000, 10, NULL, 12, 0);
              INSERT INTO body_weight_entry (weight_grams, measured_at) VALUES (72500, 1);
+             INSERT INTO exercise_progression (exercise_id, rep_min, rep_max, step_grams)
+                 VALUES ('Superman', 6, 10, 1250);
              INSERT INTO user_profile (id, sex, birth_year, height_cm, dumbbell_weight_mode, updated_at)
                  VALUES (1, 'Male', 1990, 180, 'Total', 9);",
         )
@@ -646,6 +702,30 @@ mod tests {
         assert_eq!(after.sets.len(), 2);
         assert_eq!(after.custom_exercises.len(), 1);
         assert_eq!(after.templates.len(), 7);
+        assert_eq!(after.progressions.len(), 1);
+    }
+
+    #[test]
+    fn a_file_from_before_rep_ranges_still_imports() {
+        let mut value = valid_value();
+        value
+            .as_object_mut()
+            .expect("object")
+            .remove("progressions");
+        let mut target = open_in_memory().expect("open");
+        import(&mut target, &value.to_string()).expect("import");
+        assert!(export(&target, 1).expect("export").progressions.is_empty());
+    }
+
+    #[test]
+    fn a_bad_rep_range_changes_nothing() {
+        let mut value = valid_value();
+        value["progressions"][0]["rep_min"] = 20.into();
+        assert_rejected_and_unchanged(&value.to_string());
+
+        let mut value = valid_value();
+        value["progressions"][0]["exercise_id"] = "No_Such_Exercise".into();
+        assert_rejected_and_unchanged(&value.to_string());
     }
 
     #[test]
