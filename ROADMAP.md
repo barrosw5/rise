@@ -571,7 +571,10 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Double progression: rep range and weight step per exercise
 - [x] Explain each suggestion ("you did 12 on every set")
 - [x] A suggestion never changes data on its own
-- [ ] Offline estimated strength level (compare weight lifted against body weight, sex and age using local reference tables in Rust, without needing internet)
+- [x] Offline estimated strength level (compare weight lifted against body weight, sex and age using local reference tables in Rust, without needing internet). **Open sources only**: no tables copied from commercial sites (Strength Level's terms forbid it). Use:
+  - the percentile tables of van den Hoek et al. 2024 (CC BY 4.0, OpenPowerlifting data), always shown as "versus competition powerlifters", with the source credited
+  - a ladder of steps built from those percentiles (progress towards the next step, so beginners also see movement)
+  - your own progress (estimated 1RM since the first workout), which needs no tables
 - [x] "New PR!" notice when you confirm a set
 - [x] Muscle balance: compare push vs pull and upper vs lower sets, and warn about imbalances
 - [x] Weekly goal (days per week) and streaks of weeks that met it
@@ -594,18 +597,13 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [ ] Turn R8 optimisation back on for release, with keep rules for JNA and the UniFFI code
 - [ ] Signed release APK (key **outside Git**, with a backup copy)
 - [ ] Export a backup before switching from the debug build to the release build (the signature differs and forces an uninstall)
+- [ ] lb units
+- [x] Share a routine (with its custom exercises and images) as a `.workout` file
+- [x] Continue a workout finished by mistake (for one hour)
+- [x] Choose the app icon (dark or light) in the Profile
 - [ ] README with screenshots, architecture and reasons for decisions
 
 ---
-
-## Later, only if needed
-
-- Exercise images (check their origin and licence first)
-- Progression ladders (for example, push-up variations)
-- lb units
-- Import from other apps
-- Share exercise lists or workouts by link or QR code
-- Widget
 
 ## Routine for each task
 

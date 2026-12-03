@@ -571,7 +571,10 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Progressão dupla: intervalo de reps e incremento por exercício
 - [x] Explicar cada sugestão ("fizeste 12 em todas as séries")
 - [x] A sugestão nunca altera dados sozinha
-- [ ] Nível de força estimado offline (comparar carga com peso corporal, sexo e idade usando tabelas de referência locais em Rust, sem precisar de internet)
+- [x] Nível de força estimado offline (comparar carga com peso corporal, sexo e idade usando tabelas de referência locais em Rust, sem precisar de internet). **Só fontes abertas**: nada de tabelas copiadas de sites comerciais (os termos do Strength Level proíbem). Usar:
+  - as tabelas de percentis de van den Hoek et al. 2024 (CC BY 4.0, dados do OpenPowerlifting), sempre mostradas como "face a powerlifters de competição" e com a fonte indicada
+  - uma escada de degraus feita a partir desses percentis (progresso até ao degrau seguinte, para quem está a começar também ver movimento)
+  - o teu progresso pessoal (1RM estimado desde o primeiro treino), que não precisa de tabelas
 - [x] Aviso "Novo PR!" quando confirmas uma série
 - [x] Equilíbrio muscular: comparar séries de empurrar vs puxar e de cima vs baixo, e avisar de desequilíbrios
 - [x] Objetivo semanal (dias por semana) e sequência de semanas em que foi cumprido
@@ -591,21 +594,14 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [ ] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
 - [ ] Alguns testes de UI para o fluxo principal
 - [ ] Medir antes de otimizar
+- [ ] Unidades em lb
+- [ ] Partilhar listas de exercícios ou treinos por ficheiro
 - [ ] Voltar a ativar a otimização R8 no release, com regras para o JNA e o código do UniFFI
 - [ ] APK de release assinado (a chave **fora do Git**, com cópia de segurança)
 - [ ] Exportar um backup antes de trocar a versão de debug pela de release (a assinatura é diferente e obriga a desinstalar)
 - [ ] README com capturas, arquitetura e razões das decisões
 
 ---
-
-## Mais tarde, só se fizer falta
-
-- Imagens dos exercícios (confirmar primeiro a origem e a licença)
-- Escadas de progressão (por exemplo, variantes de flexões)
-- Unidades em lb
-- Importar de outras apps
-- Partilhar listas de exercícios ou treinos por link ou QR code
-- Widget
 
 ## Rotina para cada tarefa
 
