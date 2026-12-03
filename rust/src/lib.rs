@@ -2,7 +2,9 @@ uniffi::setup_scaffolding!();
 
 // Each module lives in the file with the same name
 pub mod backup;
+pub mod balance;
 pub mod catalog;
+pub mod consistency;
 pub mod db;
 pub mod exercise_settings;
 pub mod model;
