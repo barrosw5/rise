@@ -1,8 +1,20 @@
 package dev.barrosw5.rise
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import uniffi.rise_core.BalanceLine
+import uniffi.rise_core.BalanceVerdict
+import uniffi.rise_core.MuscleSets
+import uniffi.rise_core.muscleBalance
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -175,6 +187,33 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
             )
         }
 
+        // ---- Volume: weight x reps of the working sets, per week
+        val volumes = overview.weeks.takeLast(16).map { it.volumeKg.toFloat() }
+        if (volumes.any { it > 0f }) {
+            SectionHeader(appString(R.string.stats_volume_week))
+            Panel {
+                BarChart(volumes)
+                Row {
+                    Text(
+                        shortDate(overview.weeks.takeLast(16).first().weekStartDay),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        appString(R.string.stats_this_week),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(
+                    appString(R.string.stats_volume_best, formatVolume(volumes.max().toLong())),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         // ---- The days you trained
         SectionHeader(appString(R.string.stats_calendar))
         Panel {
@@ -221,6 +260,10 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
             }
         }
 
+        if (overview.muscles.isNotEmpty()) {
+            BalanceSection(overview.muscles)
+        }
+
         if (overview.routines.isNotEmpty()) {
             SectionHeader(appString(R.string.stats_by_routine))
             Panel {
@@ -248,6 +291,99 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
     // ---- Body weight, from the Profile
     BodyWeightSection(data)
 }
+
+// Push against pull, and upper body against lower body, from the sets of the period.
+// Rust decides what is a big difference; this only writes it in words.
+@Composable
+private fun BalanceSection(muscles: List<MuscleSets>) {
+    val balance = remember(muscles) { muscleBalance(muscles) }
+    SectionHeader(appString(R.string.balance_title))
+    Panel {
+        BalanceRow(
+            title = appString(R.string.balance_push_pull),
+            firstName = appString(R.string.balance_push),
+            secondName = appString(R.string.balance_pull),
+            line = balance.pushPull,
+            firstHigher = appString(R.string.balance_more_push),
+            secondHigher = appString(R.string.balance_more_pull)
+        )
+        Hairline()
+        BalanceRow(
+            title = appString(R.string.balance_upper_lower),
+            firstName = appString(R.string.balance_upper),
+            secondName = appString(R.string.balance_lower),
+            line = balance.upperLower,
+            firstHigher = appString(R.string.balance_more_upper),
+            secondHigher = appString(R.string.balance_more_lower)
+        )
+    }
+    EmptyNote(appString(R.string.balance_hint))
+}
+
+@Composable
+private fun BalanceRow(
+    title: String,
+    firstName: String,
+    secondName: String,
+    line: BalanceLine,
+    firstHigher: String,
+    secondHigher: String
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "$firstName ${line.firstSets}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                "$secondName ${line.secondSets}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        // One bar split in two: how big each side is compared to the other
+        val total = (line.firstSets + line.secondSets).toFloat()
+        if (total > 0f) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+            ) {
+                if (line.firstSets > 0u) {
+                    Box(
+                        Modifier
+                            .weight(line.firstSets.toFloat())
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(colors.primary)
+                    )
+                }
+                if (line.secondSets > 0u) {
+                    Box(
+                        Modifier
+                            .weight(line.secondSets.toFloat())
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(colors.primary.copy(alpha = 0.45f))
+                    )
+                }
+            }
+        }
+        val (text, color) = when (line.verdict) {
+            BalanceVerdict.BALANCED -> appString(R.string.balance_ok) to colors.onSurfaceVariant
+            BalanceVerdict.FIRST_HIGHER -> firstHigher to colors.primary
+            BalanceVerdict.SECOND_HIGHER -> secondHigher to colors.primary
+            BalanceVerdict.NOT_ENOUGH_DATA ->
+                appString(R.string.balance_not_enough, MIN_BALANCE_SETS) to colors.onSurfaceVariant
+        }
+        Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+    }
+}
+
+// Same number as MIN_SETS in rust/src/balance.rs, only used to write the message
+private const val MIN_BALANCE_SETS = 8
 
 // One main exercise: its name, how often you did it, and its best number
 @Composable
@@ -335,7 +471,9 @@ private fun BodyWeightSection(data: StatsData) {
                 }
             }
             if (inPeriod.size >= 2) {
-                LineChart(inPeriod.map { it.weightGrams.toFloat() / 1000f })
+                val kg = inPeriod.map { it.weightGrams.toFloat() / 1000f }
+                LineChart(kg)
+                ChartRange(kg, " kg")
             }
         }
     }

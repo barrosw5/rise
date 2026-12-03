@@ -37,6 +37,16 @@ class SettingsRepository(context: Context) {
         _defaultRestSeconds.value = seconds
     }
 
+    private val _weeklyGoalDays = MutableStateFlow(prefs.getInt(KEY_WEEKLY_GOAL, 3))
+    // How many days a week the user wants to train (0 = no goal), for the streak on Home
+    val weeklyGoalDays: StateFlow<Int> = _weeklyGoalDays.asStateFlow()
+
+    fun setWeeklyGoalDays(days: Int) {
+        val clamped = days.coerceIn(0, 7)
+        prefs.edit().putInt(KEY_WEEKLY_GOAL, clamped).apply()
+        _weeklyGoalDays.value = clamped
+    }
+
     private val _language = MutableStateFlow(AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, null)))
     // The language of the whole app (see LocaleHelper)
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
@@ -73,5 +83,6 @@ class SettingsRepository(context: Context) {
         const val KEY_LANGUAGE = "language"
         const val KEY_WEIGHT_STEP = "weight_step_kg"
         const val KEY_REST = "default_rest_seconds"
+        const val KEY_WEEKLY_GOAL = "weekly_goal_days"
     }
 }

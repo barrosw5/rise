@@ -239,14 +239,15 @@ class RiseRepository(private val dbPath: String) {
         }
 
     // Last 30 days, with "today" in the phone's time zone
-    suspend fun loadHomeStats(): HomeStats = withContext(Dispatchers.IO) {
+    suspend fun loadHomeStats(goalDays: Int): HomeStats = withContext(Dispatchers.IO) {
         val nowMs = System.currentTimeMillis()
         // Rust counts in UTC, so it needs to know how far the user's clock is from it
         val offsetSeconds = TimeZone.getDefault().getOffset(nowMs) / 1000
         val since = nowMs / 1000 - 30L * 86_400
         HomeStats(
             summary = store.homeSummary(since, offsetSeconds),
-            todayDay = Math.floorDiv(nowMs / 1000 + offsetSeconds, 86_400L)
+            todayDay = Math.floorDiv(nowMs / 1000 + offsetSeconds, 86_400L),
+            streak = store.streak(goalDays.toUInt(), nowMs / 1000, offsetSeconds)
         )
     }
 

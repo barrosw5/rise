@@ -1,9 +1,11 @@
 package dev.barrosw5.rise
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -104,6 +106,27 @@ fun LineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 1
             style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
         drawCircle(accent, radius = 4.5.dp.toPx(), center = Offset(x(values.lastIndex), y(values.last())))
+    }
+}
+
+// The lowest and the highest value of a chart, written under it ("Low 70 kg   High 75 kg")
+@Composable
+fun ChartRange(values: List<Float>, unit: String, modifier: Modifier = Modifier) {
+    if (values.size < 2) return
+    val style = MaterialTheme.typography.labelSmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(modifier = modifier.fillMaxWidth()) {
+        Text(
+            appString(R.string.chart_low, formatNumber(values.min().toDouble()) + unit),
+            style = style,
+            color = color,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            appString(R.string.chart_high, formatNumber(values.max().toDouble()) + unit),
+            style = style,
+            color = color
+        )
     }
 }
 

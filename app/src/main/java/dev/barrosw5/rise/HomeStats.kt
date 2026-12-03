@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import uniffi.rise_core.HomeSummary
+import uniffi.rise_core.StreakInfo
 import uniffi.rise_core.StoreException
 import java.text.DateFormatSymbols
 import java.util.Calendar
@@ -36,7 +37,7 @@ import java.util.TimeZone
 // ---------------------------------------------------------------------------
 
 // The summary plus what the screen needs to place it on the calendar
-data class HomeStats(val summary: HomeSummary, val todayDay: Long)
+data class HomeStats(val summary: HomeSummary, val todayDay: Long, val streak: StreakInfo)
 
 sealed interface HomeStatsUiState {
     data object Loading : HomeStatsUiState
@@ -44,7 +45,10 @@ sealed interface HomeStatsUiState {
     data class Error(val message: String) : HomeStatsUiState
 }
 
-class HomeStatsViewModel(private val repository: RiseRepository) : ViewModel() {
+class HomeStatsViewModel(
+    private val repository: RiseRepository,
+    private val settings: SettingsRepository
+) : ViewModel() {
 
     private val _state = MutableStateFlow<HomeStatsUiState>(HomeStatsUiState.Loading)
     val state: StateFlow<HomeStatsUiState> = _state.asStateFlow()
@@ -52,7 +56,7 @@ class HomeStatsViewModel(private val repository: RiseRepository) : ViewModel() {
     fun refresh() {
         viewModelScope.launch {
             _state.value = try {
-                HomeStatsUiState.Ready(repository.loadHomeStats())
+                HomeStatsUiState.Ready(repository.loadHomeStats(settings.weeklyGoalDays.value))
             } catch (e: StoreException) {
                 HomeStatsUiState.Error(storeMessage(e, R.string.load_summary_failed))
             }
@@ -61,7 +65,10 @@ class HomeStatsViewModel(private val repository: RiseRepository) : ViewModel() {
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { HomeStatsViewModel(riseApplication().repository) }
+            initializer {
+                val app = riseApplication()
+                HomeStatsViewModel(app.repository, app.settings)
+            }
         }
     }
 }
@@ -89,6 +96,7 @@ fun HomeStatsSection(stats: HomeStats, onOpenStats: () -> Unit, modifier: Modifi
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        GoalPanel(stats.streak)
 
         SectionHeader(appString(R.string.last_30_days))
         if (summary.workouts == 0u) {
@@ -120,6 +128,41 @@ fun HomeStatsSection(stats: HomeStats, onOpenStats: () -> Unit, modifier: Modifi
                 }
             }
         }
+    }
+}
+
+// The weekly goal: days trained this week against the goal, and the streak of weeks that met it.
+// Hidden when the user turned the goal off.
+@Composable
+private fun GoalPanel(streak: StreakInfo) {
+    if (streak.goalDays == 0u) return
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                appString(R.string.goal_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                appString(R.string.goal_progress, streak.daysThisWeek.toInt(), streak.goalDays.toInt()),
+                style = MaterialTheme.typography.titleSmall,
+                color = if (streak.thisWeekMet) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface
+            )
+        }
+        MeterBar(
+            (streak.daysThisWeek.toFloat() / streak.goalDays.toFloat()).coerceAtMost(1f)
+        )
+        Text(
+            if (streak.currentWeeks == 0u) {
+                appString(R.string.streak_none, streak.bestWeeks.toInt())
+            } else {
+                appString(R.string.streak_line, streak.currentWeeks.toInt(), streak.bestWeeks.toInt())
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

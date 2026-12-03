@@ -556,7 +556,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Calendário de dias treinados e frequência por semana e por mês
 - [x] O que fizeste em cada tipo: séries e volume por grupo muscular e por modelo de treino (Push, Pull, Pernas...), por período
 - [x] A Home passa a mostrar só o resumo e abre o Stats ao tocar
-- [ ] Gráficos de progressão: 1RM estimado por exercício e peso corporal ao longo do tempo
+- [x] Gráficos de progressão: 1RM estimado por exercício e peso corporal ao longo do tempo
 
 ### Regras e sugestões
 
@@ -573,8 +573,8 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] A sugestão nunca altera dados sozinha
 - [ ] Nível de força estimado offline (comparar carga com peso corporal, sexo e idade usando tabelas de referência locais em Rust, sem precisar de internet)
 - [x] Aviso "Novo PR!" quando confirmas uma série
-- [ ] Equilíbrio muscular: comparar séries de empurrar vs puxar e de cima vs baixo, e avisar de desequilíbrios
-- [ ] Objetivo semanal (dias por semana) e sequência de semanas em que foi cumprido
+- [x] Equilíbrio muscular: comparar séries de empurrar vs puxar e de cima vs baixo, e avisar de desequilíbrios
+- [x] Objetivo semanal (dias por semana) e sequência de semanas em que foi cumprido
 - [x] Testes: sem histórico, uma série, empate, série apagada, mudança de semana
 
 **Feito quando:** cada número no ecrã pode ser confirmado à mão.

@@ -556,7 +556,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Calendar of trained days and frequency per week and per month
 - [x] What you did in each type: sets and volume by muscle group and by routine (Push, Pull, Legs...), by period
 - [x] Home keeps only the summary and opens Stats when tapped
-- [ ] Progress charts: estimated 1RM per exercise and body weight over time
+- [x] Progress charts: estimated 1RM per exercise and body weight over time
 
 ### Rules and suggestions
 
@@ -573,8 +573,8 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] A suggestion never changes data on its own
 - [ ] Offline estimated strength level (compare weight lifted against body weight, sex and age using local reference tables in Rust, without needing internet)
 - [x] "New PR!" notice when you confirm a set
-- [ ] Muscle balance: compare push vs pull and upper vs lower sets, and warn about imbalances
-- [ ] Weekly goal (days per week) and streaks of weeks that met it
+- [x] Muscle balance: compare push vs pull and upper vs lower sets, and warn about imbalances
+- [x] Weekly goal (days per week) and streaks of weeks that met it
 - [x] Tests: no history, one set, tie, deleted set, week change
 
 **Done when:** every number on screen can be checked by hand.

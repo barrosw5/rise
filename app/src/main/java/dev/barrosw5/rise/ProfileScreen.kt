@@ -87,6 +87,7 @@ fun ProfileScreen(
     val weightStep by viewModel.weightStepKg.collectAsState()
     val language by viewModel.language.collectAsState()
     val restSeconds by viewModel.defaultRestSeconds.collectAsState()
+    val weeklyGoal by viewModel.weeklyGoalDays.collectAsState()
 
     when (val current = state) {
         ProfileUiState.Loading -> Text(appString(R.string.loading), modifier = modifier.padding(16.dp))
@@ -110,6 +111,8 @@ fun ProfileScreen(
             onWeightStepChange = viewModel::setWeightStepKg,
             restSeconds = restSeconds,
             onRestSecondsChange = viewModel::setDefaultRestSeconds,
+            weeklyGoal = weeklyGoal,
+            onWeeklyGoalChange = viewModel::setWeeklyGoalDays,
             updateState = updateState,
             currentVersion = currentVersion,
             onCheckUpdate = onCheckUpdate,
@@ -141,6 +144,8 @@ private fun ProfileContent(
     onWeightStepChange: (Double) -> Unit,
     restSeconds: Int,
     onRestSecondsChange: (Int) -> Unit,
+    weeklyGoal: Int,
+    onWeeklyGoalChange: (Int) -> Unit,
     updateState: UpdateUiState,
     currentVersion: String,
     onCheckUpdate: () -> Unit,
@@ -275,6 +280,17 @@ private fun ProfileContent(
             ) {
                 listOf(60, 90, 120, 180).forEach { seconds ->
                     Pill(formatDuration(seconds), restSeconds == seconds, { onRestSecondsChange(seconds) })
+                }
+            }
+            // Days per week: Home shows your progress and the streak of weeks that met it
+            FieldLabel(appString(R.string.weekly_goal_title))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                (0..7).forEach { days ->
+                    val label = if (days == 0) appString(R.string.goal_off) else days.toString()
+                    Pill(label, weeklyGoal == days, { onWeeklyGoalChange(days) })
                 }
             }
             // From Android 12 the rest alarm is only exact if the user allows it

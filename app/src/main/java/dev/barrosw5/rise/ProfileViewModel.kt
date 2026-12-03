@@ -58,6 +58,10 @@ class ProfileViewModel(
 
     fun setDefaultRestSeconds(seconds: Int) = settings.setDefaultRestSeconds(seconds)
 
+    val weeklyGoalDays: StateFlow<Int> = settings.weeklyGoalDays
+
+    fun setWeeklyGoalDays(days: Int) = settings.setWeeklyGoalDays(days)
+
     private val _state = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 

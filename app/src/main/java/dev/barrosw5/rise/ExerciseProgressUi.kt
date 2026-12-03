@@ -66,6 +66,7 @@ fun ExerciseProgressSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             LineChart(trend.takeLast(20))
+            ChartRange(trend.takeLast(20), trendUnit(logType))
         }
     }
 
@@ -277,6 +278,13 @@ private fun trendValue(session: SessionSummary, logType: LogType): Float? = when
         (session.bestEstimated1rmGrams ?: session.topWeightGrams)?.let { it.toFloat() / 1000f }
     LogType.REPS_ONLY -> session.totalReps.toFloat().takeIf { it > 0f }
     LogType.TIME -> session.bestSeconds?.toFloat()
+}
+
+// The unit written after the numbers under the chart
+private fun trendUnit(logType: LogType): String = when (logType) {
+    LogType.WEIGHT_REPS -> " kg"
+    LogType.REPS_ONLY -> ""
+    LogType.TIME -> " s"
 }
 
 private fun trendLabel(logType: LogType): Int = when (logType) {
