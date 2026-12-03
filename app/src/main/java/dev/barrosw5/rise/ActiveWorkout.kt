@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import uniffi.rise_core.BrokenRecord
+import uniffi.rise_core.RecordKind
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -109,6 +111,53 @@ fun WorkoutScreen(
                         onFinished = onFinished
                     )
                 }
+            }
+        }
+    }
+}
+
+// The "New PR!" panel: which record, the new number and the old one
+@Composable
+private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
+    val (label, now, before) = when (record.kind) {
+        RecordKind.WEIGHT -> Triple(
+            R.string.pr_weight, formatKgGrams(record.value), formatKgGrams(record.previous)
+        )
+        RecordKind.ONE_REP_MAX -> Triple(
+            R.string.pr_1rm, formatKgGrams(record.value), formatKgGrams(record.previous)
+        )
+        RecordKind.REPS -> Triple(
+            R.string.pr_reps, record.value.toString(), record.previous.toString()
+        )
+        RecordKind.TIME -> Triple(
+            R.string.pr_time,
+            formatDuration(record.value.toInt()),
+            formatDuration(record.previous.toInt())
+        )
+    }
+    Panel(highlighted = true, onClick = onDismiss, padding = 12.dp) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                RiseIcons.Trophy,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    appString(R.string.pr_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(appString(label, now), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    appString(R.string.pr_before, before),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -230,6 +279,7 @@ private fun ExercisePage(
 ) {
     // The set being edited, or null when no editor is open
     var editing by remember { mutableStateOf<SetEntry?>(null) }
+    val newRecord by viewModel.newRecord.collectAsState()
 
     val done = item.isDone()
     // A set copied from an old workout and not done yet: it is the one in front of you
@@ -337,6 +387,10 @@ private fun ExercisePage(
 
             if (message != null) {
                 Text(message, color = MaterialTheme.colorScheme.error)
+            }
+            // "New PR!", only on the exercise where it happened. Tap it to dismiss.
+            newRecord?.takeIf { it.workoutExerciseId == item.id }?.let {
+                RecordNotice(it.record, onDismiss = viewModel::dismissNewRecord)
             }
             if (deletedSet != null) {
                 Panel(padding = 8.dp) {

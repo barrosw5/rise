@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import uniffi.rise_core.BrokenRecord
 import uniffi.rise_core.LogType
 import uniffi.rise_core.SetEntry
 import uniffi.rise_core.SetType
@@ -27,6 +28,9 @@ sealed interface WorkoutUiState {
     ) : WorkoutUiState
     data class Error(val message: String) : WorkoutUiState
 }
+
+// "New PR!": the record a set just broke, and the exercise of the workout it belongs to
+data class NewRecordNotice(val workoutExerciseId: Long, val record: BrokenRecord)
 
 // Holds the active workout for the Home and Workout screens
 class WorkoutViewModel(
@@ -51,6 +55,20 @@ class WorkoutViewModel(
 
     private val _state = MutableStateFlow<WorkoutUiState>(WorkoutUiState.Loading)
     val state: StateFlow<WorkoutUiState> = _state.asStateFlow()
+
+    // Kept apart from `state`, because every write reads the workout again and would erase it
+    private val _newRecord = MutableStateFlow<NewRecordNotice?>(null)
+    val newRecord: StateFlow<NewRecordNotice?> = _newRecord.asStateFlow()
+
+    fun dismissNewRecord() {
+        _newRecord.value = null
+    }
+
+    // Asks Rust if this set broke a record; the most important one is shown
+    private suspend fun announceRecords(setId: Long, workoutExerciseId: Long) {
+        _newRecord.value = repository.newRecords(setId).firstOrNull()
+            ?.let { NewRecordNotice(workoutExerciseId, it) }
+    }
 
     // Reads the workout again from Rust. Screens call it every time they come back into view.
     fun refresh() {
@@ -83,8 +101,10 @@ class WorkoutViewModel(
         }
         val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
         // Rest after a real set (not after a warm-up), as long as the routine says
+        _newRecord.value = null
         write(onSuccess = { if (!warmUp) startRest(workoutExerciseId) }) {
-            repository.addSet(workoutExerciseId, setType, value)
+            val setId = repository.addSet(workoutExerciseId, setType, value)
+            if (!warmUp) announceRecords(setId, workoutExerciseId)
         }
     }
 
@@ -111,9 +131,11 @@ class WorkoutViewModel(
             showMessage(appString(R.string.set_fields_numbers))
             return
         }
+        _newRecord.value = null
         write(onSuccess = { startRest(workoutExerciseId) }) {
             repository.updateSet(setId, SetType.NORMAL, value)
             repository.confirmSet(setId)
+            announceRecords(setId, workoutExerciseId)
         }
     }
 
@@ -142,6 +164,11 @@ class WorkoutViewModel(
         }
     }
 
+    // Starts from a clean slate when a workout is finished
+    private fun clearNotices() {
+        _newRecord.value = null
+    }
+
     // Deletes now, but remembers the set so "Undo" can bring it back
     fun deleteSet(set: SetEntry) {
         write(onSuccess = { rememberDeleted(set) }) { repository.deleteSet(set.id) }
@@ -156,6 +183,7 @@ class WorkoutViewModel(
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
         write(onSuccess = {
             restTimer.cancel()
+            clearNotices()
             onFinished()
         }) { repository.finishWorkout(workout.id) }
     }

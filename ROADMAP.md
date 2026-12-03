@@ -516,13 +516,13 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 - [x] Add the `INTERNET` permission
 - [x] Read the latest GitHub release off the UI thread
 - [x] Show a notice when there is a new version and open the download in the browser
-- [ ] Confirm the app works normally without a network
+- [x] Confirm the app works normally without a network
 
 ### B. Install
 
 - [x] Download the APK inside the app
 - [x] Open the Android installer (`FileProvider` and the permission to install apps)
-- [ ] Publish a new version (raise `versionCode`) and confirm it updates without losing data
+- [x] Publish a new version (raise `versionCode`) and confirm it updates without losing data
 
 **Done when:** a new version reaches the phone without you going to GitHub.
 
@@ -556,6 +556,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Calendar of trained days and frequency per week and per month
 - [x] What you did in each type: sets and volume by muscle group and by routine (Push, Pull, Legs...), by period
 - [x] Home keeps only the summary and opens Stats when tapped
+- [ ] Progress charts: estimated 1RM per exercise and body weight over time
 
 ### Rules and suggestions
 
@@ -571,6 +572,9 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Explain each suggestion ("you did 12 on every set")
 - [x] A suggestion never changes data on its own
 - [ ] Offline estimated strength level (compare weight lifted against body weight, sex and age using local reference tables in Rust, without needing internet)
+- [x] "New PR!" notice when you confirm a set
+- [ ] Muscle balance: compare push vs pull and upper vs lower sets, and warn about imbalances
+- [ ] Weekly goal (days per week) and streaks of weeks that met it
 - [x] Tests: no history, one set, tie, deleted set, week change
 
 **Done when:** every number on screen can be checked by hand.
@@ -597,7 +601,6 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 ## Later, only if needed
 
 - Exercise images (check their origin and licence first)
-- Progress charts
 - Progression ladders (for example, push-up variations)
 - lb units
 - Import from other apps

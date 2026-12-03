@@ -1,8 +1,10 @@
 use crate::db::{RiseStore, StoreError, get_exercise, get_log_type};
 use crate::model::Muscle;
-use crate::progress::{ExerciseRecords, PerformedSet, SessionSummary, records, sessions};
+use crate::progress::{
+    BrokenRecord, ExerciseRecords, PerformedSet, SessionSummary, broken_records, records, sessions,
+};
 use crate::rules::LogType;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::HashMap;
 
 // How many working sets (warm-ups excluded) hit one muscle group
@@ -189,15 +191,25 @@ fn performed_sets(
     conn: &Connection,
     exercise_id: &str,
 ) -> Result<Vec<PerformedSet>, rusqlite::Error> {
+    performed_sets_except(conn, exercise_id, None)
+}
+
+// Same, but leaving out one set (used to see the records as they were before that set)
+fn performed_sets_except(
+    conn: &Connection,
+    exercise_id: &str,
+    except_set_id: Option<i64>,
+) -> Result<Vec<PerformedSet>, rusqlite::Error> {
     let mut stmt = conn.prepare(
         "SELECT w.id, w.started_at, s.set_type, s.weight_grams, s.reps, s.duration_seconds
          FROM set_entry s
          JOIN workout_exercise we ON we.id = s.workout_exercise_id
          JOIN workout w ON w.id = we.workout_id
          WHERE we.exercise_id = ?1 AND s.confirmed = 1
+           AND (?2 IS NULL OR s.id != ?2)
          ORDER BY w.started_at, w.id, we.position, s.position, s.id;",
     )?;
-    stmt.query_map([exercise_id], |row| {
+    stmt.query_map(params![exercise_id, except_set_id], |row| {
         Ok(PerformedSet {
             workout_id: row.get(0)?,
             performed_at: row.get(1)?,
@@ -221,6 +233,36 @@ impl RiseStore {
             records: records(&sets),
             sessions: sessions(&sets),
         })
+    }
+
+    // Which records this set broke, for the "New PR!" notice. Empty for a warm-up, a set
+    // that is not confirmed yet, or the first time you do the exercise.
+    pub fn set_new_records(&self, set_id: i64) -> Result<Vec<BrokenRecord>, StoreError> {
+        let conn = self.lock()?;
+        let row = conn
+            .query_row(
+                "SELECT we.exercise_id, s.set_type, s.confirmed
+                 FROM set_entry s JOIN workout_exercise we ON we.id = s.workout_exercise_id
+                 WHERE s.id = ?1;",
+                [set_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, bool>(2)?,
+                    ))
+                },
+            )
+            .optional()?;
+        let Some((exercise_id, set_type, confirmed)) = row else {
+            return Ok(Vec::new());
+        };
+        if set_type == "WarmUp" || !confirmed {
+            return Ok(Vec::new());
+        }
+        let before = records(&performed_sets_except(&conn, &exercise_id, Some(set_id))?);
+        let after = records(&performed_sets(&conn, &exercise_id)?);
+        Ok(broken_records(&before, &after))
     }
 
     // The Stats tab. `since`: start of the period (0 = all time). `now`: the current time,
@@ -595,6 +637,52 @@ mod tests {
             .expect("progress");
         assert_eq!(progress.records.heaviest.map(|h| h.value), Some(80_000));
         assert_eq!(progress.sessions.len(), 1);
+    }
+
+    #[test]
+    fn a_set_that_beats_the_history_is_a_new_record() {
+        use crate::progress::RecordKind;
+        let store = RiseStore::open_in_memory().expect("open");
+        let (_, first) = lifted(&store, 1_000, 80, &[5]);
+        // The very first set of an exercise is not a "new PR"
+        assert!(store.set_new_records(first[0]).expect("first").is_empty());
+
+        let (_, heavier) = lifted(&store, 100_000, 90, &[5]);
+        let broken = store.set_new_records(heavier[0]).expect("heavier");
+        assert!(
+            broken
+                .iter()
+                .any(|b| b.kind == RecordKind::Weight && b.value == 90_000)
+        );
+
+        // Same weight again: a tie is not a record
+        let (_, again) = lifted(&store, 200_000, 90, &[5]);
+        assert!(store.set_new_records(again[0]).expect("tie").is_empty());
+    }
+
+    #[test]
+    fn warm_ups_and_unknown_sets_are_never_records() {
+        let store = RiseStore::open_in_memory().expect("open");
+        lifted(&store, 1_000, 80, &[5]);
+        let id = store
+            .start_workout("W".to_string(), None, 100_000)
+            .expect("start");
+        let we = store
+            .add_workout_exercise(id, BENCH.to_string())
+            .expect("exercise");
+        let warm = store
+            .add_set(
+                we,
+                SetType::WarmUp,
+                SetValue::WeightReps {
+                    weight_grams: 200_000,
+                    reps: 5,
+                },
+                100_010,
+            )
+            .expect("warm-up");
+        assert!(store.set_new_records(warm).expect("warm").is_empty());
+        assert!(store.set_new_records(99_999).expect("unknown").is_empty());
     }
 
     #[test]

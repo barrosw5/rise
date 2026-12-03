@@ -233,6 +233,58 @@ pub fn sessions(sets: &[PerformedSet]) -> Vec<SessionSummary> {
     result
 }
 
+// ---------------------------------------------------------------------------- New records
+//
+// "New PR!" is decided by comparing the records BEFORE a set with the records AFTER it.
+// The first time you ever do an exercise nothing counts as a record: everything would be one.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum RecordKind {
+    // Heaviest weight ever lifted
+    Weight,
+    // Best estimated one-rep max
+    OneRepMax,
+    // Most reps in one set, for exercises without weight
+    Reps,
+    // Longest set, for timed exercises
+    Time,
+}
+
+// A record that was just broken. `value` is grams (Weight, OneRepMax), reps or seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BrokenRecord {
+    pub kind: RecordKind,
+    pub value: u32,
+    // What it was before, so the screen can say "+2,5 kg"
+    pub previous: u32,
+}
+
+// Records the `after` set of records beat. Empty when there was no history before.
+pub fn broken_records(before: &ExerciseRecords, after: &ExerciseRecords) -> Vec<BrokenRecord> {
+    let pairs = [
+        (RecordKind::Weight, &before.heaviest, &after.heaviest),
+        (
+            RecordKind::OneRepMax,
+            &before.best_estimated_1rm,
+            &after.best_estimated_1rm,
+        ),
+        (RecordKind::Reps, &before.most_reps, &after.most_reps),
+        (RecordKind::Time, &before.longest, &after.longest),
+    ];
+    pairs
+        .into_iter()
+        .filter_map(|(kind, old, new)| {
+            // No old record: first time, not a "new PR"
+            let (old, new) = (old.as_ref()?, new.as_ref()?);
+            (new.value > old.value).then_some(BrokenRecord {
+                kind,
+                value: new.value,
+                previous: old.value,
+            })
+        })
+        .collect()
+}
+
 // ---------------------------------------------------------------------------- Double progression
 //
 // Pick a rep range (for example 8 to 12). Keep the weight and add reps until EVERY working
@@ -412,6 +464,64 @@ mod tests {
         assert_eq!(records(&with).heaviest.map(|h| h.value), Some(120_000));
         let without = [lift(1, 10, 100, 5)];
         assert_eq!(records(&without).heaviest.map(|h| h.value), Some(100_000));
+    }
+
+    #[test]
+    fn a_heavier_set_breaks_weight_and_1rm_records() {
+        let before = records(&[lift(1, 10, 100, 5)]);
+        let after = records(&[lift(1, 10, 100, 5), lift(2, 20, 105, 5)]);
+        let broken = broken_records(&before, &after);
+        assert_eq!(
+            broken,
+            vec![
+                BrokenRecord {
+                    kind: RecordKind::Weight,
+                    value: 105_000,
+                    previous: 100_000
+                },
+                BrokenRecord {
+                    kind: RecordKind::OneRepMax,
+                    value: 122_500,
+                    previous: 116_667
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_tie_or_a_worse_set_is_not_a_new_record() {
+        let before = records(&[lift(1, 10, 100, 5)]);
+        let tie = records(&[lift(1, 10, 100, 5), lift(2, 20, 100, 5)]);
+        assert!(broken_records(&before, &tie).is_empty());
+        let worse = records(&[lift(1, 10, 100, 5), lift(2, 20, 80, 5)]);
+        assert!(broken_records(&before, &worse).is_empty());
+    }
+
+    #[test]
+    fn the_first_time_is_never_a_new_record() {
+        let after = records(&[lift(1, 10, 100, 5)]);
+        assert!(broken_records(&records(&[]), &after).is_empty());
+    }
+
+    #[test]
+    fn more_reps_and_longer_time_are_records() {
+        let timed = |at: i64, seconds: u32| PerformedSet {
+            duration_seconds: Some(seconds),
+            reps: None,
+            ..bodyweight(at, at, 0)
+        };
+        let before = records(&[bodyweight(1, 10, 12), timed(2, 40)]);
+        let after = records(&[
+            bodyweight(1, 10, 12),
+            timed(2, 40),
+            bodyweight(3, 30, 13),
+            timed(4, 50),
+        ]);
+        let kinds: Vec<RecordKind> = broken_records(&before, &after)
+            .iter()
+            .map(|b| b.kind)
+            .collect();
+        assert_eq!(kinds, vec![RecordKind::Reps, RecordKind::Time]);
     }
 
     #[test]

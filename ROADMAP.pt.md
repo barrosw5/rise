@@ -516,13 +516,13 @@ A app pergunta ao GitHub qual é a última release. O repo é público, por isso
 - [x] Adicionar a permissão `INTERNET`
 - [x] Ler a última release do GitHub fora da thread da UI
 - [x] Mostrar um aviso quando houver versão nova e abrir o download no browser
-- [ ] Confirmar que a app funciona normalmente sem rede
+- [x] Confirmar que a app funciona normalmente sem rede
 
 ### B. Instalar
 
 - [x] Descarregar o APK dentro da app
 - [x] Abrir o instalador do Android (`FileProvider` e permissão para instalar apps)
-- [ ] Publicar uma versão nova (subir o `versionCode`) e confirmar que atualiza sem perder dados
+- [x] Publicar uma versão nova (subir o `versionCode`) e confirmar que atualiza sem perder dados
 
 **Feito quando:** uma versão nova chega ao telemóvel sem ires ao GitHub.
 
@@ -556,6 +556,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Calendário de dias treinados e frequência por semana e por mês
 - [x] O que fizeste em cada tipo: séries e volume por grupo muscular e por modelo de treino (Push, Pull, Pernas...), por período
 - [x] A Home passa a mostrar só o resumo e abre o Stats ao tocar
+- [ ] Gráficos de progressão: 1RM estimado por exercício e peso corporal ao longo do tempo
 
 ### Regras e sugestões
 
@@ -571,6 +572,9 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Explicar cada sugestão ("fizeste 12 em todas as séries")
 - [x] A sugestão nunca altera dados sozinha
 - [ ] Nível de força estimado offline (comparar carga com peso corporal, sexo e idade usando tabelas de referência locais em Rust, sem precisar de internet)
+- [x] Aviso "Novo PR!" quando confirmas uma série
+- [ ] Equilíbrio muscular: comparar séries de empurrar vs puxar e de cima vs baixo, e avisar de desequilíbrios
+- [ ] Objetivo semanal (dias por semana) e sequência de semanas em que foi cumprido
 - [x] Testes: sem histórico, uma série, empate, série apagada, mudança de semana
 
 **Feito quando:** cada número no ecrã pode ser confirmado à mão.
@@ -597,7 +601,6 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 ## Mais tarde, só se fizer falta
 
 - Imagens dos exercícios (confirmar primeiro a origem e a licença)
-- Gráficos de progressão
 - Escadas de progressão (por exemplo, variantes de flexões)
 - Unidades em lb
 - Importar de outras apps

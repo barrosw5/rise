@@ -350,10 +350,16 @@ class RiseRepository(private val dbPath: String) {
             store.addWorkoutExercise(workoutId, exerciseId)
         }
 
-    // Saves one set right away
-    suspend fun addSet(workoutExerciseId: Long, setType: SetType, value: SetValue) =
+    // Saves one set right away; returns the id of the new set
+    suspend fun addSet(workoutExerciseId: Long, setType: SetType, value: SetValue): Long =
         withContext(Dispatchers.IO) {
             store.addSet(workoutExerciseId, setType, value, nowSeconds())
+        }
+
+    // The records this set broke (empty for a warm-up or the first time you do the exercise)
+    suspend fun newRecords(setId: Long): List<uniffi.rise_core.BrokenRecord> =
+        withContext(Dispatchers.IO) {
+            store.setNewRecords(setId)
         }
 
     // A suggested set (copied from an old workout) becomes a real one

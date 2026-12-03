@@ -302,6 +302,12 @@
     <string name="suggestion_why_add_reps">Your weakest set had %1$d reps. Keep the weight and add one, up to %2$d.</string>
     <string name="suggestion_why_repeat">A set had only %1$d reps. Keep the weight until every set reaches %2$d.</string>
     <string name="suggestion_note">Double progression, %1$d to %2$d reps. Only a suggestion: nothing changes on its own.</string>
+    <string name="pr_title">New PR!</string>
+    <string name="pr_weight">Heaviest weight: %1$s</string>
+    <string name="pr_1rm">Estimated 1RM: %1$s</string>
+    <string name="pr_reps">Most reps in a set: %1$s</string>
+    <string name="pr_time">Longest set: %1$s</string>
+    <string name="pr_before">Before: %1$s. Tap to dismiss.</string>
     <string name="about_exercise">About the exercise</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_text">Version %1$s is ready. Tap to see it.</string>
