@@ -595,7 +595,9 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [ ] Alguns testes de UI para o fluxo principal
 - [ ] Medir antes de otimizar
 - [ ] Unidades em lb
-- [ ] Partilhar listas de exercícios ou treinos por ficheiro
+- [x] Partilhar uma rotina (com os exercícios personalizados e as imagens) num ficheiro `.workout`
+- [x] Continuar um treino terminado sem querer (durante uma hora)
+- [x] Escolher o ícone da app (escuro ou claro) no Perfil
 - [ ] Voltar a ativar a otimização R8 no release, com regras para o JNA e o código do UniFFI
 - [ ] APK de release assinado (a chave **fora do Git**, com cópia de segurança)
 - [ ] Exportar um backup antes de trocar a versão de debug pela de release (a assinatura é diferente e obriga a desinstalar)
