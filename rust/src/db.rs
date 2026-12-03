@@ -225,15 +225,16 @@ fn clean_lines(lines: &[String]) -> Vec<String> {
         .collect()
 }
 
+// The id of a custom exercise comes from its name, so two with the same name cannot exist
+pub(crate) fn custom_exercise_id(name: &str) -> String {
+    format!("custom_{}", name.trim().to_lowercase().replace(' ', "_"))
+}
+
 pub fn create_custom_exercise(
     conn: &Connection,
     exercise: &NewExercise,
 ) -> Result<String, rusqlite::Error> {
-    // Generate a unique ID (e.g. "custom_" + sanitized name)
-    let id = format!(
-        "custom_{}",
-        exercise.name.trim().to_lowercase().replace(' ', "_")
-    );
+    let id = custom_exercise_id(&exercise.name);
     let log_type_text = match exercise.log_type {
         LogType::WeightReps => "WeightReps",
         LogType::RepsOnly => "RepsOnly",

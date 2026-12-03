@@ -10,6 +10,7 @@ pub mod exercise_settings;
 pub mod model;
 pub mod progress;
 pub mod rules;
+pub mod share;
 pub mod starter;
 pub mod stats;
 pub mod strength;
