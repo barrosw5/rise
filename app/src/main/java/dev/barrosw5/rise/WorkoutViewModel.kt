@@ -56,6 +56,10 @@ class WorkoutViewModel(
     private val _state = MutableStateFlow<WorkoutUiState>(WorkoutUiState.Loading)
     val state: StateFlow<WorkoutUiState> = _state.asStateFlow()
 
+    // The workout finished less than an hour ago, which can still be continued (or null)
+    private val _resumable = MutableStateFlow<uniffi.rise_core.Workout?>(null)
+    val resumable: StateFlow<uniffi.rise_core.Workout?> = _resumable.asStateFlow()
+
     // Kept apart from `state`, because every write reads the workout again and would erase it
     private val _newRecord = MutableStateFlow<NewRecordNotice?>(null)
     val newRecord: StateFlow<NewRecordNotice?> = _newRecord.asStateFlow()
@@ -188,6 +192,12 @@ class WorkoutViewModel(
         }) { repository.finishWorkout(workout.id) }
     }
 
+    // Opens the last finished workout again; `onResumed` lets the screen navigate to it
+    fun resumeWorkout(onResumed: () -> Unit) {
+        val workout = _resumable.value ?: return
+        write(onSuccess = onResumed) { repository.resumeWorkout(workout.id) }
+    }
+
     // Runs a write, reads everything again, and only then tells the screen it worked
     private fun write(onSuccess: () -> Unit = {}, action: suspend () -> Unit) {
         viewModelScope.launch {
@@ -241,6 +251,12 @@ class WorkoutViewModel(
     }
 
     private suspend fun load() {
+        // Not being able to read it only hides the "continue" button, so errors are not shown
+        _resumable.value = try {
+            repository.resumableWorkout()
+        } catch (e: StoreException) {
+            null
+        }
         _state.value = try {
             WorkoutUiState.Ready(repository.loadActiveWorkout())
         } catch (e: StoreException) {

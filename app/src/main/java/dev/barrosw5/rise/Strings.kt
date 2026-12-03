@@ -23,6 +23,7 @@ private val rustMessages = mapOf(
     "there is already an active workout" to R.string.err_active_workout,
     "there is no finished workout to copy" to R.string.err_no_finished_workout,
     "workout not found or already finished" to R.string.err_workout_finished,
+    "this workout can no longer be continued" to R.string.err_cannot_resume,
     "invalid set values" to R.string.err_invalid_set,
     "invalid birth year" to R.string.err_birth_year,
     "invalid height" to R.string.err_height,

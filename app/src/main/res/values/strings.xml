@@ -253,6 +253,10 @@
     <string name="workout_start_here">Start workout</string>
     <string name="home_in_progress_title">Workout in progress</string>
     <string name="home_continue">Continue</string>
+    <string name="home_finished_title">Workout finished by mistake?</string>
+    <string name="home_finished_text">%1$s ended %2$d min ago. You can still continue it.</string>
+    <string name="home_resume_finished">Continue this workout</string>
+    <string name="err_cannot_resume">This workout can no longer be continued.</string>
     <string name="home_see_stats">See stats</string>
     <string name="home_this_week">This week</string>
     <string name="home_days_trained">%1$d of 7 days trained</string>

@@ -252,6 +252,10 @@
     <string name="workout_start_here">Começar treino</string>
     <string name="home_in_progress_title">Treino em curso</string>
     <string name="home_continue">Continuar</string>
+    <string name="home_finished_title">Terminaste o treino sem querer?</string>
+    <string name="home_finished_text">%1$s terminou há %2$d min. Ainda podes continuá-lo.</string>
+    <string name="home_resume_finished">Continuar este treino</string>
+    <string name="err_cannot_resume">Este treino já não pode ser continuado.</string>
     <string name="home_see_stats">Ver estatísticas</string>
     <string name="home_this_week">Esta semana</string>
     <string name="home_days_trained">%1$d de 7 dias com treino</string>

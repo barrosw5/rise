@@ -78,6 +78,7 @@ fun HomeScreen(
     statsViewModel: HomeStatsViewModel = viewModel(factory = HomeStatsViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
+    val resumable by viewModel.resumable.collectAsState()
     val templatesState by templatesViewModel.state.collectAsState()
     val statsState by statsViewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
@@ -135,6 +136,30 @@ fun HomeScreen(
                         )
                     }
                 } else {
+                    // Finished by mistake? For a while, the last workout can be opened again
+                    resumable?.let { last ->
+                        val minutesAgo = ((System.currentTimeMillis() / 1000 - (last.finishedAt ?: 0L)) / 60)
+                            .toInt().coerceAtLeast(0)
+                        Panel(highlighted = true) {
+                            Text(
+                                appString(R.string.home_finished_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                appString(R.string.home_finished_text, last.name, minutesAgo),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            // Ghost, not accent: the screen already has one main action
+                            GhostButton(
+                                appString(R.string.home_resume_finished),
+                                onClick = { viewModel.resumeWorkout(onResumed = onOpenWorkout) },
+                                icon = RiseIcons.Play,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
                     // Navigates only after Rust has created the workout
                     AccentButton(
                         appString(R.string.home_start_empty),

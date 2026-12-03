@@ -544,6 +544,34 @@ pub fn get_active_workout(conn: &Connection) -> Result<Option<Workout>, rusqlite
     .optional()
 }
 
+// How long after finishing a workout it can still be continued (finished by mistake)
+pub const RESUME_WINDOW_SECONDS: i64 = 3600;
+
+// A finished workout can be continued only while it is recent enough
+pub fn can_resume(finished_at: i64, now: i64) -> bool {
+    now - finished_at <= RESUME_WINDOW_SECONDS
+}
+
+// The workout that was finished last (the only one that can be continued), or None
+fn latest_finished_workout(conn: &Connection) -> Result<Option<Workout>, rusqlite::Error> {
+    conn.query_row(
+        "SELECT id, template_id, name, started_at, finished_at, notes
+         FROM workout WHERE finished_at IS NOT NULL
+         ORDER BY finished_at DESC, id DESC LIMIT 1;",
+        [],
+        row_to_workout,
+    )
+    .optional()
+}
+
+// Opens a finished workout again. Returns how many rows changed (0 = not finished).
+fn reopen_workout(conn: &Connection, workout_id: i64) -> Result<usize, rusqlite::Error> {
+    conn.execute(
+        "UPDATE workout SET finished_at = NULL WHERE id = ?1 AND finished_at IS NOT NULL;",
+        [workout_id],
+    )
+}
+
 // Returns how many rows changed (0 = unknown workout or already finished)
 pub fn finish_workout(
     conn: &Connection,
@@ -947,6 +975,36 @@ impl RiseStore {
         if finish_workout(&conn, workout_id, finished_at)? == 0 {
             return Err(StoreError::Validation(
                 "workout not found or already finished".to_string(),
+            ));
+        }
+        Ok(())
+    }
+
+    // The workout the user can still continue: the last one finished, less than an hour ago,
+    // and only when no other workout is open. None otherwise.
+    pub fn resumable_workout(&self, now: i64) -> Result<Option<Workout>, StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        if get_active_workout(&conn)?.is_some() {
+            return Ok(None);
+        }
+        Ok(latest_finished_workout(&conn)?
+            .filter(|w| w.finished_at.is_some_and(|at| can_resume(at, now))))
+    }
+
+    // Continues a workout that was finished by mistake. Only the last finished workout, within
+    // the window, and only when there is no other open workout.
+    pub fn resume_workout(&self, workout_id: i64, now: i64) -> Result<(), StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
+        if get_active_workout(&conn)?.is_some() {
+            return Err(StoreError::Validation(
+                "there is already an active workout".to_string(),
+            ));
+        }
+        let allowed = latest_finished_workout(&conn)?
+            .is_some_and(|w| w.id == workout_id && w.finished_at.is_some_and(|at| can_resume(at, now)));
+        if !allowed || reopen_workout(&conn, workout_id)? == 0 {
+            return Err(StoreError::Validation(
+                "this workout can no longer be continued".to_string(),
             ));
         }
         Ok(())
@@ -1595,6 +1653,79 @@ mod tests {
         let store = RiseStore::open_in_memory().expect("should open in-memory store");
         let count = store.exercise_count().expect("should count exercises");
         assert!(count >= 800, "expected at least 800 exercises, got {count}");
+    }
+
+    #[test]
+    fn can_resume_only_inside_the_window() {
+        assert!(can_resume(1_000, 1_000));
+        assert!(can_resume(1_000, 1_000 + RESUME_WINDOW_SECONDS));
+        assert!(!can_resume(1_000, 1_000 + RESUME_WINDOW_SECONDS + 1));
+    }
+
+    #[test]
+    fn a_workout_finished_by_mistake_can_be_continued() {
+        let store = RiseStore::open_in_memory().expect("should open store");
+        let id = store
+            .start_workout("Push".to_string(), None, 1_000)
+            .expect("should start");
+        // Nothing finished yet: nothing to continue
+        assert_eq!(store.resumable_workout(1_100).expect("should read"), None);
+
+        store.finish_workout(id, 2_000).expect("should finish");
+        let resumable = store.resumable_workout(2_600).expect("should read");
+        assert_eq!(resumable.map(|w| w.id), Some(id));
+
+        store.resume_workout(id, 2_600).expect("should resume");
+        let active = store.get_active_workout().expect("should read");
+        let active = active.expect("should be active again");
+        assert_eq!((active.id, active.finished_at), (id, None));
+        // Started time is kept, so the history still says when it began
+        assert_eq!(active.started_at, 1_000);
+    }
+
+    #[test]
+    fn a_workout_cannot_be_continued_after_the_window() {
+        let store = RiseStore::open_in_memory().expect("should open store");
+        let id = store
+            .start_workout("Push".to_string(), None, 1_000)
+            .expect("should start");
+        store.finish_workout(id, 2_000).expect("should finish");
+
+        let late = 2_000 + RESUME_WINDOW_SECONDS + 1;
+        assert_eq!(store.resumable_workout(late).expect("should read"), None);
+        assert!(store.resume_workout(id, late).is_err());
+        assert_eq!(store.get_active_workout().expect("should read"), None);
+    }
+
+    #[test]
+    fn only_the_last_finished_workout_can_be_continued() {
+        let store = RiseStore::open_in_memory().expect("should open store");
+        let first = store
+            .start_workout("First".to_string(), None, 1_000)
+            .expect("should start");
+        store.finish_workout(first, 1_500).expect("should finish");
+        let second = store
+            .start_workout("Second".to_string(), None, 2_000)
+            .expect("should start");
+        store.finish_workout(second, 2_500).expect("should finish");
+
+        assert!(store.resume_workout(first, 2_600).is_err());
+        store.resume_workout(second, 2_600).expect("should resume");
+    }
+
+    #[test]
+    fn nothing_is_continued_while_another_workout_is_open() {
+        let store = RiseStore::open_in_memory().expect("should open store");
+        let first = store
+            .start_workout("First".to_string(), None, 1_000)
+            .expect("should start");
+        store.finish_workout(first, 1_500).expect("should finish");
+        store
+            .start_workout("Second".to_string(), None, 2_000)
+            .expect("should start");
+
+        assert_eq!(store.resumable_workout(2_100).expect("should read"), None);
+        assert!(store.resume_workout(first, 2_100).is_err());
     }
 
     #[test]

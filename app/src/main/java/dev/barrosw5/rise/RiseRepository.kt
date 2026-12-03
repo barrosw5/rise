@@ -433,6 +433,15 @@ class RiseRepository(private val dbPath: String) {
         store.finishWorkout(workoutId, nowSeconds())
     }
 
+    // The workout finished less than an hour ago that can still be continued (null: none)
+    suspend fun resumableWorkout(): uniffi.rise_core.Workout? = withContext(Dispatchers.IO) {
+        store.resumableWorkout(nowSeconds())
+    }
+
+    suspend fun resumeWorkout(workoutId: Long) = withContext(Dispatchers.IO) {
+        store.resumeWorkout(workoutId, nowSeconds())
+    }
+
     // Current time as UTC epoch seconds, the unit Rust expects
     private fun nowSeconds(): Long = System.currentTimeMillis() / 1000
 }
