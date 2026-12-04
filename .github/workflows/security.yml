@@ -1,0 +1,40 @@
+# Looks for known vulnerabilities in the Rust dependencies (the RustSec database).
+# It is NOT one of the required checks: a new advisory about a library must not block
+# an unrelated change. It runs when the dependencies change and once a week.
+name: Security
+
+on:
+  pull_request:
+    paths:
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+  push:
+    branches: [main]
+    paths:
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+  schedule:
+    # Mondays at 07:00 UTC
+    - cron: "0 7 * * 1"
+  # Lets you run it by hand from the Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      # Exits with an error when a dependency has a known vulnerability
+      - name: Audit
+        working-directory: rust
+        run: cargo audit

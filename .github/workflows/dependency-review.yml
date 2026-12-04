@@ -1,0 +1,21 @@
+# On a pull request, lists the dependencies it adds or changes and fails if one of them has a
+# known high-severity vulnerability. It is not one of the required checks.
+name: Dependency review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

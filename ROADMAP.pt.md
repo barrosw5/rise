@@ -581,7 +581,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Continuar um treino terminado sem querer (durante uma hora)
 - [x] Escolher o ícone da app (escuro ou claro) no Perfil
 - [x] Guardar uma cópia de segurança da chave de assinatura, fora do Git
-- [ ] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
+- [x] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
 - [ ] Alguns testes de UI para o fluxo principal
 - [x] Unidades em lb (kg ou lb, à escolha no Perfil; a base de dados guarda sempre gramas)
 - [ ] Medir antes de otimizar: o tamanho do APK (APK Analyzer) e o tempo do Início e das Estatísticas com um histórico grande. Só se algo for grande ou lento demais, agir: voltar a ativar o R8 no release (regras para o JNA e o código do UniFFI, confirmando que a app arranca) ou corrigir a consulta lenta

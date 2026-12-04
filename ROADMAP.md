@@ -581,7 +581,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Continue a workout finished by mistake (for one hour)
 - [x] Choose the app icon (dark or light) in the Profile
 - [x] Keep a backup copy of the signing key, outside Git
-- [ ] GitHub Actions: `fmt`, `clippy`, `test` and APK build
+- [x] GitHub Actions: `fmt`, `clippy`, `test` and APK build
 - [ ] A few UI tests for the main flow
 - [x] lb units (kg or lb, chosen in the Profile; the database always keeps grams)
 - [ ] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
