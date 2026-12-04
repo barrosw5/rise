@@ -390,6 +390,8 @@
     <string name="update_available_title">Atualização disponível</string>
     <string name="update_popup_text">A versão %1$s está pronta a instalar. Os teus dados ficam no telemóvel.</string>
     <string name="update_popup_see">Ver atualização</string>
+    <string name="profile_tab_preferences">Preferências</string>
+    <string name="profile_tab_data">Dados</string>
     <string name="update_popup_later">Mais tarde</string>
     <string name="updates_title">Atualizações</string>
     <string name="update_check">Verificar atualizações</string>

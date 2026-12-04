@@ -612,6 +612,9 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [ ] Check on the phone: smoothness, battery and system animations turned off
 - [ ] README: add screenshots
 - [x] Replace the message that an update is available with a pop-up when the app opens, if there is one (once per launch, only on the tabs and never in the middle of a workout; "See update" opens the Profile at the update button and "Later" closes it; if you check by hand in the Profile, it does not appear)
+- [x] Workouts (experiment, revert if it does not look right): only "New workout" stays as the main button; "See last workouts" and "Catalogue" become two small links and "Import routine" moves to the ⋮ menu next to the title, so the routines come up the screen
+- [x] Home (experiment, revert if it does not look right): "Start empty workout" is pinned at the bottom, above the bar, when no workout is open (with a workout open, the "Continue" card is the main action)
+- [x] Profile split into "Preferences" (appearance and training) and "Data" (about you, weight, backup, updates and erase everything); while loading, it already shows the title and the two tabs, with blocks only where data is missing
 - [ ] A few UI tests for the main flow (after the UI changes)
 ### New features
 

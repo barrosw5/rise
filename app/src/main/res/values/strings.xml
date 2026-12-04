@@ -391,6 +391,8 @@
     <string name="update_available_title">Update available</string>
     <string name="update_popup_text">Version %1$s is ready to install. Your data stays on the phone.</string>
     <string name="update_popup_see">See update</string>
+    <string name="profile_tab_preferences">Preferences</string>
+    <string name="profile_tab_data">Data</string>
     <string name="update_popup_later">Later</string>
     <string name="updates_title">Updates</string>
     <string name="update_check">Check for updates</string>

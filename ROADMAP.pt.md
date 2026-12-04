@@ -612,6 +612,9 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [ ] Verificar no telemóvel: fluidez, bateria e animações desligadas no sistema
 - [ ] README: acrescentar capturas de ecrã
 - [x] Trocar a mensagem de que há uma atualização disponível por um pop-up ao abrir a app, caso haja (só uma vez por abertura, só nos separadores e nunca a meio de um treino; "Ver atualização" abre o Perfil no botão de atualizar e "Mais tarde" fecha; se verificares à mão no Perfil, não aparece)
+- [x] Treinos (experiência, reverter se não ficar bem): só "Novo treino" fica como botão principal; "Ver últimos treinos" e "Catálogo" passam a duas ligações pequenas e "Importar rotina" vai para o menu ⋮ ao lado do título, para as rotinas subirem no ecrã
+- [x] Início (experiência, reverter se não ficar bem): "Começar treino vazio" fica fixo em baixo, por cima da barra, quando não há treino aberto (com treino aberto, o cartão "Continuar" é a ação principal)
+- [x] Perfil dividido em "Preferências" (aparência e treino) e "Dados" (sobre ti, peso, backup, atualizações e apagar tudo); enquanto carrega, mostra já o título e os dois separadores, com blocos só onde faltam dados
 - [ ] Alguns testes de UI para o fluxo principal (depois de fazer mudanças na ui)
 ### Funcionalidades novas
 
