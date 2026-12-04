@@ -177,21 +177,37 @@ fun ExerciseDetailScreen(
 }
 
 // The top of the page while the data is still loading: what the tapped row already told us
-// (the name and the first picture), in the same place and size as in the finished page, so
-// the shared elements have something to fly to in the very first frame.
+// (the name, the muscle and the first picture), laid out exactly like the finished page, so
+// the shared elements have something to fly to in the very first frame, and nothing moves
+// when the real data replaces this.
 @Composable
 private fun ExerciseDetailHeader(exerciseId: String, modifier: Modifier = Modifier) {
     val name = SharedHints.get("exercise-name-$exerciseId") ?: return
+    val muscles = SharedHints.get("exercise-muscles-$exerciseId") ?: ""
     val image = SharedHints.get("exercise-image-$exerciseId")
     Column(
         modifier = modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            name,
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.sharedBoundsOf("exercise-name-$exerciseId")
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                name,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.sharedBoundsOf("exercise-name-$exerciseId")
+            )
+            Text(
+                muscles,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            if (exerciseId.startsWith("custom_")) {
+                Text(
+                    appString(R.string.tag_custom),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         if (image != null) {
             ExerciseImage(
                 path = image,

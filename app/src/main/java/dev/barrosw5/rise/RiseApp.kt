@@ -180,20 +180,26 @@ private val screenExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> 
 // finishes by itself. For that to feel right, these two are linear and use the whole
 // duration (a short fade here would be over after a thumb's width of dragging). With the
 // back button, the same animation simply plays by itself.
+//
+// Coming back from a page that shared an element (a routine, an exercise, a workout) is the
+// exception. The page you leave is full of opaque cards, so while it fades out slowly it
+// keeps covering the list under it, and the title flies over a half-hidden list. So there the
+// page you leave fades out FAST (it is gone after a short moment, like a blink), and the page
+// you return to is simply already there, so the title has a clear place to land.
 private val screenPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
     val fade = fadeIn(tween(Motion.MEDIUM, easing = LinearEasing), initialAlpha = 0.4f)
-    if (isTabSwitch() || isSharedMove()) {
-        fade
-    } else {
-        fade + slideInHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { -it / 8 }
+    when {
+        isSharedMove() -> EnterTransition.None
+        isTabSwitch() -> fade
+        else -> fade + slideInHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { -it / 8 }
     }
 }
 private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
     val fade = fadeOut(tween(Motion.MEDIUM, easing = LinearEasing))
-    if (isTabSwitch() || isSharedMove()) {
-        fade
-    } else {
-        fade + scaleOut(tween(Motion.MEDIUM, easing = LinearEasing), targetScale = 0.94f) +
+    when {
+        isSharedMove() -> fadeOut(tween(Motion.SHORT, easing = LinearEasing))
+        isTabSwitch() -> fade
+        else -> fade + scaleOut(tween(Motion.MEDIUM, easing = LinearEasing), targetScale = 0.94f) +
             slideOutHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { it / 4 }
     }
 }

@@ -204,6 +204,12 @@ private fun ExerciseRow(
                     // The exercise page shows this name and picture at once, and they fly there
                     SharedHints.put("exercise-name-${exercise.id}", exercise.name)
                     SharedHints.put("exercise-image-${exercise.id}", exercise.images.firstOrNull())
+                    // The line under the name too: if it only appeared when the data arrives, it
+                    // would push the picture down in the last moment of the animation
+                    SharedHints.put(
+                        "exercise-muscles-${exercise.id}",
+                        exercise.primaryMuscles.joinToString { it.pretty() }
+                    )
                     onClick()
                 }
                 .padding(vertical = 10.dp),
