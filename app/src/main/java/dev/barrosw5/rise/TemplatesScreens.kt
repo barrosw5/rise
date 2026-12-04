@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -247,6 +249,7 @@ fun WorkoutsScreen(
     }
 
     var showNewDialog by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -256,7 +259,25 @@ fun WorkoutsScreen(
     ) {
         // The routine cards below are NOT staggered: they are dragged to reorder them, and the
         // drag code measures them, so they stay as they are
-        StaggerIn(firstVisit, 0) { ScreenTitle(appString(R.string.workouts_title)) }
+        StaggerIn(firstVisit, 0) {
+            // The rare action (importing a file) lives in a menu next to the title, so the
+            // screen keeps one main button and the routines come up higher
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ScreenTitle(appString(R.string.workouts_title), modifier = Modifier.weight(1f))
+                Box {
+                    IconAction(RiseIcons.MoreVertical, appString(R.string.more_options), { menuOpen = true })
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(appString(R.string.import_routine)) },
+                            onClick = {
+                                menuOpen = false
+                                filePicker.launch(arrayOf("*/*"))
+                            }
+                        )
+                    }
+                }
+            }
+        }
 
         StaggerIn(firstVisit, 1) {
             AccentButton(
@@ -266,28 +287,12 @@ fun WorkoutsScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        // Two small, quiet links to other pages (they are places to go, not the main action)
         StaggerIn(firstVisit, 2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton(
-                    appString(R.string.see_history),
-                    onClick = onOpenHistory,
-                    icon = RiseIcons.Calendar,
-                    modifier = Modifier.weight(1f)
-                )
-                GhostButton(
-                    appString(R.string.catalogue_short),
-                    onClick = onOpenCatalogue,
-                    icon = RiseIcons.List,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextAction(appString(R.string.see_history), onClick = onOpenHistory)
+                TextAction(appString(R.string.catalogue_short), onClick = onOpenCatalogue)
             }
-        }
-        StaggerIn(firstVisit, 3) {
-            GhostButton(
-                appString(R.string.import_routine),
-                onClick = { filePicker.launch(arrayOf("*/*")) },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
 
         when (val current = state) {
