@@ -3,15 +3,10 @@ package dev.barrosw5.rise
 import android.graphics.Bitmap
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -24,13 +19,8 @@ import java.io.File
 // pictures are full-screen (status bar included), saved in the app's own folder:
 //   /sdcard/Android/data/dev.barrosw5.rise/files/screenshots/{screen}-{theme}-{language}.png
 @RunWith(AndroidJUnit4::class)
-class ScreenshotsTest {
+class ScreenshotsTest : AppUiTest() {
 
-    @get:Rule
-    val compose = createEmptyComposeRule()
-
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val app get() = RiseApplication.instance
     private val outDir: File by lazy {
         File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply {
             deleteRecursively()
@@ -49,10 +39,9 @@ class ScreenshotsTest {
 
     private fun captureAll(language: AppLanguage, theme: ThemeMode) {
         val portuguese = language == AppLanguage.PORTUGUESE
-        // Language and theme are read when the screen opens, so they are set BEFORE it opens
-        app.settings.setLanguage(language)
-        app.settings.setThemeMode(theme)
         val pushName = if (portuguese) "Empurrar A" else "Push A"
+        // The language and theme are set when the app starts (launchApp), the data before that
+        app.settings.setLanguage(language)
         DemoData.import(
             pushName = pushName,
             pullName = if (portuguese) "Puxar A" else "Pull A",
@@ -62,7 +51,7 @@ class ScreenshotsTest {
         val firstExercise = if (portuguese) "Supino com barra" else "Bench Press"
         val suffix = "${theme.name.lowercase()}-${language.code}"
 
-        ActivityScenario.launch(MainActivity::class.java).use {
+        launchApp(language, theme).use {
             settle()
             shot("1-home-$suffix")
 
@@ -70,8 +59,7 @@ class ScreenshotsTest {
             shot("2-workouts-$suffix")
 
             // A routine, and one of its exercises
-            compose.onNodeWithText(pushName).performClick()
-            settle()
+            tap(pushName)
             shot("3-routine-$suffix")
             compose.onNode(hasText(firstExercise, substring = true, ignoreCase = true)).performClick()
             settle()
@@ -92,36 +80,15 @@ class ScreenshotsTest {
 
             // Last, because a workout in progress hides the bottom bar: start the routine
             tab(R.string.tab_workouts)
-            compose.onNodeWithText(pushName).performClick()
-            settle()
+            tap(pushName)
             compose.onNodeWithText(label(R.string.workout_start_here)).performClick()
             settle()
             shot("8-workout-$suffix")
         }
     }
 
-    // The text of a string resource in the language the app is showing
-    private fun label(id: Int): String = app.localized().getString(id)
-
-    private fun tab(id: Int) {
-        compose.onNode(hasText(label(id)) and hasClickAction()).performClick()
-        settle()
-    }
-
-    // Lets the animations finish (the entrance of a screen takes about a second)
-    private fun settle() {
-        compose.waitForIdle()
-        Thread.sleep(1_300)
-        compose.waitForIdle()
-    }
-
     private fun shot(name: String) {
-        // If a new version exists on GitHub, the update pop-up would end up in the picture
-        val later = label(R.string.update_popup_later)
-        if (compose.onAllNodesWithText(later).fetchSemanticsNodes().isNotEmpty()) {
-            compose.onNodeWithText(later).performClick()
-            settle()
-        }
+        dismissUpdateDialog()
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
         File(outDir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

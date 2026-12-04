@@ -586,7 +586,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Unidades em lb (kg ou lb, à escolha no Perfil; a base de dados guarda sempre gramas)
 - [x] Medir antes de otimizar: o tamanho do APK (APK Analyzer) e o tempo do Início e das Estatísticas com um histórico grande. Só se algo for grande ou lento demais, agir: voltar a ativar o R8 no release (regras para o JNA e o código do UniFFI, confirmando que a app arranca) ou corrigir a consulta lenta
 - [x] Verificar a velocidade de leitura da base de dados: o separador Treinos e o catálogo de exercícios demoram um bocado a mostrar o conteúdo. Descobrir onde se perde o tempo (a consulta, carregar tudo de uma vez, traduções, imagens) antes de mudar o que quer que seja, e depois corrigir (por exemplo, uma consulta mais leve, carregar por partes, ou um estado de a carregar que apareça logo) (medido no PC com `cargo test --release perf -- --ignored --nocapture`: a abertura passou de ~22 ms para ~1 ms, porque os dados do catálogo só são copiados quando mudam, e a pesquisa deixou de levar as instruções; as imagens do catálogo vêm da Internet e podem pesar mais. Tempos no telemóvel: Logcat, etiqueta `RiseTiming`)
-- [ ] Animações e UX para dar mais vida à app (branch `feat/ui`). Ideia: movimento curto (150–300 ms), que nunca bloqueia o toque, mais expressivo só nos momentos raros (recorde, fim de treino) e quase nulo no que se repete (séries). Assinatura: "subir", com o stickman do logo a levantar
+- [x] Animações e UX para dar mais vida à app (branch `feat/ui`). Ideia: movimento curto (150–300 ms), que nunca bloqueia o toque, mais expressivo só nos momentos raros (recorde, fim de treino) e quase nulo no que se repete (séries). Assinatura: "subir", com o stickman do logo a levantar
   - [x] `Motion.kt`: durações e molas num só sítio
   - [x] Confirmar série: vibração, botão que "afunda" e visto que aparece
   - [x] Recorde (PR): o aviso sobe com mola, o stickman levanta e vibração mais forte
@@ -620,7 +620,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] A carregar sem texto, por ordem de preferência: 1) a estrutura real já no ecrã e blocos só onde faltam dados (Perfil, Treinos, Stats, Histórico); 2) nada e o conteúdo entra com um fade curto, `fadeInIf` (detalhe do exercício, treino, rotina, importação, resumo); 3) blocos com a forma e o tamanho reais, `Skeleton` e `SkeletonBlock` (cartões das rotinas, histórico, catálogo, os três cartões e os gráficos do Stats)
 - [x] Treinos: "Ver últimos treinos" e "Catálogo" em duas metades iguais com o texto centrado, alinhadas com o botão de cima
 - [x] Resumo do treino com a lista do que foi feito (cada exercício com as séries registadas), para a página não ficar vazia
-- [ ] Alguns testes de UI para o fluxo principal (depois de fazer mudanças na ui)
+- [x] Alguns testes de UI para o fluxo principal (depois de fazer mudanças na ui): `MainFlowTest` tem 4 testes que correm no emulador com os dados de demonstração (treinar a partir de uma rotina e ver o resumo; abrir rotina → exercício → voltar, que cobre os elementos partilhados; Perfil em Preferências e Dados; começar um treino vazio no Início). Localmente: `.\ui-tests.ps1`. No GitHub: o job `ui-tests` do `ci.yml` corre em cada PR, mas não é obrigatório para fundir até provar que é estável (o emulador do Actions não foi testado ainda)
 ### Funcionalidades novas
 
 - [x] Gráfico de recordes (PRs) ao longo do tempo no detalhe do exercício

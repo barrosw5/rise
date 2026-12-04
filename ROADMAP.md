@@ -586,7 +586,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] lb units (kg or lb, chosen in the Profile; the database always keeps grams)
 - [x] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
 - [x] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once) (measured on the PC with `cargo test --release perf -- --ignored --nocapture`: opening went from ~22 ms to ~1 ms, because the catalogue is only copied when it changes, and search no longer carries the instructions; catalogue images come from the Internet and may weigh more. Phone timings: Logcat, tag `RiseTiming`)
-- [ ] Animations and UX to give the app more life (branch `feat/ui`). Idea: short motion (150–300 ms) that never blocks a tap, more expressive only in rare moments (record, end of workout) and almost none on what repeats (sets). Signature: "rise", with the logo stickman lifting
+- [x] Animations and UX to give the app more life (branch `feat/ui`). Idea: short motion (150–300 ms) that never blocks a tap, more expressive only in rare moments (record, end of workout) and almost none on what repeats (sets). Signature: "rise", with the logo stickman lifting
   - [x] `Motion.kt`: durations and springs in one place
   - [x] Confirm a set: haptic, a button that "sinks" and a check that appears
   - [x] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
@@ -620,7 +620,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Loading without text, by order of preference: 1) the real structure already on screen and blocks only where data is missing (Profile, Workouts, Stats, History); 2) nothing, and the content enters with a short fade, `fadeInIf` (exercise detail, workout, routine, import, summary); 3) blocks with the real shape and size, `Skeleton` and `SkeletonBlock` (routine cards, history, catalogue, the three tiles and the charts of Stats)
 - [x] Workouts: "See last workouts" and "Catalogue" in two equal halves with centred text, lined up with the button above
 - [x] Workout summary with the list of what was done (each exercise with its recorded sets), so the page is not empty
-- [ ] A few UI tests for the main flow (after the UI changes)
+- [x] A few UI tests for the main flow (after the UI changes): `MainFlowTest` has 4 tests that run on the emulator with the demo data (train from a routine and see the summary; open routine → exercise → back, which covers the shared elements; Profile in Preferences and Data; start an empty workout from Home). Locally: `.\ui-tests.ps1`. On GitHub: the `ui-tests` job of `ci.yml` runs on every PR, but it is not required to merge until it proves stable (the Actions emulator has not been tried yet)
 ### New features
 
 - [x] Chart of records (PRs) over time in the exercise detail
