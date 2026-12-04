@@ -590,8 +590,8 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] `Motion.kt`: durations and springs in one place
   - [x] Confirm a set: haptic, a button that "sinks" and a check that appears
   - [x] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
-  - [ ] Switch exercise with a slide in the right direction
-  - [ ] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends
+  - [x] Switch exercise with a slide in the right direction
+  - [x] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends
   - [ ] Screen transitions (tabs fade, pages slide)
   - [ ] Predictive back gesture
   - [ ] Bottom bar: the indicator slides between tabs

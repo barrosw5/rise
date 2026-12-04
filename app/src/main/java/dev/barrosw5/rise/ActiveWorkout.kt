@@ -5,7 +5,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -231,45 +237,79 @@ private fun ActiveWorkout(
         )
     }
     val position = index.coerceIn(0, exercises.lastIndex)
-    val item = exercises[position]
-    val isLast = position == exercises.lastIndex
 
+    // The last rest times that were running. When the rest ends, the rest screen is still on
+    // screen for a moment while it fades out; it must not flash "0:00, rest over" meanwhile.
+    val lastRest = remember { LongArray(2) }
     if (restEndsAt != 0L) {
-        // After the last set of an exercise, the next exercise is what comes up
-        val upNext = if (item.isDone()) {
-            exercises.getOrNull(position + 1)?.name?.let { appString(R.string.up_next, it) }
-        } else {
-            appString(R.string.up_next, setLabel(item))
-        }
-        RestView(
-            endsAtMs = restEndsAt,
-            totalMs = restTotal,
-            upNext = upNext,
-            onAddSeconds = viewModel::addRestSeconds,
-            onContinue = {
-                viewModel.skipRest()
-                if (item.isDone() && !isLast) index = position + 1
+        lastRest[0] = restEndsAt
+        lastRest[1] = restTotal
+    }
+
+    // One screen at a time: the rest, or the page of one exercise. AnimatedContent keeps the
+    // old screen drawn while it leaves, so what each screen shows must come from the state it
+    // was given (`screen`), not from the current `position`, or the leaving page would
+    // already show the new exercise.
+    AnimatedContent(
+        targetState = ActiveScreen(position, resting = restEndsAt != 0L),
+        transitionSpec = {
+            if (!initialState.resting && !targetState.resting) {
+                // Another exercise: slide in the direction you are going
+                val direction = if (targetState.position > initialState.position) 1 else -1
+                (slideInHorizontally(Motion.medium()) { it * direction / 4 } + fadeIn(Motion.medium())) togetherWith
+                    (slideOutHorizontally(Motion.medium()) { -it * direction / 4 } + fadeOut(Motion.short()))
+            } else {
+                // Rest <-> exercise: a plain fade
+                fadeIn(Motion.medium()) togetherWith fadeOut(Motion.short())
             }
-        )
-    } else {
-        ExercisePage(
-            item = item,
-            position = position,
-            count = exercises.size,
-            isLast = isLast,
-            message = message,
-            deletedSet = deletedSet,
-            weightStep = weightStep,
-            onPrevious = if (position > 0) ({ index = position - 1 }) else null,
-            onNext = if (!isLast) ({ index = position + 1 }) else null,
-            viewModel = viewModel,
-            onOpenExercise = { onOpenExercise(item.exerciseId) },
-            onAddExercise = onAddExercise,
-            onReplaceExercise = { onReplaceExercise(item.id) },
-            onFinish = { viewModel.finishWorkout(onFinished) }
-        )
+        },
+        label = "workoutScreen"
+    ) { screen ->
+        val shownPosition = screen.position.coerceIn(0, exercises.lastIndex)
+        val item = exercises[shownPosition]
+        val isLast = shownPosition == exercises.lastIndex
+
+        if (screen.resting) {
+            // After the last set of an exercise, the next exercise is what comes up
+            val upNext = if (item.isDone()) {
+                exercises.getOrNull(shownPosition + 1)?.name?.let { appString(R.string.up_next, it) }
+            } else {
+                appString(R.string.up_next, setLabel(item))
+            }
+            RestView(
+                endsAtMs = if (restEndsAt != 0L) restEndsAt else lastRest[0],
+                totalMs = if (restEndsAt != 0L) restTotal else lastRest[1],
+                upNext = upNext,
+                onAddSeconds = viewModel::addRestSeconds,
+                onContinue = {
+                    viewModel.skipRest()
+                    if (item.isDone() && !isLast) index = shownPosition + 1
+                }
+            )
+        } else {
+            ExercisePage(
+                item = item,
+                position = shownPosition,
+                count = exercises.size,
+                isLast = isLast,
+                message = message,
+                deletedSet = deletedSet,
+                weightStep = weightStep,
+                onPrevious = if (shownPosition > 0) ({ index = shownPosition - 1 }) else null,
+                onNext = if (!isLast) ({ index = shownPosition + 1 }) else null,
+                viewModel = viewModel,
+                onOpenExercise = { onOpenExercise(item.exerciseId) },
+                onAddExercise = onAddExercise,
+                onReplaceExercise = { onReplaceExercise(item.id) },
+                onFinish = { viewModel.finishWorkout(onFinished) }
+            )
+        }
     }
 }
+
+// What the workout screen is showing: the rest, or the page of the exercise at `position`.
+// Two equal values mean "nothing to animate", so a new set does not replay the transition.
+private data class ActiveScreen(val position: Int, val resting: Boolean)
 
 // "Set 2/3", or "Set 2" when the exercise has no planned number of sets
 @Composable
@@ -539,13 +579,18 @@ private fun RestView(
     onContinue: () -> Unit
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val haptic = LocalHapticFeedback.current
     // Restarts when a new end time arrives, and stops by itself when the rest is over
     LaunchedEffect(endsAtMs) {
+        // Only buzz if the rest was still running when we started watching, so reopening an
+        // old finished rest does not vibrate
+        val wasRunning = System.currentTimeMillis() < endsAtMs
         while (true) {
             now = System.currentTimeMillis()
             if (now >= endsAtMs) break
             delay(50)
         }
+        if (wasRunning) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     val remainingMs = (endsAtMs - now).coerceAtLeast(0)
     val seconds = (remainingMs + 999) / 1000
