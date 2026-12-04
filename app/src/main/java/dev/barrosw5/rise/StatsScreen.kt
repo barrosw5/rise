@@ -149,7 +149,7 @@ fun StatsScreen(
 private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
     val overview = data.overview
 
-    // ---- The period in four numbers
+    // ---- The period in three numbers, side by side (the same three as on Home)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StatTile(
             appString(R.string.stat_workouts), overview.workouts.toString(), Modifier.weight(1f),
@@ -159,9 +159,6 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
             appString(R.string.stat_sets), overview.sets.toString(), Modifier.weight(1f),
             countTo = overview.sets.toInt()
         )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile(appString(R.string.stat_volume), formatVolume(overview.volumeKg.toLong()), Modifier.weight(1f))
         StatTile(appString(R.string.stat_time), formatTotalTime(overview.totalSeconds.toInt()), Modifier.weight(1f))
     }
 

@@ -541,6 +541,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Calendar of trained days and frequency per week and per month
 - [x] What you did in each type: sets and volume by muscle group and by routine (Push, Pull, Legs...), by period
 - [x] Home keeps only the summary and opens Stats when tapped
+- [x] Stats: workouts, sets and time side by side in three tiles, like on Home. The volume tile is removed because it was misleading and made little sense
 - [x] Progress charts: estimated 1RM per exercise and body weight over time
 
 ### Rules and suggestions

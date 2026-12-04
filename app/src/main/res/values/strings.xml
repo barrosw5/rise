@@ -295,7 +295,6 @@
     <string name="stats_period_year">Year</string>
     <string name="stats_period_all">All</string>
     <string name="stats_load_failed">Could not load the stats.</string>
-    <string name="stat_volume">Volume</string>
     <string name="stats_empty">No finished workouts in this period yet.</string>
     <string name="stats_per_week">Workouts per week</string>
     <string name="stats_this_week">this week</string>

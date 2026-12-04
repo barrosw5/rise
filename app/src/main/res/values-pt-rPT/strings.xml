@@ -294,7 +294,6 @@
     <string name="stats_period_year">Ano</string>
     <string name="stats_period_all">Tudo</string>
     <string name="stats_load_failed">Não foi possível carregar as estatísticas.</string>
-    <string name="stat_volume">Volume</string>
     <string name="stats_empty">Ainda não há treinos terminados neste período.</string>
     <string name="stats_per_week">Treinos por semana</string>
     <string name="stats_this_week">esta semana</string>

@@ -541,6 +541,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Calendário de dias treinados e frequência por semana e por mês
 - [x] O que fizeste em cada tipo: séries e volume por grupo muscular e por modelo de treino (Push, Pull, Pernas...), por período
 - [x] A Home passa a mostrar só o resumo e abre o Stats ao tocar
+- [x] Stats: treinos, séries e tempo lado a lado em três cartões, como na Home. O cartão de volume sai porque era enganador e sem sentido
 - [x] Gráficos de progressão: 1RM estimado por exercício e peso corporal ao longo do tempo
 
 ### Regras e sugestões

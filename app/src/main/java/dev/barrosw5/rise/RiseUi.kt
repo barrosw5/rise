@@ -3,7 +3,6 @@ package dev.barrosw5.rise
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -269,18 +268,14 @@ fun IconAction(
 @Composable
 fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    // The three colours fade between on and off instead of switching. The "off" background is
-    // the accent at zero opacity (not Color.Transparent, which is black at zero opacity and
-    // would darken the fade halfway).
-    val background by animateColorAsState(
-        if (selected) colors.primary else colors.primary.copy(alpha = 0f), Motion.short(), label = "pillBackground"
-    )
-    val border by animateColorAsState(
-        if (selected) colors.primary else colors.outline, Motion.short(), label = "pillBorder"
-    )
-    val content by animateColorAsState(
-        if (selected) colors.onPrimary else colors.onSurface, Motion.short(), label = "pillContent"
-    )
+    // ONE number (0 = off, 1 = on) fades, and the three colours are mixed from it. A screen
+    // like the Profile has about 25 pills, so one animation each (instead of three) makes the
+    // first frame of that screen lighter. The "off" background is the accent at zero opacity
+    // (not Color.Transparent, which is black at zero opacity and would darken the fade halfway).
+    val on by animateFloatAsState(if (selected) 1f else 0f, Motion.short(), label = "pill")
+    val background = lerp(colors.primary.copy(alpha = 0f), colors.primary, on)
+    val border = lerp(colors.outline, colors.primary, on)
+    val content = lerp(colors.onSurface, colors.onPrimary, on)
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
