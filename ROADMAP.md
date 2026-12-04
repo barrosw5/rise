@@ -593,3 +593,4 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 
 - [x] Chart of records (PRs) over time in the exercise detail
 - [x] Replace an exercise in a running workout, without losing the sets already done
+- [x] Catalogue images (1746) included in the app, in `app/src/main/assets/exercises`: they show at once and work offline (the APK is now about 115 MB)
