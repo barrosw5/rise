@@ -299,7 +299,11 @@ fun WorkoutsScreen(
                 }
                 SectionHeader(appString(R.string.your_routines))
                 if (current.templates.isEmpty()) {
-                    EmptyNote(appString(R.string.workouts_empty))
+                    EmptyState(
+                        appString(R.string.workouts_empty),
+                        actionText = appString(R.string.new_workout),
+                        onAction = { showNewDialog = true }
+                    )
                 }
                 RoutineList(current.templates, onReorder = viewModel::reorder) { summary, handle ->
                     Panel(onClick = { onOpenTemplate(summary.template.id) }, padding = 14.dp) {

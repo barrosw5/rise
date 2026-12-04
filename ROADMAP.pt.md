@@ -602,7 +602,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Apagar série com saída suave e "Desfazer": o bloco das séries ajusta a altura devagar e o aviso "Desfazer" entra a subir (as séries estão numa coluna normal, por isso a linha apagada não tem animação de saída própria)
   - [x] Entrada escalonada no Início e nos Treinos (só à primeira abertura; os cartões das rotinas ficam de fora porque se arrastam)
   - [x] A carregar com esqueleto (shimmer) só se demorar
-  - [ ] Estados vazios com o stickman e uma ação clara
+  - [x] Estados vazios com o stickman e uma ação clara
   - [ ] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
   - [ ] Resumo do treino ao terminar (duração, séries, volume e recordes)
   - [x] Acessibilidade: separadores da barra inferior com `Role.Tab`

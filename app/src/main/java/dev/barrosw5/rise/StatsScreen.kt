@@ -169,7 +169,7 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
     StrengthSection(data.strength)
 
     if (overview.workouts == 0u) {
-        EmptyNote(appString(R.string.stats_empty))
+        EmptyState(appString(R.string.stats_empty))
     } else {
         // ---- Frequency: workouts per week
         SectionHeader(appString(R.string.stats_per_week))

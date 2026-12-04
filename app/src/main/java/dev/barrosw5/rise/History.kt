@@ -90,7 +90,7 @@ fun HistoryScreen(
                 is HistoryUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
                 is HistoryUiState.Ready -> {
                     if (current.workouts.isEmpty()) {
-                        EmptyNote(appString(R.string.history_empty))
+                        EmptyState(appString(R.string.history_empty))
                     }
                     current.workouts.forEach { summary ->
                         Panel(onClick = { onOpenWorkout(summary.workout.id) }, padding = 14.dp) {

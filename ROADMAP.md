@@ -603,7 +603,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Delete a set with a soft exit and "Undo": the sets block adjusts its height slowly and the "Undo" notice rises in (the sets are in a plain column, so the deleted row has no exit animation of its own)
   - [x] Staggered entry on Home and Workouts (first open only; the routine cards are left out because they are dragged)
   - [x] Loading skeleton (shimmer), only if it takes long
-  - [ ] Empty states with the stickman and a clear action
+  - [x] Empty states with the stickman and a clear action
   - [ ] Small details: animated colours on `Pill` and buttons, a pressed state
   - [ ] Workout summary when finishing (time, sets, volume and records)
   - [x] Accessibility: bottom bar tabs with `Role.Tab`

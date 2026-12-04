@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -425,6 +426,44 @@ fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
                     .graphicsLayer { alpha = pulse }
                     .background(block)
             )
+        }
+    }
+}
+
+// A whole empty screen: the stickman of the logo rises into place, a line says what is
+// missing, and (optionally) one button does the obvious next thing. For a small gap inside a
+// screen, use EmptyNote instead.
+@Composable
+fun EmptyState(
+    text: String,
+    modifier: Modifier = Modifier,
+    actionText: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val rise = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { rise.animateTo(1f, Motion.rise()) }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        RiseLogo(
+            size = 72.dp,
+            modifier = Modifier.graphicsLayer {
+                alpha = rise.value.coerceIn(0f, 1f)
+                translationY = (1f - rise.value) * Motion.RISE_DISTANCE_DP.dp.toPx()
+            }
+        )
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (actionText != null && onAction != null) {
+            GhostButton(actionText, onClick = onAction)
         }
     }
 }
