@@ -233,7 +233,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
 
     let templates = query_all(
         conn,
-        "SELECT id, name, notes, created_at, is_favorite FROM template ORDER BY id;",
+        "SELECT id, name, notes, created_at, is_favorite FROM template ORDER BY sort_order, id;",
         |row| {
             Ok(TemplateRow {
                 id: row.get(0)?,

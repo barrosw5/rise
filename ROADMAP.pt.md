@@ -594,3 +594,4 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Gráfico de recordes (PRs) ao longo do tempo no detalhe do exercício
 - [x] Substituir um exercício num treino a decorrer, sem perder as séries já feitas
 - [x] Imagens do catálogo (1746) incluídas na app, em `app/src/main/assets/exercises`: aparecem logo e funcionam offline (a APK passa a ter cerca de 115 MB)
+- [x] Reordenar os treinos arrastando o cartão pelos seis pontos (os favoritos ficam em cima e reordenam-se entre si); a ordem fica guardada e vai no backup

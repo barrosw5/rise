@@ -15,6 +15,8 @@ const MIGRATION_002: &str = include_str!("../migrations/002_templates_and_confir
 const MIGRATION_003: &str = include_str!("../migrations/003_template_targets.sql");
 // Runs on every open (it is written with IF NOT EXISTS), not through `user_version`
 const MIGRATION_004: &str = include_str!("../migrations/004_exercise_progression.sql");
+// Runs once: when the `template` table has no `sort_order` column yet (see `migrate`)
+const MIGRATION_005: &str = include_str!("../migrations/005_template_order.sql");
 
 // Helper that opens a connection and configures it
 fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Error> {
@@ -52,6 +54,20 @@ pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
     }
     // Safe to repeat: the table is only created when it is missing
     conn.execute_batch(MIGRATION_004)?;
+    // ALTER TABLE cannot run twice, and the version number is taken (the starter routines use
+    // 4), so the database itself is asked whether the column is already there
+    let has_sort_order: u32 = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('template') WHERE name = 'sort_order';",
+        [],
+        |row| row.get(0),
+    )?;
+    if has_sort_order == 0 {
+        conn.execute_batch(&format!(
+            "BEGIN;
+{MIGRATION_005}
+COMMIT;"
+        ))?;
+    }
 
     Ok(())
 }
@@ -1339,6 +1355,36 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_file(&self.0);
         }
+    }
+
+    #[test]
+    fn a_database_from_before_the_routine_order_keeps_its_alphabetical_order() {
+        let file = TempDb::new("template_order");
+        drop(open_path(&file.0).expect("first open"));
+
+        // Go back to how the database looked before: no column, no trigger, own routines
+        let conn = Connection::open(&file.0).expect("plain connection");
+        conn.execute_batch(
+            "DROP TRIGGER template_sort_order_on_insert;
+             ALTER TABLE template DROP COLUMN sort_order;
+             DELETE FROM template;
+             INSERT INTO template (name, created_at) VALUES ('banana', 1), ('Apple', 2), ('cherry', 3);",
+        )
+        .expect("old shape");
+        drop(conn);
+
+        let store = RiseStore::open(file.0.to_string_lossy().into_owned()).expect("reopen");
+        let names: Vec<String> = store
+            .list_templates()
+            .expect("list")
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert_eq!(names, vec!["Apple", "banana", "cherry"]);
+
+        // And opening again does not try to add the column a second time
+        drop(store);
+        open_path(&file.0).expect("third open");
     }
 
     #[test]

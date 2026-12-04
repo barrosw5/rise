@@ -207,6 +207,11 @@ class RiseRepository(private val dbPath: String) {
         store.setTemplateFavorite(id, favorite)
     }
 
+    // `ids` is the list of routines in the order the user arranged them
+    suspend fun reorderTemplates(ids: List<Long>) = withContext(Dispatchers.IO) {
+        store.reorderTemplates(ids)
+    }
+
     suspend fun deleteTemplate(id: Long) = withContext(Dispatchers.IO) {
         store.deleteTemplate(id)
     }

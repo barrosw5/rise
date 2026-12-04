@@ -68,6 +68,34 @@ impl RiseStore {
         Ok(())
     }
 
+    // Saves the order of the routines as the user arranged them: `ids` is the list in the
+    // order it is shown. Favourites still come first, so only the order inside each group
+    // matters. Nothing is saved if an id is unknown or repeated.
+    pub fn reorder_templates(&self, ids: Vec<i64>) -> Result<(), StoreError> {
+        let mut unique = ids.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        if unique.len() != ids.len() {
+            return Err(validation("template not found"));
+        }
+
+        let mut conn = self.lock()?;
+        // All the numbers change together, or none does
+        let tx = conn.transaction()?;
+        for (index, id) in ids.iter().enumerate() {
+            let changed = tx.execute(
+                "UPDATE template SET sort_order = ?1 WHERE id = ?2;",
+                params![index as i64 + 1, id],
+            )?;
+            if changed == 0 {
+                // Dropping `tx` without commit undoes the updates already made
+                return Err(validation("template not found"));
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn set_template_favorite(
         &self,
         template_id: i64,
@@ -92,12 +120,12 @@ impl RiseStore {
         Ok(())
     }
 
-    // Favourites first, then alphabetical
+    // Favourites first, then in the order the user arranged them (see `reorder_templates`)
     pub fn list_templates(&self) -> Result<Vec<Template>, StoreError> {
         let conn = self.lock()?;
         let mut stmt = conn.prepare(
             "SELECT id, name, notes, created_at, is_favorite FROM template
-             ORDER BY is_favorite DESC, name COLLATE NOCASE ASC;",
+             ORDER BY is_favorite DESC, sort_order ASC, id ASC;",
         )?;
         let templates = stmt
             .query_map([], row_to_template)?
@@ -513,7 +541,7 @@ mod tests {
             .create_template("Test legs".to_string(), None, 2)
             .expect("should create");
 
-        // Alphabetical until one is a favourite
+        // In the order they were created (the user can rearrange them), until one is a favourite
         let names: Vec<String> = store
             .list_templates()
             .expect("should list")
@@ -521,7 +549,7 @@ mod tests {
             .map(|t| t.name)
             .filter(|name| name.starts_with("Test"))
             .collect();
-        assert_eq!(names, vec!["Test legs", "Test push"]);
+        assert_eq!(names, vec!["Test push", "Test legs"]);
         store.set_template_favorite(push, true).expect("should set");
         let first = &store.list_templates().expect("should list")[0];
         assert_eq!(first.id, push);
@@ -702,6 +730,82 @@ mod tests {
         assert!(reopened.list_templates().expect("list").is_empty());
         drop(reopened);
         let _ = std::fs::remove_file(&path);
+    }
+
+    fn names(store: &RiseStore) -> Vec<String> {
+        store
+            .list_templates()
+            .expect("list")
+            .into_iter()
+            .map(|t| t.name)
+            .collect()
+    }
+
+    // The example routines get in the way of counting, so the tests start without them
+    fn store_without_starters() -> RiseStore {
+        let store = RiseStore::open_in_memory().expect("open");
+        for template in store.list_templates().expect("list") {
+            store.delete_template(template.id).expect("delete");
+        }
+        store
+    }
+
+    #[test]
+    fn new_routines_go_to_the_end_and_reordering_is_saved() {
+        let store = store_without_starters();
+        let a = store.create_template("A".into(), None, 1).expect("a");
+        let b = store.create_template("B".into(), None, 2).expect("b");
+        let c = store.create_template("C".into(), None, 3).expect("c");
+        // Creation order, not alphabetical: a name that sorts first still goes to the end
+        let z = store
+            .create_template("0 first?".into(), None, 4)
+            .expect("z");
+        assert_eq!(names(&store), vec!["A", "B", "C", "0 first?"]);
+
+        store.reorder_templates(vec![c, a, z, b]).expect("reorder");
+        assert_eq!(names(&store), vec!["C", "A", "0 first?", "B"]);
+
+        // A routine created later still goes to the end
+        store.create_template("D".into(), None, 5).expect("d");
+        assert_eq!(names(&store), vec!["C", "A", "0 first?", "B", "D"]);
+    }
+
+    #[test]
+    fn favourites_stay_on_top_and_can_be_reordered_among_themselves() {
+        let store = store_without_starters();
+        let a = store.create_template("A".into(), None, 1).expect("a");
+        let b = store.create_template("B".into(), None, 2).expect("b");
+        let c = store.create_template("C".into(), None, 3).expect("c");
+        let d = store.create_template("D".into(), None, 4).expect("d");
+        store.set_template_favorite(b, true).expect("fav");
+        store.set_template_favorite(d, true).expect("fav");
+        assert_eq!(names(&store), vec!["B", "D", "A", "C"]);
+
+        // The screen sends the whole list as shown, with D moved above B
+        store.reorder_templates(vec![d, b, a, c]).expect("reorder");
+        assert_eq!(names(&store), vec!["D", "B", "A", "C"]);
+
+        // Even a list that puts a normal routine first cannot push it above a favourite
+        store.reorder_templates(vec![c, a, b, d]).expect("reorder");
+        assert_eq!(names(&store), vec!["B", "D", "C", "A"]);
+    }
+
+    #[test]
+    fn a_bad_reorder_changes_nothing() {
+        let store = store_without_starters();
+        let a = store.create_template("A".into(), None, 1).expect("a");
+        let b = store.create_template("B".into(), None, 2).expect("b");
+
+        // An unknown id comes after valid ones: the valid ones must not have moved
+        assert!(matches!(
+            store.reorder_templates(vec![b, a, 9_999]),
+            Err(StoreError::Validation(_))
+        ));
+        assert!(matches!(
+            store.reorder_templates(vec![a, a]),
+            Err(StoreError::Validation(_))
+        ));
+        assert_eq!(names(&store), vec!["A", "B"]);
     }
 
     #[test]
