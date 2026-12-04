@@ -34,6 +34,7 @@ import uniffi.rise_core.LogType
 
 // The yellow of the "edit" action. Fixed, so it is the same whatever accent was chosen.
 private val EditYellow = Color(0xFFF7C948)
+private val ShareBlue = Color(0xFF4DA3FF)
 
 // What a routine contains, at a glance: each exercise with its sets, reps and weight.
 // A big Start button at the bottom; edit and delete live in the three-dot menu.
@@ -75,6 +76,9 @@ fun TemplateOverviewScreen(
                         )
                         DropdownMenuItem(
                             text = { Text(appString(R.string.share_routine)) },
+                            leadingIcon = {
+                                Icon(RiseIcons.Share, contentDescription = null, tint = ShareBlue)
+                            },
                             onClick = {
                                 menuOpen = false
                                 viewModel.share { file -> shareRoutineFile(context, file) }
