@@ -4,12 +4,19 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +52,47 @@ object Motion {
 
     // How far (in dp) things travel when they "rise" into place
     const val RISE_DISTANCE_DP = 12
+
+    // The screens that already played their entrance during this run of the app
+    val played = mutableSetOf<String>()
+}
+
+// True only the first time the screen called `screen` opens after the app starts. The
+// entrance of a screen is a treat for the first look; seeing it every time you switch tabs
+// would only be slow. The answer is fixed for the whole visit (`remember`), and the screen is
+// marked as seen a moment later, once all its items had time to play.
+@Composable
+fun rememberFirstVisit(screen: String): Boolean {
+    val first = remember { screen !in Motion.played }
+    LaunchedEffect(Unit) {
+        delay(1000)
+        Motion.played.add(screen)
+    }
+    return first
+}
+
+// One item of a screen that enters after the ones above it: it fades in and rises a little,
+// `index` x 40 ms later than the first. Its space is reserved from the start (only how it is
+// drawn changes), so nothing on the screen jumps while the items arrive.
+@Composable
+fun StaggerIn(animate: Boolean, index: Int, content: @Composable () -> Unit) {
+    val progress = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (animate) {
+            delay(index.coerceAtMost(6) * 40L)
+            progress.animateTo(1f, Motion.medium())
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = progress.value
+                translationY = (1f - progress.value) * Motion.RISE_DISTANCE_DP.dp.toPx()
+            }
+    ) {
+        content()
+    }
 }
 
 // Shows its content by rising into place: it fades in, slides up a little and makes room for

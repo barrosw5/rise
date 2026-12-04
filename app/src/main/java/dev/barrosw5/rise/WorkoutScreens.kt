@@ -81,6 +81,8 @@ fun HomeScreen(
     val resumable by viewModel.resumable.collectAsState()
     val templatesState by templatesViewModel.state.collectAsState()
     val statsState by statsViewModel.state.collectAsState()
+    // True only the first time Home opens in this run of the app: then its items enter one by one
+    val firstVisit = rememberFirstVisit("home")
     RefreshOnResume(viewModel::refresh)
     RefreshOnResume(templatesViewModel::refresh)
     RefreshOnResume(statsViewModel::refresh)
@@ -91,20 +93,22 @@ fun HomeScreen(
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        HomeHeader()
+        StaggerIn(firstVisit, 0) { HomeHeader() }
 
         // In-app notice (no system notification). Tapping it leads to the update button.
         if (update != null) {
-            Panel(highlighted = true, onClick = onOpenUpdate) {
-                Text(
-                    appString(R.string.update_available_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    appString(R.string.update_available_text, update.version),
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            StaggerIn(firstVisit, 1) {
+                Panel(highlighted = true, onClick = onOpenUpdate) {
+                    Text(
+                        appString(R.string.update_available_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        appString(R.string.update_available_text, update.version),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
         }
 
@@ -115,25 +119,27 @@ fun HomeScreen(
                 val workout = current.workout
                 if (workout != null) {
                     // A workout is open: continuing it is the only thing that matters
-                    Panel(highlighted = true, onClick = onOpenWorkout) {
-                        Text(
-                            appString(R.string.home_in_progress_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(workout.name, style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            exerciseCountText(workout.exercises.size) + "  ·  " +
-                                appString(R.string.workout_started, formatTime(workout.startedAt)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        AccentButton(
-                            appString(R.string.home_continue),
-                            onClick = onOpenWorkout,
-                            icon = RiseIcons.Play,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    StaggerIn(firstVisit, 2) {
+                        Panel(highlighted = true, onClick = onOpenWorkout) {
+                            Text(
+                                appString(R.string.home_in_progress_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(workout.name, style = MaterialTheme.typography.headlineSmall)
+                            Text(
+                                exerciseCountText(workout.exercises.size) + "  ·  " +
+                                    appString(R.string.workout_started, formatTime(workout.startedAt)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            AccentButton(
+                                appString(R.string.home_continue),
+                                onClick = onOpenWorkout,
+                                icon = RiseIcons.Play,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 } else {
                     // Finished by mistake? For a while, the last workout can be opened again
@@ -161,18 +167,22 @@ fun HomeScreen(
                     }
 
                     // Navigates only after Rust has created the workout
-                    AccentButton(
-                        appString(R.string.home_start_empty),
-                        onClick = { viewModel.startWorkout(onStarted = onOpenWorkout) },
-                        icon = RiseIcons.Play,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    GhostButton(
-                        appString(R.string.see_history),
-                        onClick = onOpenHistory,
-                        icon = RiseIcons.Calendar,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    StaggerIn(firstVisit, 2) {
+                        AccentButton(
+                            appString(R.string.home_start_empty),
+                            onClick = { viewModel.startWorkout(onStarted = onOpenWorkout) },
+                            icon = RiseIcons.Play,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    StaggerIn(firstVisit, 3) {
+                        GhostButton(
+                            appString(R.string.see_history),
+                            onClick = onOpenHistory,
+                            icon = RiseIcons.Calendar,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     // Favourite routines: one tap to start
                     val favorites = (templatesState as? TemplatesUiState.Ready)
@@ -199,10 +209,12 @@ fun HomeScreen(
 
         // The short version of the Stats tab: your last days and what you trained
         if (statsState is HomeStatsUiState.Ready) {
-            HomeStatsSection(
-                stats = (statsState as HomeStatsUiState.Ready).stats,
-                onOpenStats = onOpenStats
-            )
+            StaggerIn(firstVisit, 4) {
+                HomeStatsSection(
+                    stats = (statsState as HomeStatsUiState.Ready).stats,
+                    onOpenStats = onOpenStats
+                )
+            }
         }
     }
 }

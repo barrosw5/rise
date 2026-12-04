@@ -601,7 +601,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Week days fill in a cascade
   - [x] Lists with `animateItem()` (reorder, delete, insert): only the exercise catalogue is a lazy list; the others are plain columns, where `animateItem()` does not exist
   - [x] Delete a set with a soft exit and "Undo": the sets block adjusts its height slowly and the "Undo" notice rises in (the sets are in a plain column, so the deleted row has no exit animation of its own)
-  - [ ] Staggered entry on Home and Workouts (first open only)
+  - [x] Staggered entry on Home and Workouts (first open only; the routine cards are left out because they are dragged)
   - [ ] Loading skeleton (shimmer), only if it takes long
   - [ ] Empty states with the stickman and a clear action
   - [ ] Small details: animated colours on `Pill` and buttons, a pressed state

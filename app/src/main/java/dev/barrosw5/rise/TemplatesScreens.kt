@@ -237,6 +237,8 @@ fun WorkoutsScreen(
     viewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
+    // True only the first time this tab opens in this run of the app
+    val firstVisit = rememberFirstVisit("workouts")
     RefreshOnResume(viewModel::refresh)
 
     // Any type is accepted: other apps often give the file a generic type
@@ -252,33 +254,41 @@ fun WorkoutsScreen(
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenTitle(appString(R.string.workouts_title))
+        // The routine cards below are NOT staggered: they are dragged to reorder them, and the
+        // drag code measures them, so they stay as they are
+        StaggerIn(firstVisit, 0) { ScreenTitle(appString(R.string.workouts_title)) }
 
-        AccentButton(
-            appString(R.string.new_workout),
-            onClick = { showNewDialog = true },
-            icon = RiseIcons.Plus,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GhostButton(
-                appString(R.string.see_history),
-                onClick = onOpenHistory,
-                icon = RiseIcons.Calendar,
-                modifier = Modifier.weight(1f)
-            )
-            GhostButton(
-                appString(R.string.catalogue_short),
-                onClick = onOpenCatalogue,
-                icon = RiseIcons.List,
-                modifier = Modifier.weight(1f)
+        StaggerIn(firstVisit, 1) {
+            AccentButton(
+                appString(R.string.new_workout),
+                onClick = { showNewDialog = true },
+                icon = RiseIcons.Plus,
+                modifier = Modifier.fillMaxWidth()
             )
         }
-        GhostButton(
-            appString(R.string.import_routine),
-            onClick = { filePicker.launch(arrayOf("*/*")) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        StaggerIn(firstVisit, 2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton(
+                    appString(R.string.see_history),
+                    onClick = onOpenHistory,
+                    icon = RiseIcons.Calendar,
+                    modifier = Modifier.weight(1f)
+                )
+                GhostButton(
+                    appString(R.string.catalogue_short),
+                    onClick = onOpenCatalogue,
+                    icon = RiseIcons.List,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        StaggerIn(firstVisit, 3) {
+            GhostButton(
+                appString(R.string.import_routine),
+                onClick = { filePicker.launch(arrayOf("*/*")) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         when (val current = state) {
             TemplatesUiState.Loading -> EmptyNote(appString(R.string.loading))
