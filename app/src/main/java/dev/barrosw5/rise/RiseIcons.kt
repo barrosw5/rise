@@ -222,6 +222,14 @@ object RiseIcons {
         { moveTo(14f, 7f); lineTo(17f, 10f) }
     )
 
+    // Share: an arrow leaving an open box
+    val Share: ImageVector = icon(
+        "Share", 2f,
+        { moveTo(12f, 15f); lineTo(12f, 3.5f) },
+        { moveTo(8f, 7.5f); lineTo(12f, 3.5f); lineTo(16f, 7.5f) },
+        { moveTo(5f, 12f); lineTo(5f, 20f); lineTo(19f, 20f); lineTo(19f, 12f) }
+    )
+
     // Three dots on top of each other: "more options". A zero-length line with round ends is a dot.
     val MoreVertical: ImageVector = icon(
         "MoreVertical", 3.2f,

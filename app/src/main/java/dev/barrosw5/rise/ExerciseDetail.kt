@@ -86,11 +86,11 @@ class ExerciseDetailViewModel(
                 val range = RepRange(
                     repMin = saved?.repMin?.toInt() ?: DEFAULT_REP_MIN,
                     repMax = saved?.repMax?.toInt() ?: DEFAULT_REP_MAX,
-                    stepKg = saved?.let { it.stepGrams.toDouble() / 1000 } ?: settings.weightStepKg.value,
+                    step = saved?.let { gramsToUnit(it.stepGrams.toDouble()) } ?: settings.weightStep.value,
                     custom = saved != null
                 )
                 // Only weighted exercises get a weight suggestion, based on the last workout
-                val stepGrams = Math.round(range.stepKg * 1000).toUInt()
+                val stepGrams = unitToGrams(range.step).toUInt()
                 val suggestion = progress.sessions.firstOrNull()
                     ?.takeIf { logType == LogType.WEIGHT_REPS }
                     ?.let { suggestProgression(it, range.repMin.toUInt(), range.repMax.toUInt(), stepGrams) }
@@ -108,13 +108,13 @@ class ExerciseDetailViewModel(
     }
 
     // Saves this exercise's rep range and step, then shows the new suggestion
-    fun saveRange(repMin: Int, repMax: Int, stepKg: Double) {
+    fun saveRange(repMin: Int, repMax: Int, step: Double) {
         viewModelScope.launch {
             try {
                 repository.saveProgressionSettings(
                     exerciseId,
                     ProgressionSettings(
-                        repMin.toUInt(), repMax.toUInt(), Math.round(stepKg * 1000).toUInt()
+                        repMin.toUInt(), repMax.toUInt(), unitToGrams(step).toUInt()
                     )
                 )
             } catch (e: StoreException) {

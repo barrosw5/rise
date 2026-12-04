@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rise</string>
+    <string name="app_name" translatable="false">Rise</string>
     <string name="loading">Loading...</string>
     <string name="error_prefix">Error: %1$s</string>
     <string name="back">&lt; Back</string>
@@ -46,6 +46,11 @@
     <string name="set_deleted">Set deleted.</string>
     <string name="workout_no_exercises">No exercises yet. Add the first one.</string>
     <string name="add_exercise">Add exercise</string>
+    <string name="replace_exercise">Replace exercise</string>
+    <string name="tap_to_replace">Tap an exercise to use it instead. The sets you already did stay.</string>
+    <string name="err_workout_exercise_not_found">That exercise is no longer in this workout</string>
+    <string name="err_exercise_not_found">Exercise not found</string>
+    <string name="err_replace_log_type">That exercise is logged in a different way (for example, by time) and this one already has sets. Pick one logged the same way.</string>
     <string name="finish_workout">Finish workout</string>
     <string name="rest_remaining">Rest  %1$d:%2$02d</string>
     <string name="rest_over">Rest over. Next set!</string>
@@ -54,7 +59,7 @@
     <string name="target_line">Target: %1$d x %2$s</string>
     <string name="last_time">Last time: %1$s</string>
     <string name="planned">(planned)</string>
-    <string name="weight_kg">Weight (kg)</string>
+    <string name="weight_unit_label">Weight (%1$s)</string>
     <string name="warm_up">Warm-up</string>
     <string name="warm_up_paren">(warm-up)</string>
     <string name="add_set">Add set</string>
@@ -110,7 +115,8 @@
     <string name="language_system">System</string>
     <string name="language_english">English</string>
     <string name="language_portuguese">Português (Portugal)</string>
-    <string name="weight_step_title">Weight step in a workout (kg)</string>
+    <string name="weight_unit_title">Weight unit</string>
+    <string name="weight_step_title">Weight step in a workout (%1$s)</string>
     <string name="rest_title">Rest between sets</string>
     <string name="exact_alarms_hint">The rest alert may be a little late. Allow exact alarms for it to be on time.</string>
     <string name="allow_exact_alarms">Allow exact alarms</string>
@@ -124,7 +130,7 @@
     <string name="total_both">Total of both</string>
     <string name="save_profile">Save profile</string>
     <string name="body_weight">Body weight</string>
-    <string name="weight_in_kg">Weight in kg</string>
+    <string name="weight_in_unit">Weight in %1$s</string>
     <string name="no_weighins">No weigh-ins yet.</string>
     <string name="db_error">Database error</string>
     <string name="invalid_action">Invalid action</string>
@@ -140,7 +146,7 @@
     <string name="save_images_failed">Could not save the images</string>
     <string name="set_fields_numbers">Fill in the fields of the set with numbers.</string>
     <string name="profile_numbers">Birth year and height must be whole numbers.</string>
-    <string name="weight_example">Enter a weight in kg, for example 72.5</string>
+    <string name="weight_example">Enter a weight in %1$s, for example 72.5</string>
     <string name="profile_saved">Profile saved</string>
     <string name="weight_saved">Weight saved</string>
     <string name="exercise_created">Exercise created</string>
@@ -240,7 +246,7 @@
     <string name="repeat_workout">Repeat this workout</string>
     <string name="edit_workout">Edit</string>
     <string name="overview_sets">%1$d sets</string>
-    <string name="overview_weight">%1$s kg</string>
+    <string name="overview_weight">%1$s %2$s</string>
     <string name="set_progress">Set %1$d/%2$d</string>
     <string name="set_progress_free">Set %1$d</string>
     <string name="exercise_progress">Exercise %1$d of %2$d</string>
@@ -313,7 +319,7 @@
     <string name="progress_empty">No finished sets yet. Do it in a workout and your records show up here.</string>
     <string name="progress_history">History</string>
     <string name="progress_workouts">Workouts</string>
-    <string name="trend_1rm">Estimated 1RM per workout (kg)</string>
+    <string name="trend_1rm">Estimated 1RM per workout (%1$s)</string>
     <string name="trend_reps">Total reps per workout</string>
     <string name="trend_time">Longest set per workout (s)</string>
     <string name="suggestion_title">Next time</string>
@@ -330,6 +336,9 @@
     <string name="pr_before">Before: %1$s. Tap to dismiss.</string>
     <string name="chart_low">Low %1$s</string>
     <string name="chart_high">High %1$s</string>
+    <string name="record_chart_title">Records over time</string>
+    <string name="record_chart_count">Records broken: %1$d</string>
+    <string name="record_chart_best">Best: %1$s</string>
     <string name="stats_volume_week">Volume per week</string>
     <string name="stats_volume_best">Weight x reps of your working sets. Best week: %1$s.</string>
     <string name="balance_title">Muscle balance</string>
@@ -371,12 +380,12 @@
     <string name="streak_line">%1$d weeks in a row with the goal met (best: %2$d)</string>
     <string name="streak_none">No streak right now (best: %1$d weeks in a row)</string>
     <string name="range_title">Rep range and weight step</string>
-    <string name="range_summary">%1$d to %2$d reps, step %3$s kg</string>
+    <string name="range_summary">%1$d to %2$d reps, step %3$s %4$s</string>
     <string name="range_edit">Edit</string>
     <string name="range_close">Close</string>
     <string name="range_min">Minimum reps</string>
     <string name="range_max">Maximum reps</string>
-    <string name="range_step">Weight step (kg)</string>
+    <string name="range_step">Weight step (%1$s)</string>
     <string name="range_save">Save</string>
     <string name="range_reset">Use defaults</string>
     <string name="about_exercise">About the exercise</string>

@@ -1,0 +1,107 @@
+# The checks every change must pass before it can reach `main`.
+# Two jobs, named `rust` and `android`: these are the names to require in the branch rules.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only token: nothing here needs to write to the repository
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run that is still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # Keeps the compiled dependencies between runs
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Format
+        run: cargo fmt --check
+
+      # -D warnings turns every warning into an error
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test
+
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # The phone's processor, so cargo can build the library for it
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The runner image already has the Android SDK (with its licenses accepted) and an NDK.
+      # Install an NDK only if, one day, it does not.
+      - name: Find the NDK
+        run: |
+          if [ -z "${ANDROID_NDK_HOME:-}" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
+            sdkmanager --install "ndk;27.2.12479018"
+            echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          fi
+
+      # The Kotlin bindings and the .so are not in Git: they are generated here, like on the PC
+      - name: Build the Rust library and the Kotlin bindings
+        run: ./build-rust.sh
+
+      # Caches Gradle and its downloads
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Git stores gradlew without the "run" permission
+      - name: Make gradlew runnable
+        run: chmod +x gradlew
+
+      - name: Lint, unit tests and debug APK
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+
+      # The lint report is the only way to see why lint failed
+      - name: Keep the lint report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/
+          retention-days: 7

@@ -109,6 +109,70 @@ fun LineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 1
     }
 }
 
+// The best result so far, workout by workout, oldest on the left. It is a stepped line because
+// the best never goes down: it stays flat until a workout beats it. A dot marks each workout
+// that broke the record (`isRecord`); the first workout and the latest one are always marked.
+@Composable
+fun RecordChart(
+    values: List<Float>,
+    isRecord: List<Boolean>,
+    modifier: Modifier = Modifier,
+    height: Dp = 130.dp
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val grid = MaterialTheme.colorScheme.outline
+    val surface = MaterialTheme.colorScheme.surface
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+    ) {
+        if (values.size < 2) return@Canvas
+        val padding = 8.dp.toPx()
+        val min = values.min()
+        val max = values.max()
+        val span = (max - min).takeIf { it > 0f } ?: 1f
+        val low = if (max > min) min - span * 0.1f else min - 0.5f
+        val high = if (max > min) max + span * 0.1f else max + 0.5f
+        val stepX = (size.width - 2 * padding) / (values.size - 1)
+        fun x(i: Int) = padding + i * stepX
+        fun y(v: Float) = padding + (1f - (v - low) / (high - low)) * (size.height - 2 * padding)
+
+        for (k in 0..2) {
+            val gy = padding + k * (size.height - 2 * padding) / 2
+            drawLine(grid, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1.dp.toPx())
+        }
+
+        // Flat to the next workout, then straight up or down to its value
+        val line = Path().apply {
+            moveTo(x(0), y(values[0]))
+            for (i in 1 until values.size) {
+                lineTo(x(i), y(values[i - 1]))
+                lineTo(x(i), y(values[i]))
+            }
+        }
+        drawPath(
+            line,
+            color = accent,
+            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        values.indices.forEach { i ->
+            val center = Offset(x(i), y(values[i]))
+            when {
+                // The latest workout: a bigger dot, so you see where you are now
+                i == values.lastIndex -> drawCircle(accent, radius = 5.5.dp.toPx(), center = center)
+                isRecord[i] -> drawCircle(accent, radius = 4.dp.toPx(), center = center)
+                // The first workout is only a starting point: an empty dot
+                i == 0 -> {
+                    drawCircle(accent, radius = 4.dp.toPx(), center = center)
+                    drawCircle(surface, radius = 2.2.dp.toPx(), center = center)
+                }
+            }
+        }
+    }
+}
+
 // The lowest and the highest value of a chart, written under it ("Low 70 kg   High 75 kg")
 @Composable
 fun ChartRange(values: List<Float>, unit: String, modifier: Modifier = Modifier) {

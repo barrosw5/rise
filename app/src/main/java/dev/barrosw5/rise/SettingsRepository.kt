@@ -19,13 +19,36 @@ class SettingsRepository(context: Context) {
     // Observers (the theme in MainActivity, the Profile screen) are told when it changes
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
-    private val _weightStepKg = MutableStateFlow(prefs.getFloat(KEY_WEIGHT_STEP, 2.5f).toDouble())
-    // How much the + and - buttons change the weight of a set, in kg
-    val weightStepKg: StateFlow<Double> = _weightStepKg.asStateFlow()
+    private val _weightUnit = MutableStateFlow(WeightUnit.fromCode(prefs.getString(KEY_WEIGHT_UNIT, null)))
+    // The unit weights are shown and typed in (saved weights are always grams, see WeightUnit.kt)
+    val weightUnit: StateFlow<WeightUnit> = _weightUnit.asStateFlow()
 
-    fun setWeightStepKg(step: Double) {
-        prefs.edit().putFloat(KEY_WEIGHT_STEP, step.toFloat()).apply()
-        _weightStepKg.value = step
+    init {
+        // The screens read the unit from here, so it must be set before the first one is drawn
+        Units.weight = _weightUnit.value
+    }
+
+    // Each unit remembers its own step: 2.5 kg and 2.5 lb are not the same kind of plate
+    private fun readWeightStep(unit: WeightUnit): Double =
+        prefs.getFloat(weightStepKey(unit), if (unit == WeightUnit.KG) 2.5f else 5f).toDouble()
+
+    private fun weightStepKey(unit: WeightUnit) =
+        if (unit == WeightUnit.KG) KEY_WEIGHT_STEP else KEY_WEIGHT_STEP_LB
+
+    private val _weightStep = MutableStateFlow(readWeightStep(_weightUnit.value))
+    // How much the + and - buttons change the weight of a set, in the unit in use
+    val weightStep: StateFlow<Double> = _weightStep.asStateFlow()
+
+    fun setWeightStep(step: Double) {
+        prefs.edit().putFloat(weightStepKey(_weightUnit.value), step.toFloat()).apply()
+        _weightStep.value = step
+    }
+
+    fun setWeightUnit(unit: WeightUnit) {
+        prefs.edit().putString(KEY_WEIGHT_UNIT, unit.code).apply()
+        _weightUnit.value = unit
+        Units.weight = unit
+        _weightStep.value = readWeightStep(unit)
     }
 
     private val _defaultRestSeconds = MutableStateFlow(prefs.getInt(KEY_REST, 90))
@@ -82,6 +105,8 @@ class SettingsRepository(context: Context) {
         const val KEY_ACCENT = "accent"
         const val KEY_LANGUAGE = "language"
         const val KEY_WEIGHT_STEP = "weight_step_kg"
+        const val KEY_WEIGHT_STEP_LB = "weight_step_lb"
+        const val KEY_WEIGHT_UNIT = "weight_unit"
         const val KEY_REST = "default_rest_seconds"
         const val KEY_WEEKLY_GOAL = "weekly_goal_days"
     }

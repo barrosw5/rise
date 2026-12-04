@@ -439,8 +439,8 @@ private fun mainRecord(lift: TopLift): Pair<String, String?> {
             val heaviest = r.heaviest
             val estimate = r.bestEstimated1rm
             when {
-                estimate != null -> formatKgGrams(estimate.value) to appString(R.string.record_1rm)
-                heaviest != null -> formatKgGrams(heaviest.value) to appString(R.string.record_heaviest)
+                estimate != null -> formatWeight(estimate.value) to appString(R.string.record_1rm)
+                heaviest != null -> formatWeight(heaviest.value) to appString(R.string.record_heaviest)
                 else -> "-" to null
             }
         }
@@ -460,35 +460,27 @@ private fun BodyWeightSection(data: StatsData) {
         } else {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    formatKgGrams(inPeriod.last().weightGrams),
+                    formatWeight(inPeriod.last().weightGrams),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f)
                 )
                 if (inPeriod.size >= 2) {
-                    val change = (inPeriod.last().weightGrams.toLong() - inPeriod.first().weightGrams.toLong()) / 1000.0
-                    val sign = if (change > 0) "+" else ""
+                    val change = inPeriod.last().weightGrams.toLong() - inPeriod.first().weightGrams.toLong()
                     Text(
-                        appString(R.string.stats_weight_change, sign + formatNumber(change) + " kg"),
+                        appString(R.string.stats_weight_change, formatWeightChange(change)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             if (inPeriod.size >= 2) {
-                val kg = inPeriod.map { it.weightGrams.toFloat() / 1000f }
-                LineChart(kg)
-                ChartRange(kg, " kg")
+                val values = inPeriod.map { gramsToUnit(it.weightGrams.toDouble()).toFloat() }
+                LineChart(values)
+                ChartRange(values, " " + Units.weight.code)
             }
         }
     }
 }
-
-// 72500 grams -> "72,5 kg"
-fun formatKgGrams(grams: UInt): String = formatNumber(Math.round(grams.toDouble() / 100) / 10.0) + " kg"
-
-// 850 -> "850 kg"; 12340 -> "12,3 t"
-fun formatVolume(kg: Long): String =
-    if (kg < 10_000) "$kg kg" else formatNumber(Math.round(kg / 100.0) / 10.0) + " t"
 
 // A day number (days since 1970 in the user's zone) -> "2 Dec"
 fun shortDate(day: Long): String {

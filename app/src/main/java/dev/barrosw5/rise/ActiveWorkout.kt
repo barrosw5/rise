@@ -54,13 +54,15 @@ import uniffi.rise_core.SetEntry
 @Composable
 fun WorkoutScreen(
     onAddExercise: () -> Unit,
+    // Opens the picker to swap the exercise of the entry with this id
+    onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
     onFinished: () -> Unit,
     viewModel: WorkoutViewModel,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsState()
-    val weightStep by viewModel.weightStepKg.collectAsState()
+    val weightStep by viewModel.weightStep.collectAsState()
     val restEndsAt by viewModel.restEndsAtMs.collectAsState()
     val restTotal by viewModel.restTotalMs.collectAsState()
     RefreshOnResume(viewModel::refresh)
@@ -107,6 +109,7 @@ fun WorkoutScreen(
                         weightStep = weightStep,
                         viewModel = viewModel,
                         onAddExercise = onAddExercise,
+                        onReplaceExercise = onReplaceExercise,
                         onOpenExercise = onOpenExercise,
                         onFinished = onFinished
                     )
@@ -121,10 +124,10 @@ fun WorkoutScreen(
 private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
     val (label, now, before) = when (record.kind) {
         RecordKind.WEIGHT -> Triple(
-            R.string.pr_weight, formatKgGrams(record.value), formatKgGrams(record.previous)
+            R.string.pr_weight, formatWeight(record.value), formatWeight(record.previous)
         )
         RecordKind.ONE_REP_MAX -> Triple(
-            R.string.pr_1rm, formatKgGrams(record.value), formatKgGrams(record.previous)
+            R.string.pr_1rm, formatWeight(record.value), formatWeight(record.previous)
         )
         RecordKind.REPS -> Triple(
             R.string.pr_reps, record.value.toString(), record.previous.toString()
@@ -174,6 +177,7 @@ private fun ActiveWorkout(
     weightStep: Double,
     viewModel: WorkoutViewModel,
     onAddExercise: () -> Unit,
+    onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
     onFinished: () -> Unit
 ) {
@@ -243,6 +247,7 @@ private fun ActiveWorkout(
             viewModel = viewModel,
             onOpenExercise = { onOpenExercise(item.exerciseId) },
             onAddExercise = onAddExercise,
+            onReplaceExercise = { onReplaceExercise(item.id) },
             onFinish = { viewModel.finishWorkout(onFinished) }
         )
     }
@@ -275,6 +280,7 @@ private fun ExercisePage(
     viewModel: WorkoutViewModel,
     onOpenExercise: () -> Unit,
     onAddExercise: () -> Unit,
+    onReplaceExercise: () -> Unit,
     onFinish: () -> Unit
 ) {
     // The set being edited, or null when no editor is open
@@ -410,7 +416,7 @@ private fun ExercisePage(
             if (!done) {
                 when (item.logType) {
                     LogType.WEIGHT_REPS -> {
-                        NumberField(appString(R.string.weight_kg), weight, step = weightStep, decimal = true) {
+                        NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
                             weight = it
                         }
                         NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
@@ -468,6 +474,8 @@ private fun ExercisePage(
                     TextAction(appString(R.string.finish_workout), onClick = onFinish)
                 }
             }
+            // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
+            TextAction(appString(R.string.replace_exercise), onClick = onReplaceExercise)
         }
     }
 

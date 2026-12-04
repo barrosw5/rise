@@ -45,6 +45,11 @@
     <string name="set_deleted">Série apagada.</string>
     <string name="workout_no_exercises">Ainda sem exercícios. Adiciona o primeiro.</string>
     <string name="add_exercise">Adicionar exercício</string>
+    <string name="replace_exercise">Substituir exercício</string>
+    <string name="tap_to_replace">Toca num exercício para o usar no lugar deste. As séries que já fizeste ficam.</string>
+    <string name="err_workout_exercise_not_found">Esse exercício já não está neste treino</string>
+    <string name="err_exercise_not_found">Exercício não encontrado</string>
+    <string name="err_replace_log_type">Esse exercício regista-se de outra forma (por exemplo, por tempo) e este já tem séries. Escolhe um que se registe da mesma forma.</string>
     <string name="finish_workout">Terminar treino</string>
     <string name="rest_remaining">Descanso  %1$d:%2$02d</string>
     <string name="rest_over">Descanso terminado. Próxima série!</string>
@@ -53,7 +58,7 @@
     <string name="target_line">Objetivo: %1$d x %2$s</string>
     <string name="last_time">Da última vez: %1$s</string>
     <string name="planned">(planeada)</string>
-    <string name="weight_kg">Peso (kg)</string>
+    <string name="weight_unit_label">Peso (%1$s)</string>
     <string name="warm_up">Aquecimento</string>
     <string name="warm_up_paren">(aquecimento)</string>
     <string name="add_set">Adicionar série</string>
@@ -109,7 +114,8 @@
     <string name="language_system">Sistema</string>
     <string name="language_english">English</string>
     <string name="language_portuguese">Português (Portugal)</string>
-    <string name="weight_step_title">Passo do peso no treino (kg)</string>
+    <string name="weight_unit_title">Unidade de peso</string>
+    <string name="weight_step_title">Passo do peso no treino (%1$s)</string>
     <string name="rest_title">Descanso entre séries</string>
     <string name="exact_alarms_hint">O aviso do descanso pode chegar um pouco tarde. Permite alarmes exatos para chegar a horas.</string>
     <string name="allow_exact_alarms">Permitir alarmes exatos</string>
@@ -123,7 +129,7 @@
     <string name="total_both">Total dos dois</string>
     <string name="save_profile">Guardar perfil</string>
     <string name="body_weight">Peso corporal</string>
-    <string name="weight_in_kg">Peso em kg</string>
+    <string name="weight_in_unit">Peso em %1$s</string>
     <string name="no_weighins">Ainda sem pesagens.</string>
     <string name="db_error">Erro na base de dados</string>
     <string name="invalid_action">Ação inválida</string>
@@ -139,7 +145,7 @@
     <string name="save_images_failed">Não foi possível guardar as imagens</string>
     <string name="set_fields_numbers">Preenche os campos da série com números.</string>
     <string name="profile_numbers">O ano de nascimento e a altura têm de ser números inteiros.</string>
-    <string name="weight_example">Indica um peso em kg, por exemplo 72,5</string>
+    <string name="weight_example">Indica um peso em %1$s, por exemplo 72,5</string>
     <string name="profile_saved">Perfil guardado</string>
     <string name="weight_saved">Peso guardado</string>
     <string name="exercise_created">Exercício criado</string>
@@ -239,7 +245,7 @@
     <string name="repeat_workout">Repetir este treino</string>
     <string name="edit_workout">Editar</string>
     <string name="overview_sets">%1$d séries</string>
-    <string name="overview_weight">%1$s kg</string>
+    <string name="overview_weight">%1$s %2$s</string>
     <string name="set_progress">Série %1$d/%2$d</string>
     <string name="set_progress_free">Série %1$d</string>
     <string name="exercise_progress">Exercício %1$d de %2$d</string>
@@ -312,7 +318,7 @@
     <string name="progress_empty">Ainda não há séries feitas. Faz este exercício num treino e os recordes aparecem aqui.</string>
     <string name="progress_history">Histórico</string>
     <string name="progress_workouts">Treinos</string>
-    <string name="trend_1rm">1RM estimado por treino (kg)</string>
+    <string name="trend_1rm">1RM estimado por treino (%1$s)</string>
     <string name="trend_reps">Total de reps por treino</string>
     <string name="trend_time">Série mais longa por treino (s)</string>
     <string name="suggestion_title">Próximo treino</string>
@@ -329,6 +335,9 @@
     <string name="pr_before">Antes: %1$s. Toca para fechar.</string>
     <string name="chart_low">Mínimo %1$s</string>
     <string name="chart_high">Máximo %1$s</string>
+    <string name="record_chart_title">Recordes ao longo do tempo</string>
+    <string name="record_chart_count">Recordes batidos: %1$d</string>
+    <string name="record_chart_best">Melhor: %1$s</string>
     <string name="stats_volume_week">Volume por semana</string>
     <string name="stats_volume_best">Peso × repetições das séries a sério. Melhor semana: %1$s.</string>
     <string name="balance_title">Equilíbrio muscular</string>
@@ -370,12 +379,12 @@
     <string name="streak_line">%1$d semanas seguidas com o objetivo cumprido (melhor: %2$d)</string>
     <string name="streak_none">Sem sequência de momento (melhor: %1$d semanas seguidas)</string>
     <string name="range_title">Intervalo de repetições e incremento</string>
-    <string name="range_summary">%1$d a %2$d repetições, incremento de %3$s kg</string>
+    <string name="range_summary">%1$d a %2$d repetições, incremento de %3$s %4$s</string>
     <string name="range_edit">Editar</string>
     <string name="range_close">Fechar</string>
     <string name="range_min">Mínimo de repetições</string>
     <string name="range_max">Máximo de repetições</string>
-    <string name="range_step">Incremento de peso (kg)</string>
+    <string name="range_step">Incremento de peso (%1$s)</string>
     <string name="range_save">Guardar</string>
     <string name="range_reset">Usar o padrão</string>
     <string name="about_exercise">Sobre o exercício</string>

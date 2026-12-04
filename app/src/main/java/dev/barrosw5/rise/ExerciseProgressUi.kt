@@ -3,6 +3,7 @@ package dev.barrosw5.rise
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import uniffi.rise_core.PerformedSet
 import uniffi.rise_core.ProgressionSuggestion
 import uniffi.rise_core.SessionSummary
 import uniffi.rise_core.SuggestionKind
+import uniffi.rise_core.recordTimeline
 import java.text.DateFormat
 import java.util.Date
 
@@ -30,7 +32,8 @@ const val DEFAULT_REP_MIN = 8
 const val DEFAULT_REP_MAX = 12
 
 // The rep range and weight step in use for one exercise. `custom` = chosen by the user.
-data class RepRange(val repMin: Int, val repMax: Int, val stepKg: Double, val custom: Boolean)
+// `step` is in the unit in use (kg or lb)
+data class RepRange(val repMin: Int, val repMax: Int, val step: Double, val custom: Boolean)
 
 // "Your progress" on the exercise page: the suggestion, the records, a chart and the history.
 // Every number comes from Rust; this file only lays them out.
@@ -61,12 +64,42 @@ fun ExerciseProgressSection(
     if (trend.size >= 2) {
         Panel {
             Text(
-                appString(trendLabel(logType)),
+                appString(trendLabel(logType), Units.weight.code),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             LineChart(trend.takeLast(20))
             ChartRange(trend.takeLast(20), trendUnit(logType))
+        }
+    }
+
+    // The best result so far, workout by workout (the rule is in Rust: `record_timeline`)
+    val timeline = remember(progress, logType) { recordTimeline(progress.sessions, logType) }
+    if (timeline.size >= 2) {
+        val values = timeline.map {
+            if (logType == LogType.WEIGHT_REPS) gramsToUnit(it.bestSoFar.toDouble()).toFloat()
+            else it.bestSoFar.toFloat()
+        }
+        Panel {
+            Text(
+                appString(R.string.record_chart_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            RecordChart(values, timeline.map { it.isNewRecord })
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    appString(R.string.record_chart_count, timeline.count { it.isNewRecord }),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    appString(R.string.record_chart_best, formatNumber(values.last().toDouble()) + trendUnit(logType)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 
@@ -79,7 +112,7 @@ fun ExerciseProgressSection(
     }
 }
 
-// "8 to 12 reps, step 2.5 kg" with a small editor behind "Edit"
+// "8 to 12 reps, step 2.5 kg" (or lb) with a small editor behind "Edit"
 @Composable
 private fun RepRangePanel(
     range: RepRange,
@@ -90,7 +123,7 @@ private fun RepRangePanel(
     // The fields are texts, so half-typed numbers are allowed; they restart when the range changes
     var min by remember(range) { mutableStateOf(range.repMin.toString()) }
     var max by remember(range) { mutableStateOf(range.repMax.toString()) }
-    var step by remember(range) { mutableStateOf(formatNumber(range.stepKg)) }
+    var step by remember(range) { mutableStateOf(formatNumber(range.step)) }
 
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -103,7 +136,7 @@ private fun RepRangePanel(
                 Text(
                     appString(
                         R.string.range_summary,
-                        range.repMin, range.repMax, formatNumber(range.stepKg)
+                        range.repMin, range.repMax, formatNumber(range.step), Units.weight.code
                     ),
                     style = MaterialTheme.typography.titleSmall
                 )
@@ -116,7 +149,7 @@ private fun RepRangePanel(
         if (open) {
             NumberField(appString(R.string.range_min), min, step = 1.0, decimal = false) { min = it }
             NumberField(appString(R.string.range_max), max, step = 1.0, decimal = false) { max = it }
-            NumberField(appString(R.string.range_step), step, step = 0.5, decimal = true) { step = it }
+            NumberField(appString(R.string.range_step, Units.weight.code), step, step = 0.5, decimal = true) { step = it }
 
             val minValue = min.trim().toIntOrNull()
             val maxValue = max.trim().toIntOrNull()
@@ -153,11 +186,11 @@ private fun RepRangePanel(
 
 @Composable
 private fun SuggestionPanel(s: ProgressionSuggestion) {
-    val next = appString(R.string.suggestion_next, formatKgGrams(s.weightGrams), s.targetReps.toInt())
+    val next = appString(R.string.suggestion_next, formatWeight(s.weightGrams), s.targetReps.toInt())
     val why = when (s.kind) {
         SuggestionKind.ADD_WEIGHT -> appString(
             R.string.suggestion_why_add_weight,
-            s.lastSets.toInt(), formatKgGrams(s.lastWeightGrams), s.repMax.toInt()
+            s.lastSets.toInt(), formatWeight(s.lastWeightGrams), s.repMax.toInt()
         )
         SuggestionKind.ADD_REPS -> appString(
             R.string.suggestion_why_add_reps,
@@ -190,8 +223,8 @@ private fun RecordTiles(progress: ExerciseProgress, logType: LogType) {
     val r = progress.records
     val tiles: List<Pair<String, String>> = when (logType) {
         LogType.WEIGHT_REPS -> listOf(
-            appString(R.string.record_heaviest) to (r.heaviest?.let { formatKgGrams(it.value) } ?: "-"),
-            appString(R.string.record_1rm) to (r.bestEstimated1rm?.let { formatKgGrams(it.value) } ?: "-")
+            appString(R.string.record_heaviest) to (r.heaviest?.let { formatWeight(it.value) } ?: "-"),
+            appString(R.string.record_1rm) to (r.bestEstimated1rm?.let { formatWeight(it.value) } ?: "-")
         )
         LogType.REPS_ONLY -> listOf(
             appString(R.string.record_reps) to (r.mostReps?.value?.toString() ?: "-"),
@@ -218,7 +251,7 @@ private fun RecordTiles(progress: ExerciseProgress, logType: LogType) {
             )
             r.repsAtWeight.take(6).forEach { entry ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatKgGrams(entry.weightGrams), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(formatWeight(entry.weightGrams), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     Text(
                         appString(R.string.record_reps_value, entry.reps.toInt()),
                         style = MaterialTheme.typography.bodyMedium
@@ -265,7 +298,7 @@ private fun setText(set: PerformedSet): String {
     val reps = set.reps
     val seconds = set.durationSeconds
     return when {
-        weight != null && reps != null -> formatNumber(weight.toDouble() / 1000) + "×" + reps
+        weight != null && reps != null -> weightFieldText(weight) + "×" + reps
         reps != null -> reps.toString()
         seconds != null -> formatDuration(seconds.toInt())
         else -> "-"
@@ -275,14 +308,14 @@ private fun setText(set: PerformedSet): String {
 // The number the chart follows for each workout
 private fun trendValue(session: SessionSummary, logType: LogType): Float? = when (logType) {
     LogType.WEIGHT_REPS ->
-        (session.bestEstimated1rmGrams ?: session.topWeightGrams)?.let { it.toFloat() / 1000f }
+        (session.bestEstimated1rmGrams ?: session.topWeightGrams)?.let { gramsToUnit(it.toDouble()).toFloat() }
     LogType.REPS_ONLY -> session.totalReps.toFloat().takeIf { it > 0f }
     LogType.TIME -> session.bestSeconds?.toFloat()
 }
 
 // The unit written after the numbers under the chart
 private fun trendUnit(logType: LogType): String = when (logType) {
-    LogType.WEIGHT_REPS -> " kg"
+    LogType.WEIGHT_REPS -> " " + Units.weight.code
     LogType.REPS_ONLY -> ""
     LogType.TIME -> " s"
 }

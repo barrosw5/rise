@@ -109,20 +109,22 @@ class RiseRepository(private val dbPath: String) {
     private fun language(): String = LocaleHelper.effectiveCode(RiseApplication.instance)
 
     // Opened on first use (always inside withContext(IO) below). `lazy` is thread-safe.
-    private val store: RiseStore by lazy { RiseStore.open(dbPath) }
+    private val store: RiseStore by lazy { timed("open database") { RiseStore.open(dbPath) } }
 
     suspend fun searchExercises(filters: ExerciseFilters): List<Exercise> =
         withContext(Dispatchers.IO) {
-            store.searchExercises(
-                query = filters.query,
-                muscles = filters.muscles,
-                equipment = filters.equipment,
-                forces = filters.forces,
-                levels = filters.levels,
-                mechanics = filters.mechanics,
-                categories = filters.categories,
-                language = language()
-            )
+            timed("search exercises") {
+                store.searchExercises(
+                    query = filters.query,
+                    muscles = filters.muscles,
+                    equipment = filters.equipment,
+                    forces = filters.forces,
+                    levels = filters.levels,
+                    mechanics = filters.mechanics,
+                    categories = filters.categories,
+                    language = language()
+                )
+            }
         }
 
     // Writes the backup (JSON made by Rust) to a file the user chose. The Uri comes from the
@@ -159,10 +161,12 @@ class RiseRepository(private val dbPath: String) {
     // ---------- Templates (routines) ----------
 
     suspend fun loadTemplates(): List<TemplateSummary> = withContext(Dispatchers.IO) {
-        // The example routines are shown in the app's language (edited ones are left alone)
-        store.localizeStarterTemplates(LocaleHelper.effectiveCode(RiseApplication.instance))
-        store.listTemplates().map { template ->
-            TemplateSummary(template, store.listTemplateExercises(template.id).size)
+        timed("load templates") {
+            // The example routines are shown in the app's language (edited ones are left alone)
+            store.localizeStarterTemplates(LocaleHelper.effectiveCode(RiseApplication.instance))
+            store.listTemplates().map { template ->
+                TemplateSummary(template, store.listTemplateExercises(template.id).size)
+            }
         }
     }
 
@@ -201,6 +205,11 @@ class RiseRepository(private val dbPath: String) {
 
     suspend fun setTemplateFavorite(id: Long, favorite: Boolean) = withContext(Dispatchers.IO) {
         store.setTemplateFavorite(id, favorite)
+    }
+
+    // `ids` is the list of routines in the order the user arranged them
+    suspend fun reorderTemplates(ids: List<Long>) = withContext(Dispatchers.IO) {
+        store.reorderTemplates(ids)
     }
 
     suspend fun deleteTemplate(id: Long) = withContext(Dispatchers.IO) {
@@ -396,6 +405,12 @@ class RiseRepository(private val dbPath: String) {
     suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: String) =
         withContext(Dispatchers.IO) {
             store.addWorkoutExercise(workoutId, exerciseId)
+        }
+
+    // Swaps the exercise of one entry of the running workout; its sets stay (Rust checks the rules)
+    suspend fun replaceWorkoutExercise(workoutExerciseId: Long, exerciseId: String) =
+        withContext(Dispatchers.IO) {
+            store.replaceWorkoutExercise(workoutExerciseId, exerciseId)
         }
 
     // Saves one set right away; returns the id of the new set

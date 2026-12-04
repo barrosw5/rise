@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -31,6 +32,15 @@ class MainActivity : ComponentActivity() {
 
     // A routine file that another app asked to open with this one (null: nothing waiting)
     private val incomingFile = mutableStateOf<Uri?>(null)
+
+    // The file an intent brings: "open with" (VIEW) puts it in `data`, "share" (SEND) in
+    // EXTRA_STREAM. Null when the app was started normally.
+    private fun fileFrom(intent: Intent?): Uri? = when (intent?.action) {
+        Intent.ACTION_VIEW -> intent.data
+        Intent.ACTION_SEND ->
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        else -> null
+    }
 
     // Runs before anything is drawn: gives the activity the language chosen in the Profile
     override fun attachBaseContext(newBase: Context) {
@@ -45,8 +55,8 @@ class MainActivity : ComponentActivity() {
 
         // Only on a fresh start: when the screen is rebuilt (for example by a language change)
         // the same file must not be opened again
-        if (savedInstanceState == null && intent?.action == Intent.ACTION_VIEW) {
-            incomingFile.value = intent.data
+        if (savedInstanceState == null) {
+            incomingFile.value = fileFrom(intent)
         }
 
         // When the language changes, rebuild the screen so every text is read again.

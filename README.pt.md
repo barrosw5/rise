@@ -129,7 +129,7 @@ O APK fica em `app/build/outputs/apk/release/`.
 
 ## Créditos
 
-- Dados dos exercícios do [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense). As imagens vêm do mesmo projeto; há uma [questão em aberto sobre os direitos de autor](https://github.com/yuhonas/free-exercise-db/issues/13), por isso são carregadas de lá em vez de redistribuídas neste repositório.
+- Dados dos exercícios do [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense). As imagens vêm do mesmo projeto e estão incluídas na app (`app/src/main/assets/exercises`, cerca de 100 MB), por isso aparecem logo e funcionam offline. Continua em aberto uma [questão sobre os direitos de autor](https://github.com/yuhonas/free-exercise-db/issues/13).
 
 ## Licença
 

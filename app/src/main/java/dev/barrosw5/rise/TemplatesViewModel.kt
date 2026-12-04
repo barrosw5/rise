@@ -42,6 +42,13 @@ class TemplatesViewModel(private val repository: RiseRepository) : ViewModel() {
         write { repository.setTemplateFavorite(summary.template.id, !summary.template.isFavorite) }
     }
 
+    // The list in the new order, after the user dropped a routine in another place
+    fun reorder(newOrder: List<TemplateSummary>) {
+        // The new order is shown at once; Rust saves it and the list is read again after
+        (_state.value as? TemplatesUiState.Ready)?.let { _state.value = it.copy(templates = newOrder) }
+        write { repository.reorderTemplates(newOrder.map { it.template.id }) }
+    }
+
     fun deleteTemplate(id: Long) {
         write { repository.deleteTemplate(id) }
     }

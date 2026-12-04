@@ -144,7 +144,7 @@ private fun StrengthLiftPanel(entry: LiftStrength) {
         val target = level.nextTargetGrams
         Text(
             if (next != null && target != null) {
-                appString(R.string.strength_next, appString(stepLabel(next)), formatKgGrams(target))
+                appString(R.string.strength_next, appString(stepLabel(next)), formatWeight(target))
             } else {
                 appString(R.string.strength_top)
             },
@@ -154,7 +154,7 @@ private fun StrengthLiftPanel(entry: LiftStrength) {
         Text(
             appString(
                 R.string.strength_estimate,
-                formatKgGrams(entry.oneRmGrams),
+                formatWeight(entry.oneRmGrams),
                 formatNumber(Math.round(level.ratio * 100) / 100.0)
             ),
             style = MaterialTheme.typography.bodySmall,

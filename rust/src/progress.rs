@@ -4,6 +4,8 @@
 // reads or writes the database. That is why records are always right after a set is edited
 // or deleted: nothing is stored, they are worked out again from the sets every time.
 
+use crate::rules::LogType;
+
 // One confirmed set of one exercise, as the rules need it
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PerformedSet {
@@ -283,6 +285,62 @@ pub fn broken_records(before: &ExerciseRecords, after: &ExerciseRecords) -> Vec<
             })
         })
         .collect()
+}
+
+// ---------------------------------------------------------------------------- Records over time
+//
+// The chart on the exercise page: how the best result grew, workout by workout.
+
+// One workout on the records chart
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct RecordPoint {
+    pub performed_at: i64,
+    // The best value up to and including this workout (grams, reps or seconds). It never goes
+    // down, even when this workout was a weaker one.
+    pub best_so_far: u32,
+    // True when this workout beat every earlier one. The first workout is never a record,
+    // the same rule as "New PR!": there was nothing to beat.
+    pub is_new_record: bool,
+}
+
+// The number of a workout that the records chart follows: the estimated 1RM (or the heaviest
+// weight when no set gives a fair estimate) for weighted exercises, the most reps in a set
+// for exercises without weight, and the longest set for timed ones. Warm-ups never count.
+fn session_best(session: &SessionSummary, log_type: LogType) -> Option<u32> {
+    match log_type {
+        LogType::WeightReps => session
+            .best_estimated_1rm_grams
+            .or(session.top_weight_grams),
+        LogType::RepsOnly => working(&session.sets)
+            .filter(|s| s.weight_grams.is_none_or(|w| w == 0))
+            .filter_map(|s| s.reps)
+            .filter(|r| *r > 0)
+            .max(),
+        LogType::Time => session.best_seconds.filter(|s| *s > 0),
+    }
+}
+
+// `sessions` is as `sessions()` gives it (newest first); the result is oldest first, ready to
+// draw left to right. Workouts without a number (only warm-ups, for example) are left out.
+#[uniffi::export]
+pub fn record_timeline(sessions: Vec<SessionSummary>, log_type: LogType) -> Vec<RecordPoint> {
+    let mut points: Vec<RecordPoint> = Vec::new();
+    let mut best: Option<u32> = None;
+    for session in sessions.iter().rev() {
+        let Some(value) = session_best(session, log_type) else {
+            continue;
+        };
+        // Strictly greater: equalling the record is not breaking it
+        let is_new_record = best.is_some_and(|b| value > b);
+        let best_so_far = best.map_or(value, |b| b.max(value));
+        best = Some(best_so_far);
+        points.push(RecordPoint {
+            performed_at: session.performed_at,
+            best_so_far,
+            is_new_record,
+        });
+    }
+    points
 }
 
 // ---------------------------------------------------------------------------- Double progression
@@ -618,5 +676,99 @@ mod tests {
         let last = last_session(&[lift(1, 10, 60, 10)]);
         assert_eq!(suggest_progression(last.clone(), 12, 8, 2_500), None);
         assert_eq!(suggest_progression(last, 8, 12, 0), None);
+    }
+
+    // Sessions as the screen gets them: from the sets, newest first
+    fn timeline(sets: Vec<PerformedSet>, log_type: LogType) -> Vec<RecordPoint> {
+        record_timeline(sessions(&sets), log_type)
+    }
+
+    #[test]
+    fn timeline_without_history_is_empty() {
+        assert!(timeline(vec![], LogType::WeightReps).is_empty());
+    }
+
+    #[test]
+    fn timeline_first_workout_is_not_a_record() {
+        let points = timeline(vec![lift(1, 100, 60, 5)], LogType::WeightReps);
+        assert_eq!(points.len(), 1);
+        assert_eq!(points[0].best_so_far, 70_000); // 60 x 5 -> 70 kg estimated
+        assert!(!points[0].is_new_record);
+    }
+
+    #[test]
+    fn timeline_marks_records_keeps_the_best_and_ignores_ties() {
+        let sets = vec![
+            lift(1, 100, 60, 5), // 70 kg
+            lift(2, 200, 65, 5), // 75.8 kg: record
+            lift(3, 300, 60, 5), // 70 kg: weaker, the best stays
+            lift(4, 400, 65, 5), // equals the record: not a new one
+            lift(5, 500, 70, 5), // 81.7 kg: record
+        ];
+        let points = timeline(sets, LogType::WeightReps);
+        let records: Vec<bool> = points.iter().map(|p| p.is_new_record).collect();
+        assert_eq!(records, vec![false, true, false, false, true]);
+        let best: Vec<u32> = points.iter().map(|p| p.best_so_far).collect();
+        assert_eq!(best, vec![70_000, 75_833, 75_833, 75_833, 81_667]);
+        // Oldest first, ready to draw left to right
+        let times: Vec<i64> = points.iter().map(|p| p.performed_at).collect();
+        assert_eq!(times, vec![100, 200, 300, 400, 500]);
+    }
+
+    #[test]
+    fn timeline_ignores_warm_ups_and_skips_workouts_without_a_number() {
+        let sets = vec![
+            lift(1, 100, 60, 5),
+            // Workout 2 has only a heavy warm-up: nothing to show
+            warm(lift(2, 200, 100, 5)),
+            // Workout 3: a heavy warm-up and a normal set. Only the normal set counts.
+            warm(lift(3, 300, 100, 5)),
+            lift(3, 300, 62, 5),
+        ];
+        let points = timeline(sets, LogType::WeightReps);
+        assert_eq!(points.len(), 2);
+        assert_eq!(points[1].performed_at, 300);
+        assert_eq!(points[1].best_so_far, 72_333); // 62 kg x 5, not the 100 kg warm-up
+        assert!(points[1].is_new_record);
+    }
+
+    #[test]
+    fn timeline_uses_the_heaviest_weight_when_there_is_no_fair_estimate() {
+        // 20 reps give no 1RM estimate, so the weight itself is followed
+        let points = timeline(
+            vec![lift(1, 100, 40, 20), lift(2, 200, 45, 20)],
+            LogType::WeightReps,
+        );
+        assert_eq!(points[0].best_so_far, 40_000);
+        assert_eq!(points[1].best_so_far, 45_000);
+        assert!(points[1].is_new_record);
+    }
+
+    #[test]
+    fn timeline_for_reps_and_time() {
+        let reps = timeline(
+            vec![
+                bodyweight(1, 100, 10),
+                bodyweight(2, 200, 8),
+                bodyweight(3, 300, 12),
+            ],
+            LogType::RepsOnly,
+        );
+        let best: Vec<u32> = reps.iter().map(|p| p.best_so_far).collect();
+        assert_eq!(best, vec![10, 10, 12]);
+        assert_eq!(
+            reps.iter().map(|p| p.is_new_record).collect::<Vec<_>>(),
+            vec![false, false, true]
+        );
+
+        let plank = |workout: i64, at: i64, seconds: u32| PerformedSet {
+            weight_grams: None,
+            reps: None,
+            duration_seconds: Some(seconds),
+            ..lift(workout, at, 0, 0)
+        };
+        let time = timeline(vec![plank(1, 100, 30), plank(2, 200, 45)], LogType::Time);
+        assert_eq!(time[1].best_so_far, 45);
+        assert!(time[1].is_new_record);
     }
 }

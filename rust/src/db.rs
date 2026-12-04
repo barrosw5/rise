@@ -6,6 +6,7 @@ use crate::model::{
 use crate::model::{Category, Equipment, Exercise, Force, Level, Mechanic, Muscle, NewExercise};
 use crate::rules::{LogType, log_type};
 use rusqlite::{Connection, OptionalExtension};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -14,13 +15,14 @@ const MIGRATION_002: &str = include_str!("../migrations/002_templates_and_confir
 const MIGRATION_003: &str = include_str!("../migrations/003_template_targets.sql");
 // Runs on every open (it is written with IF NOT EXISTS), not through `user_version`
 const MIGRATION_004: &str = include_str!("../migrations/004_exercise_progression.sql");
+// Runs once: when the `template` table has no `sort_order` column yet (see `migrate`)
+const MIGRATION_005: &str = include_str!("../migrations/005_template_order.sql");
 
 // Helper that opens a connection and configures it
 fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Error> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     migrate(&conn)?;
-    seed_exercises(&mut conn)?;
-    crate::translations::seed_translations(&mut conn)?;
+    seed_bundled_data(&mut conn)?;
     // After the exercises: the starter routines point at catalogue exercises
     crate::starter::seed_starter_templates(&conn)?;
     Ok(conn)
@@ -52,7 +54,63 @@ pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
     }
     // Safe to repeat: the table is only created when it is missing
     conn.execute_batch(MIGRATION_004)?;
+    // ALTER TABLE cannot run twice, and the version number is taken (the starter routines use
+    // 4), so the database itself is asked whether the column is already there
+    let has_sort_order: u32 = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('template') WHERE name = 'sort_order';",
+        [],
+        |row| row.get(0),
+    )?;
+    if has_sort_order == 0 {
+        conn.execute_batch(&format!(
+            "BEGIN;
+{MIGRATION_005}
+COMMIT;"
+        ))?;
+    }
 
+    Ok(())
+}
+
+// Key of the fingerprint in the `app_meta` table
+const BUNDLED_DATA_KEY: &str = "bundled_data_hash";
+
+// A short fingerprint of the two files that come inside the app (the catalogue and its
+// Portuguese translation). The same text always gives the same fingerprint.
+fn bundled_data_fingerprint() -> String {
+    let mut hasher = DefaultHasher::new();
+    crate::catalog::EXERCISES_JSON.hash(&mut hasher);
+    crate::translations::PORTUGUESE.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
+}
+
+// Copies the catalogue and the translations into the database, but only when the files that
+// came with the app are not the ones copied the last time. Before this, every launch parsed
+// 1.7 MB of JSON and rewrote 876 + 876 rows, even when nothing had changed.
+fn seed_bundled_data(conn: &mut Connection) -> Result<(), rusqlite::Error> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+    )?;
+    let fingerprint = bundled_data_fingerprint();
+    let saved: Option<String> = conn
+        .query_row(
+            "SELECT value FROM app_meta WHERE key = ?1;",
+            [BUNDLED_DATA_KEY],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if saved.as_deref() == Some(fingerprint.as_str()) {
+        return Ok(());
+    }
+
+    seed_exercises(conn)?;
+    crate::translations::seed_translations(conn)?;
+    // Written last: if the app dies halfway, the next launch simply does it again
+    conn.execute(
+        "INSERT INTO app_meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value;",
+        rusqlite::params![BUNDLED_DATA_KEY, fingerprint],
+    )?;
     Ok(())
 }
 
@@ -282,10 +340,13 @@ pub fn query_exercises(
     // Every exercise, with its name in the chosen language. The text of the search is
     // matched below, against the translated AND the English name, ignoring accents
     // (SQLite's own LIKE does not know accents).
+    // The instructions are NOT read: they are the biggest text of an exercise, a list never
+    // shows them, and each search would carry all 876 of them to Kotlin. `get_exercise`
+    // gives the full text when one exercise is opened.
     let mut stmt = conn.prepare(
         "SELECT e.id, COALESCE(t.name, e.name) AS name, e.category, e.equipment, e.force,
                 e.level, e.mechanic, e.primary_muscles, e.secondary_muscles,
-                COALESCE(t.instructions, e.instructions) AS instructions,
+                '[]' AS instructions,
                 e.images, e.log_type, e.is_custom, e.name AS english_name
          FROM exercise e
          LEFT JOIN exercise_translation t ON t.exercise_id = e.id AND t.language = ?1
@@ -810,7 +871,8 @@ impl RiseStore {
         Ok(count)
     }
 
-    // Searches unified exercises (catalogue + custom) directly in SQLite
+    // Searches unified exercises (catalogue + custom) directly in SQLite.
+    // The results have an empty `instructions` list (see `query_exercises`).
     #[allow(clippy::too_many_arguments)]
     pub fn search_exercises(
         &self,
@@ -1001,8 +1063,9 @@ impl RiseStore {
                 "there is already an active workout".to_string(),
             ));
         }
-        let allowed = latest_finished_workout(&conn)?
-            .is_some_and(|w| w.id == workout_id && w.finished_at.is_some_and(|at| can_resume(at, now)));
+        let allowed = latest_finished_workout(&conn)?.is_some_and(|w| {
+            w.id == workout_id && w.finished_at.is_some_and(|at| can_resume(at, now))
+        });
         if !allowed || reopen_workout(&conn, workout_id)? == 0 {
             return Err(StoreError::Validation(
                 "this workout can no longer be continued".to_string(),
@@ -1275,6 +1338,151 @@ mod tests {
         assert!(custom_id.starts_with("custom_"));
         let new_count = count_exercises(&conn).expect("should count");
         assert_eq!(new_count, initial_count + 1);
+    }
+
+    // A file in the temp folder, deleted at the end of the test
+    struct TempDb(std::path::PathBuf);
+
+    impl TempDb {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir().join(format!("rise_test_{name}.db"));
+            let _ = std::fs::remove_file(&path);
+            TempDb(path)
+        }
+    }
+
+    impl Drop for TempDb {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_database_from_before_the_routine_order_keeps_its_alphabetical_order() {
+        let file = TempDb::new("template_order");
+        drop(open_path(&file.0).expect("first open"));
+
+        // Go back to how the database looked before: no column, no trigger, own routines
+        let conn = Connection::open(&file.0).expect("plain connection");
+        conn.execute_batch(
+            "DROP TRIGGER template_sort_order_on_insert;
+             ALTER TABLE template DROP COLUMN sort_order;
+             DELETE FROM template;
+             INSERT INTO template (name, created_at) VALUES ('banana', 1), ('Apple', 2), ('cherry', 3);",
+        )
+        .expect("old shape");
+        drop(conn);
+
+        let store = RiseStore::open(file.0.to_string_lossy().into_owned()).expect("reopen");
+        let names: Vec<String> = store
+            .list_templates()
+            .expect("list")
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert_eq!(names, vec!["Apple", "banana", "cherry"]);
+
+        // And opening again does not try to add the column a second time
+        drop(store);
+        open_path(&file.0).expect("third open");
+    }
+
+    #[test]
+    fn reopening_does_not_copy_the_bundled_data_again() {
+        let file = TempDb::new("skip_seed");
+        drop(open_path(&file.0).expect("first open"));
+
+        // Damage a catalogue row on purpose. If the next open copied the data again, it would
+        // be repaired (INSERT OR REPLACE for the translation).
+        let conn = Connection::open(&file.0).expect("plain connection");
+        conn.execute(
+            "UPDATE exercise_translation SET name = 'changed' WHERE exercise_id = '3_4_Sit-Up';",
+            [],
+        )
+        .expect("update");
+        drop(conn);
+
+        let conn = open_path(&file.0).expect("second open");
+        let name: String = conn
+            .query_row(
+                "SELECT name FROM exercise_translation WHERE exercise_id = '3_4_Sit-Up';",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read");
+        assert_eq!(name, "changed", "the second open must not rewrite the data");
+    }
+
+    #[test]
+    fn a_different_bundled_file_is_copied_again() {
+        let file = TempDb::new("reseed");
+        drop(open_path(&file.0).expect("first open"));
+
+        // Pretend the last copy came from another version of the files
+        let conn = Connection::open(&file.0).expect("plain connection");
+        conn.execute(
+            "UPDATE exercise_translation SET name = 'changed' WHERE exercise_id = '3_4_Sit-Up';",
+            [],
+        )
+        .expect("update");
+        conn.execute("UPDATE app_meta SET value = 'old';", [])
+            .expect("meta");
+        drop(conn);
+
+        let conn = open_path(&file.0).expect("second open");
+        let name: String = conn
+            .query_row(
+                "SELECT name FROM exercise_translation WHERE exercise_id = '3_4_Sit-Up';",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read");
+        assert_eq!(name, "Abdominal 3/4", "new files must reach the database");
+        let saved: String = conn
+            .query_row("SELECT value FROM app_meta;", [], |row| row.get(0))
+            .expect("meta");
+        assert_eq!(saved, bundled_data_fingerprint());
+    }
+
+    #[test]
+    fn an_old_database_without_the_fingerprint_is_filled_once() {
+        // A database from before the fingerprint existed has the data but no app_meta row
+        let file = TempDb::new("legacy");
+        drop(open_path(&file.0).expect("first open"));
+        let conn = Connection::open(&file.0).expect("plain connection");
+        conn.execute("DROP TABLE app_meta;", []).expect("drop");
+        drop(conn);
+
+        let conn = open_path(&file.0).expect("open again");
+        let rows: u32 = conn
+            .query_row("SELECT COUNT(*) FROM app_meta;", [], |row| row.get(0))
+            .expect("count");
+        assert_eq!(rows, 1);
+        assert!(count_exercises(&conn).expect("count") >= 800);
+    }
+
+    #[test]
+    fn search_results_leave_out_the_instructions_but_get_exercise_has_them() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let results = store
+            .search_exercises(
+                String::new(),
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                "en".to_string(),
+            )
+            .expect("search");
+        assert!(results.len() >= 800);
+        assert!(results.iter().all(|e| e.instructions.is_empty()));
+
+        let full = store
+            .get_exercise("3_4_Sit-Up".to_string(), "en".to_string())
+            .expect("get");
+        assert!(!full.instructions.is_empty());
     }
 
     #[test]
@@ -1642,11 +1850,17 @@ mod tests {
             ex.secondary_muscles,
             vec![Muscle::LowerBack, Muscle::Glutes]
         );
+        assert_eq!(ex.images, vec!["exercise_images/a.jpg"]);
+
+        // A search leaves the instructions out; opening the exercise has them (cleaned up)
+        assert!(ex.instructions.is_empty());
+        let full = store
+            .get_exercise(id, "en".to_string())
+            .expect("should get");
         assert_eq!(
-            ex.instructions,
+            full.instructions,
             vec!["Hold the bar in the elbows", "Squat down"]
         );
-        assert_eq!(ex.images, vec!["exercise_images/a.jpg"]);
     }
 
     #[test]

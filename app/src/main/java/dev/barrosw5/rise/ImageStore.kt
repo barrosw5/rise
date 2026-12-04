@@ -65,13 +65,14 @@ class ImageStore(private val context: Context) {
 
     // What an image loader needs to show a stored path:
     // - custom exercises: a file inside the app (works offline)
-    // - catalogue exercises: the public image of the free-exercise-db project, loaded when
-    //   first seen and then kept in the cache. The APK does not contain these images.
+    // - catalogue exercises: the pictures of the free-exercise-db project, which are inside the
+    //   APK (app/src/main/assets/exercises), so they show at once and work offline
     fun modelFor(path: String): Any =
         if (path.startsWith("$folder/")) {
             File(context.filesDir, path)
         } else {
-            CATALOGUE_IMAGE_BASE + path
+            // Coil reads this address from the APK's assets
+            CATALOGUE_ASSET_BASE + path
         }
 
     // Reads an image at a smaller size, so a big photo never fills the memory:
@@ -128,8 +129,7 @@ class ImageStore(private val context: Context) {
     }
 
     private companion object {
-        const val CATALOGUE_IMAGE_BASE =
-            "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
+        const val CATALOGUE_ASSET_BASE = "file:///android_asset/exercises/"
 
         // Images inside a shared routine are kept small, so the file is quick to send
         const val SHARE_MAX_SIDE = 800
