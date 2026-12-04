@@ -605,7 +605,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [ ] Estados vazios com o stickman e uma ação clara
   - [ ] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
   - [ ] Resumo do treino ao terminar (duração, séries, volume e recordes)
-  - [ ] Acessibilidade: separadores da barra inferior com `Role.Tab`
+  - [x] Acessibilidade: separadores da barra inferior com `Role.Tab`
   - [ ] Elementos partilhados (cartão → detalhe), só se compilar bem
   - [ ] Verificar no telemóvel: fluidez, bateria e animações desligadas no sistema
 - [ ] README: acrescentar capturas de ecrã
