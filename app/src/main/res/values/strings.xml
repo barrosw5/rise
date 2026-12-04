@@ -46,6 +46,11 @@
     <string name="set_deleted">Set deleted.</string>
     <string name="workout_no_exercises">No exercises yet. Add the first one.</string>
     <string name="add_exercise">Add exercise</string>
+    <string name="replace_exercise">Replace exercise</string>
+    <string name="tap_to_replace">Tap an exercise to use it instead. The sets you already did stay.</string>
+    <string name="err_workout_exercise_not_found">That exercise is no longer in this workout</string>
+    <string name="err_exercise_not_found">Exercise not found</string>
+    <string name="err_replace_log_type">That exercise is logged in a different way (for example, by time) and this one already has sets. Pick one logged the same way.</string>
     <string name="finish_workout">Finish workout</string>
     <string name="rest_remaining">Rest  %1$d:%2$02d</string>
     <string name="rest_over">Rest over. Next set!</string>

@@ -367,6 +367,62 @@ impl RiseStore {
         Ok(())
     }
 
+    // Swaps the exercise of one entry of a RUNNING workout for another one. The sets already
+    // done stay, and from now on they count for the new exercise (records, "last time"...).
+    // Typical use: the machine is taken, so you do another exercise instead.
+    // A set only fits an exercise logged the same way (weight + reps, only reps, or time), so
+    // a different kind is accepted only while the entry has no sets yet.
+    pub fn replace_workout_exercise(
+        &self,
+        workout_exercise_id: i64,
+        new_exercise_id: String,
+    ) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let (old_exercise_id, finished_at): (String, Option<i64>) = conn
+            .query_row(
+                "SELECT we.exercise_id, w.finished_at
+                 FROM workout_exercise we JOIN workout w ON w.id = we.workout_id
+                 WHERE we.id = ?1;",
+                [workout_exercise_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?
+            .ok_or_else(|| validation("workout exercise not found"))?;
+        if finished_at.is_some() {
+            return Err(validation("workout not found or already finished"));
+        }
+        if old_exercise_id == new_exercise_id {
+            return Ok(());
+        }
+
+        let new_type = match crate::db::get_log_type(&conn, &new_exercise_id) {
+            Ok(log_type) => log_type,
+            Err(rusqlite::Error::QueryReturnedNoRows) => {
+                return Err(validation("exercise not found"));
+            }
+            Err(other) => return Err(other.into()),
+        };
+        let old_type = crate::db::get_log_type(&conn, &old_exercise_id)?;
+        if new_type != old_type {
+            let sets: i64 = conn.query_row(
+                "SELECT COUNT(*) FROM set_entry WHERE workout_exercise_id = ?1;",
+                [workout_exercise_id],
+                |row| row.get(0),
+            )?;
+            if sets > 0 {
+                return Err(validation(
+                    "the new exercise is logged differently and this one already has sets",
+                ));
+            }
+        }
+
+        conn.execute(
+            "UPDATE workout_exercise SET exercise_id = ?1 WHERE id = ?2;",
+            params![new_exercise_id, workout_exercise_id],
+        )?;
+        Ok(())
+    }
+
     // Turns a suggested set into a real one, stamping the time it was confirmed
     pub fn confirm_set(&self, set_id: i64, confirmed_at: i64) -> Result<(), StoreError> {
         let conn = self.lock()?;
@@ -707,6 +763,110 @@ mod tests {
         store.finish_workout(workout_id, 2_000).expect("finish");
         assert!(matches!(
             store.start_workout_from_template(999, 3_000),
+            Err(StoreError::Validation(_))
+        ));
+    }
+
+    // A running workout with one exercise (deadlift, 100 kg x 5 done) and its entry id
+    fn running_with_a_set(store: &RiseStore) -> (i64, i64) {
+        let workout = store
+            .start_workout("Test".to_string(), None, 1_000)
+            .expect("start");
+        let entry = store
+            .add_workout_exercise(workout, DEADLIFT.to_string())
+            .expect("add");
+        store
+            .add_set(entry, SetType::Normal, weight_reps(100, 5), 1_100)
+            .expect("set");
+        (workout, entry)
+    }
+
+    #[test]
+    fn replacing_an_exercise_keeps_its_sets_and_position() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let (workout, entry) = running_with_a_set(&store);
+        let second = store
+            .add_workout_exercise(workout, SIT_UP.to_string())
+            .expect("add");
+
+        // Another exercise logged the same way: allowed, with the sets already done
+        store
+            .replace_workout_exercise(entry, "Barbell_Squat".to_string())
+            .expect("replace");
+
+        let exercises = store.list_workout_exercises(workout).expect("list");
+        assert_eq!(exercises.len(), 2);
+        assert_eq!(exercises[0].id, entry, "same entry, same place");
+        assert_eq!(exercises[0].exercise_id, "Barbell_Squat");
+        assert_eq!(exercises[1].id, second);
+        let sets = store.list_sets(entry).expect("sets");
+        assert_eq!(sets.len(), 1);
+        assert_eq!(sets[0].value, weight_reps(100, 5));
+
+        // The sets now belong to the new exercise, so "last time" finds them there
+        store.finish_workout(workout, 2_000).expect("finish");
+        let last = store
+            .last_performance("Barbell_Squat".to_string())
+            .expect("last");
+        assert_eq!(last.len(), 1);
+        let old = store.last_performance(DEADLIFT.to_string()).expect("last");
+        assert!(old.is_empty());
+    }
+
+    #[test]
+    fn replacing_with_the_same_exercise_changes_nothing() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let (workout, entry) = running_with_a_set(&store);
+        store
+            .replace_workout_exercise(entry, DEADLIFT.to_string())
+            .expect("replace");
+        let exercises = store.list_workout_exercises(workout).expect("list");
+        assert_eq!(exercises[0].exercise_id, DEADLIFT);
+    }
+
+    #[test]
+    fn a_differently_logged_exercise_needs_an_entry_without_sets() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let (workout, entry) = running_with_a_set(&store);
+
+        // Plank is a timed exercise: the 100 kg x 5 set would make no sense in it
+        assert!(matches!(
+            store.replace_workout_exercise(entry, "Plank".to_string()),
+            Err(StoreError::Validation(_))
+        ));
+        let unchanged = store.list_workout_exercises(workout).expect("list");
+        assert_eq!(
+            unchanged[0].exercise_id, DEADLIFT,
+            "a refusal changes nothing"
+        );
+        assert_eq!(store.list_sets(entry).expect("sets").len(), 1);
+
+        // Without sets it is fine, whatever the kind
+        let empty = store
+            .add_workout_exercise(workout, SIT_UP.to_string())
+            .expect("add");
+        store
+            .replace_workout_exercise(empty, "Plank".to_string())
+            .expect("replace");
+    }
+
+    #[test]
+    fn replacing_refuses_unknown_exercises_and_finished_workouts() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let (workout, entry) = running_with_a_set(&store);
+
+        assert!(matches!(
+            store.replace_workout_exercise(entry, "does_not_exist".to_string()),
+            Err(StoreError::Validation(_))
+        ));
+        assert!(matches!(
+            store.replace_workout_exercise(9_999, SIT_UP.to_string()),
+            Err(StoreError::Validation(_))
+        ));
+
+        store.finish_workout(workout, 2_000).expect("finish");
+        assert!(matches!(
+            store.replace_workout_exercise(entry, "Barbell_Squat".to_string()),
             Err(StoreError::Validation(_))
         ));
     }

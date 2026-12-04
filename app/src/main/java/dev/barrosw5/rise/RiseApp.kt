@@ -55,6 +55,10 @@ object Routes {
     const val EXERCISES = "exercises"
     const val WORKOUT = "workout"
     const val PICK_EXERCISE = "pick_exercise"
+    // The picker that swaps the exercise of one entry of the running workout ("{id}" = entry id)
+    const val REPLACE_EXERCISE = "replace_exercise/{id}"
+
+    fun replaceExercise(workoutExerciseId: Long) = "replace_exercise/$workoutExerciseId"
     // "{id}" is replaced by the exercise id when navigating
     const val EXERCISE_DETAIL = "exercise/{id}"
 
@@ -219,6 +223,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     BackButton(onBack = { navController.popBackStack() })
                     WorkoutScreen(
                         onAddExercise = { navController.navigate(Routes.PICK_EXERCISE) },
+                        onReplaceExercise = { navController.navigate(Routes.replaceExercise(it)) },
                         onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
                         // Finishing returns to Home
                         onFinished = { navController.popBackStack() },
@@ -305,6 +310,35 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                         onOpen = { navController.navigate(Routes.exerciseDetail(it.id)) },
                         onPick = { exercise ->
                             editorViewModel.addExercise(exercise.id)
+                            navController.popBackStack()
+                        }
+                    )
+                }
+            }
+            composable(
+                route = Routes.REPLACE_EXERCISE,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) { entry ->
+                val workoutEntryId = entry.arguments?.getLong("id") ?: 0L
+                // Same idea as PICK_EXERCISE: the workout screen's ViewModel saves the change
+                val workoutEntry = remember(entry) { navController.getBackStackEntry(Routes.WORKOUT) }
+                val workoutViewModel: WorkoutViewModel = viewModel(
+                    viewModelStoreOwner = workoutEntry,
+                    factory = WorkoutViewModel.Factory
+                )
+                Column {
+                    BackButton(
+                        onBack = { navController.popBackStack() },
+                        title = appString(R.string.replace_exercise)
+                    )
+                    EmptyNote(
+                        appString(R.string.tap_to_replace),
+                        modifier = Modifier.padding(horizontal = ScreenPadding)
+                    )
+                    ExerciseScreen(
+                        onOpen = { navController.navigate(Routes.exerciseDetail(it.id)) },
+                        onPick = { exercise ->
+                            workoutViewModel.replaceExercise(workoutEntryId, exercise.id)
                             navController.popBackStack()
                         }
                     )

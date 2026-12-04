@@ -592,4 +592,4 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 ### New features
 
 - [x] Chart of records (PRs) over time in the exercise detail
-- [ ] Replace an exercise in a running workout, without losing the sets already done
+- [x] Replace an exercise in a running workout, without losing the sets already done

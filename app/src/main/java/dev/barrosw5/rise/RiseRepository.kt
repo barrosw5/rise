@@ -402,6 +402,12 @@ class RiseRepository(private val dbPath: String) {
             store.addWorkoutExercise(workoutId, exerciseId)
         }
 
+    // Swaps the exercise of one entry of the running workout; its sets stay (Rust checks the rules)
+    suspend fun replaceWorkoutExercise(workoutExerciseId: Long, exerciseId: String) =
+        withContext(Dispatchers.IO) {
+            store.replaceWorkoutExercise(workoutExerciseId, exerciseId)
+        }
+
     // Saves one set right away; returns the id of the new set
     suspend fun addSet(workoutExerciseId: Long, setType: SetType, value: SetValue): Long =
         withContext(Dispatchers.IO) {

@@ -32,7 +32,11 @@ private val rustMessages = mapOf(
     "invalid height" to R.string.err_height,
     "body weight must be greater than zero" to R.string.err_body_weight,
     "exercise name cannot be empty" to R.string.err_exercise_name_empty,
-    "an exercise with this name already exists" to R.string.err_exercise_exists
+    "an exercise with this name already exists" to R.string.err_exercise_exists,
+    "workout exercise not found" to R.string.err_workout_exercise_not_found,
+    "exercise not found" to R.string.err_exercise_not_found,
+    "the new exercise is logged differently and this one already has sets" to
+        R.string.err_replace_log_type
 )
 
 // The message to show for a database error. `fallback` is used when there is no message.

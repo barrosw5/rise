@@ -54,6 +54,8 @@ import uniffi.rise_core.SetEntry
 @Composable
 fun WorkoutScreen(
     onAddExercise: () -> Unit,
+    // Opens the picker to swap the exercise of the entry with this id
+    onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
     onFinished: () -> Unit,
     viewModel: WorkoutViewModel,
@@ -107,6 +109,7 @@ fun WorkoutScreen(
                         weightStep = weightStep,
                         viewModel = viewModel,
                         onAddExercise = onAddExercise,
+                        onReplaceExercise = onReplaceExercise,
                         onOpenExercise = onOpenExercise,
                         onFinished = onFinished
                     )
@@ -174,6 +177,7 @@ private fun ActiveWorkout(
     weightStep: Double,
     viewModel: WorkoutViewModel,
     onAddExercise: () -> Unit,
+    onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
     onFinished: () -> Unit
 ) {
@@ -243,6 +247,7 @@ private fun ActiveWorkout(
             viewModel = viewModel,
             onOpenExercise = { onOpenExercise(item.exerciseId) },
             onAddExercise = onAddExercise,
+            onReplaceExercise = { onReplaceExercise(item.id) },
             onFinish = { viewModel.finishWorkout(onFinished) }
         )
     }
@@ -275,6 +280,7 @@ private fun ExercisePage(
     viewModel: WorkoutViewModel,
     onOpenExercise: () -> Unit,
     onAddExercise: () -> Unit,
+    onReplaceExercise: () -> Unit,
     onFinish: () -> Unit
 ) {
     // The set being edited, or null when no editor is open
@@ -468,6 +474,8 @@ private fun ExercisePage(
                     TextAction(appString(R.string.finish_workout), onClick = onFinish)
                 }
             }
+            // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
+            TextAction(appString(R.string.replace_exercise), onClick = onReplaceExercise)
         }
     }
 

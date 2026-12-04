@@ -45,6 +45,11 @@
     <string name="set_deleted">Série apagada.</string>
     <string name="workout_no_exercises">Ainda sem exercícios. Adiciona o primeiro.</string>
     <string name="add_exercise">Adicionar exercício</string>
+    <string name="replace_exercise">Substituir exercício</string>
+    <string name="tap_to_replace">Toca num exercício para o usar no lugar deste. As séries que já fizeste ficam.</string>
+    <string name="err_workout_exercise_not_found">Esse exercício já não está neste treino</string>
+    <string name="err_exercise_not_found">Exercício não encontrado</string>
+    <string name="err_replace_log_type">Esse exercício regista-se de outra forma (por exemplo, por tempo) e este já tem séries. Escolhe um que se registe da mesma forma.</string>
     <string name="finish_workout">Terminar treino</string>
     <string name="rest_remaining">Descanso  %1$d:%2$02d</string>
     <string name="rest_over">Descanso terminado. Próxima série!</string>

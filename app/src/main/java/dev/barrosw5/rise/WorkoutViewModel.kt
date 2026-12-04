@@ -88,6 +88,13 @@ class WorkoutViewModel(
         write { repository.addExerciseToWorkout(workout.id, exerciseId) }
     }
 
+    // Changes which exercise an entry of this workout is. The sets already done stay.
+    // If Rust refuses (for example, a timed exercise for an entry that has weight sets),
+    // the reason is shown on the workout screen.
+    fun replaceExercise(workoutExerciseId: Long, exerciseId: String) {
+        write { repository.replaceWorkoutExercise(workoutExerciseId, exerciseId) }
+    }
+
     // The screen sends the raw texts of the fields; the ViewModel turns them into a set
     fun addSet(
         workoutExerciseId: Long,
