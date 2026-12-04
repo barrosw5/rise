@@ -528,21 +528,6 @@ The app asks GitHub for the latest release. The repo is public, so no token is n
 
 ---
 
-## Phase 7: Real use
-
-**You learn:** what is really annoying in an app.
-
-- [ ] Check that your friend's phone runs Android and install the app on it
-- [ ] Ask him to use it in real workouts and write down the feedback
-- [ ] Do at least 6 real workouts
-- [ ] Note every moment of friction
-- [ ] Fix the 3 worst ones
-- [ ] Decide which phase 8 features you miss
-
-**Done when:** you prefer your app to your phone's notes.
-
----
-
 ## Phase 8: The "smart" part
 
 **You learn:** iterators, closures, generics and testing rules.
@@ -588,29 +573,23 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 
 **You learn:** quality, CI and distribution.
 
-- [ ] Dark theme, large buttons, readable text
-- [ ] Customisable theme (light/dark mode and accent colour) stored in Jetpack DataStore in Kotlin (outside the workout database)
-- [ ] Empty states and useful error messages
-- [ ] GitHub Actions: `fmt`, `clippy`, `test` and APK build
-- [ ] A few UI tests for the main flow
-- [ ] Measure before optimising
-- [ ] Turn R8 optimisation back on for release, with keep rules for JNA and the UniFFI code
-- [ ] Signed release APK (key **outside Git**, with a backup copy)
-- [ ] Export a backup before switching from the debug build to the release build (the signature differs and forces an uninstall)
-- [ ] lb units
+- [x] Dark theme, large buttons, readable text
+- [x] Customisable theme (light/dark mode and accent colour), stored in SharedPreferences in Kotlin (outside the workout database)
+- [x] Empty states and useful error messages
+- [x] Signed release APK (key **outside Git**)
 - [x] Share a routine (with its custom exercises and images) as a `.workout` file
 - [x] Continue a workout finished by mistake (for one hour)
 - [x] Choose the app icon (dark or light) in the Profile
-- [ ] README with screenshots, architecture and reasons for decisions
+- [x] Keep a backup copy of the signing key, outside Git
+- [ ] GitHub Actions: `fmt`, `clippy`, `test` and APK build
+- [ ] A few UI tests for the main flow
+- [x] lb units (kg or lb, chosen in the Profile; the database always keeps grams)
+- [ ] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
+- [ ] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once)
+- [ ] Animations to give the app more life (transitions between screens, a small movement when a set is confirmed or a record is broken, lists that enter softly). Try the apple-design-skill for ideas, keeping the app fast
+- [ ] README: add screenshots
 
----
+### New features
 
-## Routine for each task
-
-1. Pick a box.
-2. Write in 2–3 sentences what you are going to do.
-3. If it is a rule in Rust, write a test first.
-4. Implement.
-5. Run the tests and try it on the phone.
-6. Ask for a review and understand each suggestion before applying it.
-7. Make a small commit and tick the box.
+- [ ] Chart of records (PRs) over time in the exercise detail
+- [ ] Replace an exercise in a running workout, without losing the sets already done

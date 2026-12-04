@@ -528,21 +528,6 @@ A app pergunta ao GitHub qual é a última release. O repo é público, por isso
 
 ---
 
-## Fase 7: Usar a sério
-
-**Aprendes:** o que realmente incomoda numa app.
-
-- [ ] Confirmar que o telemóvel do teu amigo é Android e instalar-lhe a app
-- [ ] Pedir-lhe que a use em treinos reais e anotar o feedback
-- [ ] Fazer pelo menos 6 treinos reais
-- [ ] Anotar cada momento de atrito
-- [ ] Corrigir os 3 piores
-- [ ] Decidir quais as funcionalidades da fase 8 que fazem falta
-
-**Feito quando:** preferes usar a tua app às notas do telemóvel.
-
----
-
 ## Fase 8: A parte "inteligente"
 
 **Aprendes:** iteradores, closures, genéricos e testes de regras.
@@ -588,29 +573,23 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 
 **Aprendes:** qualidade, CI e distribuição.
 
-- [ ] Tema escuro, botões grandes, texto legível
-- [ ] Tema personalizável (modo claro/escuro e cor de destaque) guardado em Jetpack DataStore no Kotlin (fora da base de dados de treino)
-- [ ] Estados vazios e mensagens de erro úteis
-- [ ] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
-- [ ] Alguns testes de UI para o fluxo principal
-- [ ] Medir antes de otimizar
-- [ ] Unidades em lb
+- [x] Tema escuro, botões grandes, texto legível
+- [x] Tema personalizável (modo claro/escuro e cor de destaque), guardado em SharedPreferences no Kotlin (fora da base de dados de treino)
+- [x] Estados vazios e mensagens de erro úteis
+- [x] APK de release assinado (a chave **fora do Git**)
 - [x] Partilhar uma rotina (com os exercícios personalizados e as imagens) num ficheiro `.workout`
 - [x] Continuar um treino terminado sem querer (durante uma hora)
 - [x] Escolher o ícone da app (escuro ou claro) no Perfil
-- [ ] Voltar a ativar a otimização R8 no release, com regras para o JNA e o código do UniFFI
-- [ ] APK de release assinado (a chave **fora do Git**, com cópia de segurança)
-- [ ] Exportar um backup antes de trocar a versão de debug pela de release (a assinatura é diferente e obriga a desinstalar)
-- [ ] README com capturas, arquitetura e razões das decisões
+- [x] Guardar uma cópia de segurança da chave de assinatura, fora do Git
+- [ ] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
+- [ ] Alguns testes de UI para o fluxo principal
+- [x] Unidades em lb (kg ou lb, à escolha no Perfil; a base de dados guarda sempre gramas)
+- [ ] Medir antes de otimizar: o tamanho do APK (APK Analyzer) e o tempo do Início e das Estatísticas com um histórico grande. Só se algo for grande ou lento demais, agir: voltar a ativar o R8 no release (regras para o JNA e o código do UniFFI, confirmando que a app arranca) ou corrigir a consulta lenta
+- [ ] Verificar a velocidade de leitura da base de dados: o separador Treinos e o catálogo de exercícios demoram um bocado a mostrar o conteúdo. Descobrir onde se perde o tempo (a consulta, carregar tudo de uma vez, traduções, imagens) antes de mudar o que quer que seja, e depois corrigir (por exemplo, uma consulta mais leve, carregar por partes, ou um estado de a carregar que apareça logo)
+- [ ] Animações para dar mais vida à app (transições entre ecrãs, um pequeno movimento ao confirmar uma série ou bater um recorde, listas que entram suavemente). Experimentar a apple-design-skill para ideias, sem tornar a app lenta
+- [ ] README: acrescentar capturas de ecrã
 
----
+### Funcionalidades novas
 
-## Rotina para cada tarefa
-
-1. Escolhe uma caixa.
-2. Escreve em 2–3 frases o que vais fazer.
-3. Se for uma regra em Rust, escreve primeiro um teste.
-4. Implementa.
-5. Corre os testes e experimenta no telemóvel.
-6. Pede uma revisão e percebe cada sugestão antes de a aplicar.
-7. Faz um commit pequeno e marca a caixa.
+- [ ] Gráfico de recordes (PRs) ao longo do tempo no detalhe do exercício
+- [ ] Substituir um exercício num treino a decorrer, sem perder as séries já feitas
