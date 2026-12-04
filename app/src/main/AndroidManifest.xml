@@ -47,6 +47,25 @@
                 <data android:pathPattern=".*\\..*\\.workout" />
                 <data android:pathPattern=".*\\..*\\..*\\.workout" />
             </intent-filter>
+            <!-- Same, for apps that hide the name (WhatsApp gives a content:// address with no
+                 file name and the generic type). The app checks the content itself and shows an
+                 error if the file is not a routine. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- A routine sent with "Share" from another app -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
         <!-- The two icons of the app. Each is an "alias" of MainActivity with its own icon and
              the launcher entry; only one is enabled at a time (the Profile switches them, see
