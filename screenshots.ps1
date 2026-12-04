@@ -9,6 +9,7 @@
 #   3. installs the app and the test, and runs ScreenshotsTest (it opens each screen with
 #      the demo data from DemoData.kt and photographs it)
 #   4. copies the pictures to the PC
+#   5. makes the smaller pictures of the README from them (readme-images.ps1)
 param(
     # The emulator to start when none is running
     [string]$Avd = "Medium_Phone_API_37.0",
@@ -48,3 +49,6 @@ New-Item -ItemType Directory -Path $Out | Out-Null
 & $Adb -s $serial pull /sdcard/Android/data/dev.barrosw5.rise/files/screenshots/. $Out
 & $Adb -s $serial shell am broadcast -a com.android.systemui.demo -e command exit | Out-Null
 Write-Host "Done: the pictures are in $Out"
+
+# 5. The smaller pictures of the README, made from these
+& "$PSScriptRoot\readme-images.ps1" -Src $Out
