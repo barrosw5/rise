@@ -1,5 +1,6 @@
 package dev.barrosw5.rise
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -15,11 +18,25 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // Small charts drawn by hand on a Canvas: no chart library, so they look like the rest of
 // Rise (greys and one accent) and we know exactly what each line means.
+
+// 0 -> 1 every time `values` change (and when the chart first appears), for charts that draw
+// themselves in. It is an Animatable, and each chart reads `.value` only inside its Canvas, so
+// every frame redraws the chart without composing anything again.
+@Composable
+private fun rememberDrawIn(values: List<Float>): Animatable<Float, *> {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(values) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, Motion.long())
+    }
+    return progress
+}
 
 // Vertical bars, one per value, oldest on the left. The last bar (this week) is in the full
 // accent; the others are softer. A zero is a small grey tick, so an empty week is still seen.
@@ -27,6 +44,8 @@ import androidx.compose.ui.unit.dp
 fun BarChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 120.dp) {
     val accent = MaterialTheme.colorScheme.primary
     val empty = MaterialTheme.colorScheme.outline
+    // The bars grow up from the bottom
+    val progress = rememberDrawIn(values)
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -48,7 +67,7 @@ fun BarChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 12
                     cornerRadius = radius
                 )
             } else {
-                val barHeight = (value / max) * size.height
+                val barHeight = (value / max) * size.height * progress.value
                 drawRoundRect(
                     color = if (index == values.lastIndex) accent else accent.copy(alpha = 0.45f),
                     topLeft = Offset(left, size.height - barHeight),
@@ -66,6 +85,8 @@ fun BarChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 12
 fun LineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 130.dp) {
     val accent = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outline
+    // The line is drawn from left to right
+    val progress = rememberDrawIn(values)
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -99,13 +120,16 @@ fun LineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 1
             lineTo(x(0), size.height)
             close()
         }
-        drawPath(area, color = accent.copy(alpha = 0.12f))
-        drawPath(
-            line,
-            color = accent,
-            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-        drawCircle(accent, radius = 4.5.dp.toPx(), center = Offset(x(values.lastIndex), y(values.last())))
+        // Only the part of the chart to the left of `progress` is shown
+        clipRect(right = size.width * progress.value) {
+            drawPath(area, color = accent.copy(alpha = 0.12f))
+            drawPath(
+                line,
+                color = accent,
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+            drawCircle(accent, radius = 4.5.dp.toPx(), center = Offset(x(values.lastIndex), y(values.last())))
+        }
     }
 }
 
@@ -122,6 +146,7 @@ fun RecordChart(
     val accent = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outline
     val surface = MaterialTheme.colorScheme.surface
+    val progress = rememberDrawIn(values)
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -151,22 +176,24 @@ fun RecordChart(
                 lineTo(x(i), y(values[i]))
             }
         }
-        drawPath(
-            line,
-            color = accent,
-            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
+        clipRect(right = size.width * progress.value) {
+            drawPath(
+                line,
+                color = accent,
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
 
-        values.indices.forEach { i ->
-            val center = Offset(x(i), y(values[i]))
-            when {
-                // The latest workout: a bigger dot, so you see where you are now
-                i == values.lastIndex -> drawCircle(accent, radius = 5.5.dp.toPx(), center = center)
-                isRecord[i] -> drawCircle(accent, radius = 4.dp.toPx(), center = center)
-                // The first workout is only a starting point: an empty dot
-                i == 0 -> {
-                    drawCircle(accent, radius = 4.dp.toPx(), center = center)
-                    drawCircle(surface, radius = 2.2.dp.toPx(), center = center)
+            values.indices.forEach { i ->
+                val center = Offset(x(i), y(values[i]))
+                when {
+                    // The latest workout: a bigger dot, so you see where you are now
+                    i == values.lastIndex -> drawCircle(accent, radius = 5.5.dp.toPx(), center = center)
+                    isRecord[i] -> drawCircle(accent, radius = 4.dp.toPx(), center = center)
+                    // The first workout is only a starting point: an empty dot
+                    i == 0 -> {
+                        drawCircle(accent, radius = 4.dp.toPx(), center = center)
+                        drawCircle(surface, radius = 2.2.dp.toPx(), center = center)
+                    }
                 }
             }
         }

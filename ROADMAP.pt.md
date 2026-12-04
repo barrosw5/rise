@@ -596,7 +596,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Barra inferior: o indicador desliza entre separadores
   - [x] Barras e meta semanal crescem ao abrir o ecrã
   - [x] Números dos cartões de estatísticas contam até ao valor
-  - [ ] Gráficos desenham-se ao abrir
+  - [x] Gráficos desenham-se ao abrir
   - [ ] Dias da semana preenchem em cascata
   - [ ] Listas com `animateItem()` (reordenar, apagar, inserir)
   - [ ] Apagar série com saída suave e "Desfazer"
