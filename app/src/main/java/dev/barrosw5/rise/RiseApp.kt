@@ -8,7 +8,9 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -169,13 +171,31 @@ private val screenExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> 
     val fade = fadeOut(tween(100))
     if (isTabSwitch() || isSharedMove()) fade else fade + slideOutHorizontally(Motion.medium()) { -it / 8 }
 }
+// The two "pop" transitions are also what the back GESTURE (swiping from the edge of the
+// screen) plays. While the finger is down, Compose does not run the animation: it SCRUBS it,
+// like dragging the handle of a video, so the page follows the finger: the page you are
+// leaving fades out and shrinks a little in step with how far you have dragged, and the page
+// behind it comes to life under it. Let go before the middle and the gesture is cancelled:
+// the animation runs back by itself and the page is as it was. Let go after it and it
+// finishes by itself. For that to feel right, these two are linear and use the whole
+// duration (a short fade here would be over after a thumb's width of dragging). With the
+// back button, the same animation simply plays by itself.
 private val screenPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    val fade = fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
-    if (isTabSwitch() || isSharedMove()) fade else fade + slideInHorizontally(Motion.medium()) { -it / 8 }
+    val fade = fadeIn(tween(Motion.MEDIUM, easing = LinearEasing), initialAlpha = 0.4f)
+    if (isTabSwitch() || isSharedMove()) {
+        fade
+    } else {
+        fade + slideInHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { -it / 8 }
+    }
 }
 private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    val fade = fadeOut(tween(100))
-    if (isTabSwitch() || isSharedMove()) fade else fade + slideOutHorizontally(Motion.medium()) { it / 4 }
+    val fade = fadeOut(tween(Motion.MEDIUM, easing = LinearEasing))
+    if (isTabSwitch() || isSharedMove()) {
+        fade
+    } else {
+        fade + scaleOut(tween(Motion.MEDIUM, easing = LinearEasing), targetScale = 0.94f) +
+            slideOutHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { it / 4 }
+    }
 }
 
 // The root of the app. The layout around it is what lets a title or a picture fly from one

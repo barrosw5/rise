@@ -594,6 +594,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Exercício ↔ descanso com fade; anel suave e vibração no fim do descanso
   - [x] Transições entre ecrãs (tabs com fade, páginas com slide)
   - [x] Gesto de voltar com pré-visualização (predictive back)
+  - [x] O gesto de voltar "segue o dedo": a página que sai desvanece e encolhe um pouco conforme arrastas e a de trás ganha vida por baixo; se largares antes do meio, cancela e a página volta ao normal (as transições de `pop` passaram a ser lineares e com a duração toda, porque o gesto faz scrub delas)
   - [x] Barra inferior: o indicador desliza entre separadores
   - [x] Barras e meta semanal crescem ao abrir o ecrã
   - [x] Números dos cartões de estatísticas contam até ao valor
