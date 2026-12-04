@@ -289,14 +289,23 @@ fun WorkoutsScreen(
         }
         // Two small, quiet links to other pages (they are places to go, not the main action)
         StaggerIn(firstVisit, 2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextAction(appString(R.string.see_history), onClick = onOpenHistory)
-                TextAction(appString(R.string.catalogue_short), onClick = onOpenCatalogue)
+            // Two equal halves, text centred: a row that lines up with the button above it
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextAction(
+                    appString(R.string.see_history), onClick = onOpenHistory,
+                    modifier = Modifier.weight(1f), centered = true
+                )
+                TextAction(
+                    appString(R.string.catalogue_short), onClick = onOpenCatalogue,
+                    modifier = Modifier.weight(1f), centered = true
+                )
             }
         }
 
         when (val current = state) {
-            TemplatesUiState.Loading -> LoadingSkeleton()
+            // Title and buttons are already there; only the routine cards are missing, so the
+            // blocks have the size of a routine card
+            TemplatesUiState.Loading -> LoadingSkeleton(rows = 3, rowHeight = 76.dp)
             is TemplatesUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplatesUiState.Ready -> {
                 if (current.message != null) {
@@ -394,15 +403,19 @@ fun TemplateEditorScreen(
 ) {
     val state by viewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
+    // True when the page opened before its data arrived: then the editor fades in
+    val openedLoading = remember { state is TemplateEditorUiState.Loading }
 
     Column(
         modifier = modifier
+            .fadeInIf(openedLoading)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = ScreenPadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         when (val current = state) {
-            TemplateEditorUiState.Loading -> LoadingSkeleton(rows = 3)
+            // Nothing to show: the data arrives in a blink and the page fades in
+            TemplateEditorUiState.Loading -> Unit
             is TemplateEditorUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplateEditorUiState.Ready -> {
                 val detail = current.detail

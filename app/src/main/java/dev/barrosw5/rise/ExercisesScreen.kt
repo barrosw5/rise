@@ -138,7 +138,7 @@ fun ExerciseScreen(
             }
         }
         when (val current = state) {
-            ExercisesUiState.Loading -> LoadingSkeleton(rows = 6)
+            ExercisesUiState.Loading -> LoadingSkeleton(rows = 6, rowHeight = 72.dp)
             is ExercisesUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is ExercisesUiState.Ready -> {
                 Text(

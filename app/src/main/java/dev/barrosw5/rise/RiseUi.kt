@@ -32,7 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -226,10 +228,18 @@ private fun ButtonBox(
 
 // A small text button, for actions that should not shout ("Undo", "+30 s")
 @Composable
-fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false) {
+fun TextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    danger: Boolean = false,
+    // True to centre the text in the width it is given (for actions that share a row)
+    centered: Boolean = false
+) {
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
+        textAlign = if (centered) TextAlign.Center else null,
         color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         modifier = modifier
             .clip(ControlShape)
@@ -400,12 +410,26 @@ fun TopBar(onBack: () -> Unit, title: String? = null, actions: @Composable RowSc
     }
 }
 
-// The "loading" state: a few grey blocks, where the content will be, with a soft light that
-// sweeps across them (the "shimmer"). It appears only if loading takes more than ~150 ms: a
-// fast load shows nothing (no flash of a skeleton that is gone before you see it). This is the
-// one infinite animation in the app, and it only runs while something is really loading.
+// How the "loading" state is shown, by order of preference:
+//   1. the real structure is already on screen (title, buttons) and nothing else is needed;
+//   2. nothing at all, and the content fades in when it arrives (see `fadeInIf`);
+//   3. grey blocks shaped like what is coming (`Skeleton` with `SkeletonBlock`s).
+// This is number 3: it appears only if loading takes more than ~150 ms (a fast load shows
+// nothing, no flash of a skeleton that is gone before you see it), and a soft light sweeps
+// across the blocks (the "shimmer"). It is the one infinite animation in the app, and it only
+// runs while something is really loading.
+//
+// The light is shared: the blocks inside one `Skeleton` read the same moving number, so they
+// shine together. It is a function (read while drawing), not a value, so each frame only
+// redraws the blocks and does not compose the screen again.
+private val LocalSweep = staticCompositionLocalOf<() -> Float> { { 0f } }
+
 @Composable
-fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
+fun Skeleton(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 10.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(150)
@@ -415,45 +439,59 @@ fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
 
     // 0 -> 1 again and again: where the light is on its way across. Linear, so it never
     // slows down at the edges. Restart (not reverse), so the light always travels one way.
-    val sweep by rememberInfiniteTransition(label = "skeleton").animateFloat(
+    val sweep = rememberInfiniteTransition(label = "skeleton").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
         label = "skeletonSweep"
     )
+    val description = appString(R.string.loading)
+    CompositionLocalProvider(LocalSweep provides { sweep.value }) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                // A screen reader says "Loading" instead of reading grey boxes
+                .semantics { contentDescription = description },
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content
+        )
+    }
+}
+
+// One grey block of a `Skeleton`. Give it the size of the thing that is coming (a card, a
+// tile, a chart): a placeholder with the real shape is much calmer than equal bars.
+@Composable
+fun SkeletonBlock(modifier: Modifier = Modifier, height: Dp = 64.dp) {
+    val sweep = LocalSweep.current
     val block = MaterialTheme.colorScheme.surfaceVariant
     // The light is the block colour mixed a little towards the text colour: it works in the
     // light and dark themes without picking a colour by hand
     val light = lerp(block, MaterialTheme.colorScheme.onSurface, 0.14f)
-    val description = appString(R.string.loading)
-    Column(
+    Box(
         modifier = modifier
-            .fillMaxWidth()
-            // A screen reader says "Loading" instead of reading grey boxes
-            .semantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        repeat(rows) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(PanelShape)
-                    // `sweep` is read inside drawBehind: each frame only redraws the block, it
-                    // does not compose the screen again. The band of light is as wide as the
-                    // block and travels from fully left of it to fully right of it.
-                    .drawBehind {
-                        val x = (sweep * 2f - 1f) * size.width
-                        drawRect(
-                            Brush.horizontalGradient(
-                                colors = listOf(block, light, block),
-                                startX = x,
-                                endX = x + size.width
-                            )
-                        )
-                    }
-            )
-        }
+            .height(height)
+            .clip(PanelShape)
+            // The band of light is as wide as the block and travels from fully left of it to
+            // fully right of it
+            .drawBehind {
+                val x = (sweep() * 2f - 1f) * size.width
+                drawRect(
+                    Brush.horizontalGradient(
+                        colors = listOf(block, light, block),
+                        startX = x,
+                        endX = x + size.width
+                    )
+                )
+            }
+    )
+}
+
+// The simple case: a stack of equal blocks, each the height of one row or card of the list
+// that is coming
+@Composable
+fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3, rowHeight: Dp = 64.dp) {
+    Skeleton(modifier) {
+        repeat(rows) { SkeletonBlock(Modifier.fillMaxWidth(), rowHeight) }
     }
 }
 

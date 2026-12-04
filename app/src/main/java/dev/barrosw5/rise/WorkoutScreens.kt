@@ -105,7 +105,9 @@ fun HomeScreen(
             StaggerIn(firstVisit, 0) { HomeHeader() }
 
             when (val current = state) {
-                WorkoutUiState.Loading -> LoadingSkeleton(rows = 2)
+                // The header is already there. The rest enters by itself (see StaggerIn) as soon
+                // as the data arrives, so there is nothing to show in between.
+                WorkoutUiState.Loading -> Unit
                 is WorkoutUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
                 is WorkoutUiState.Ready -> {
                     val workout = current.workout

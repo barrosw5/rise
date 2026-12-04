@@ -106,7 +106,12 @@ fun ProfileScreen(
         ) {
             ScreenTitle(appString(R.string.profile_title))
             ProfileSections(section) { section = it }
-            LoadingSkeleton(rows = 4)
+            // The title and the two choices are real; the blocks are the size of the first two
+            // panels of the Preferences half (appearance, then training)
+            Skeleton {
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 220.dp)
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 280.dp)
+            }
         }
         is ProfileUiState.Error -> Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ProfileUiState.Ready -> ProfileContent(

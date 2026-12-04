@@ -138,7 +138,15 @@ fun StatsScreen(
         }
 
         when (val current = state) {
-            StatsUiState.Loading -> LoadingSkeleton()
+            // Title and period choices are already there. The blocks have the shape of what is
+            // coming: the three tiles side by side, then two charts.
+            StatsUiState.Loading -> Skeleton {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(3) { SkeletonBlock(Modifier.weight(1f), height = 80.dp) }
+                }
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 180.dp)
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 180.dp)
+            }
             is StatsUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is StatsUiState.Ready -> StatsContent(current.data, onOpenExercise)
         }

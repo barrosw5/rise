@@ -95,6 +95,19 @@ fun StaggerIn(animate: Boolean, index: Int, content: @Composable () -> Unit) {
     }
 }
 
+// "Nothing while loading, then a short fade": with `enabled`, the element starts invisible and
+// fades in over SHORT. Use it on the content of a screen that opened in its loading state;
+// give `enabled = false` (the screen already had its data) and it does nothing at all, so
+// coming back to a screen never replays it. `enabled` must not change while the element is
+// on screen, so compute it once with `remember`.
+@Composable
+fun Modifier.fadeInIf(enabled: Boolean): Modifier {
+    if (!enabled) return this
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { alpha.animateTo(1f, Motion.short()) }
+    return this.graphicsLayer { this.alpha = alpha.value }
+}
+
 // Shows its content by rising into place: it fades in, slides up a little and makes room for
 // itself. With `animate = false` the content is simply there from the first frame, which is
 // what you want for things that were already on screen when the page opened.

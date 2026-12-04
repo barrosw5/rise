@@ -615,6 +615,9 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Treinos (experiência, reverter se não ficar bem): só "Novo treino" fica como botão principal; "Ver últimos treinos" e "Catálogo" passam a duas ligações pequenas e "Importar rotina" vai para o menu ⋮ ao lado do título, para as rotinas subirem no ecrã
 - [x] Início (experiência, reverter se não ficar bem): "Começar treino vazio" fica fixo em baixo, por cima da barra, quando não há treino aberto (com treino aberto, o cartão "Continuar" é a ação principal)
 - [x] Perfil dividido em "Preferências" (aparência e treino) e "Dados" (sobre ti, peso, backup, atualizações e apagar tudo); enquanto carrega, mostra já o título e os dois separadores, com blocos só onde faltam dados
+- [x] A carregar sem texto, por ordem de preferência: 1) a estrutura real já no ecrã e blocos só onde faltam dados (Perfil, Treinos, Stats, Histórico); 2) nada e o conteúdo entra com um fade curto, `fadeInIf` (detalhe do exercício, treino, rotina, importação, resumo); 3) blocos com a forma e o tamanho reais, `Skeleton` e `SkeletonBlock` (cartões das rotinas, histórico, catálogo, os três cartões e os gráficos do Stats)
+- [x] Treinos: "Ver últimos treinos" e "Catálogo" em duas metades iguais com o texto centrado, alinhadas com o botão de cima
+- [x] Resumo do treino com a lista do que foi feito (cada exercício com as séries registadas), para a página não ficar vazia
 - [ ] Alguns testes de UI para o fluxo principal (depois de fazer mudanças na ui)
 ### Funcionalidades novas
 

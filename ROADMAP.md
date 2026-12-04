@@ -615,6 +615,9 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Workouts (experiment, revert if it does not look right): only "New workout" stays as the main button; "See last workouts" and "Catalogue" become two small links and "Import routine" moves to the ⋮ menu next to the title, so the routines come up the screen
 - [x] Home (experiment, revert if it does not look right): "Start empty workout" is pinned at the bottom, above the bar, when no workout is open (with a workout open, the "Continue" card is the main action)
 - [x] Profile split into "Preferences" (appearance and training) and "Data" (about you, weight, backup, updates and erase everything); while loading, it already shows the title and the two tabs, with blocks only where data is missing
+- [x] Loading without text, by order of preference: 1) the real structure already on screen and blocks only where data is missing (Profile, Workouts, Stats, History); 2) nothing, and the content enters with a short fade, `fadeInIf` (exercise detail, workout, routine, import, summary); 3) blocks with the real shape and size, `Skeleton` and `SkeletonBlock` (routine cards, history, catalogue, the three tiles and the charts of Stats)
+- [x] Workouts: "See last workouts" and "Catalogue" in two equal halves with centred text, lined up with the button above
+- [x] Workout summary with the list of what was done (each exercise with its recorded sets), so the page is not empty
 - [ ] A few UI tests for the main flow (after the UI changes)
 ### New features
 

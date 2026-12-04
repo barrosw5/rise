@@ -102,10 +102,13 @@ fun WorkoutScreen(
         onDispose { view.keepScreenOn = false }
     }
 
+    // True when the page opened before its data arrived: then the workout fades in
+    val openedLoading = remember { state is WorkoutUiState.Loading }
+
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         when (val current = state) {
-            WorkoutUiState.Loading ->
-                LoadingSkeleton(Modifier.padding(horizontal = ScreenPadding), rows = 3)
+            // Nothing to show: the data arrives in a blink and then fades in
+            WorkoutUiState.Loading -> Unit
             is WorkoutUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(horizontal = ScreenPadding))
             is WorkoutUiState.Ready -> {
@@ -113,19 +116,21 @@ fun WorkoutScreen(
                 if (workout == null) {
                     EmptyNote(appString(R.string.workout_none), Modifier.padding(horizontal = ScreenPadding))
                 } else {
-                    ActiveWorkout(
-                        workout = workout,
-                        message = current.message,
-                        deletedSet = current.deletedSet,
-                        restEndsAt = restEndsAt,
-                        restTotal = restTotal,
-                        weightStep = weightStep,
-                        viewModel = viewModel,
-                        onAddExercise = onAddExercise,
-                        onReplaceExercise = onReplaceExercise,
-                        onOpenExercise = onOpenExercise,
-                        onFinished = onFinished
-                    )
+                    Box(Modifier.fillMaxSize().fadeInIf(openedLoading)) {
+                        ActiveWorkout(
+                            workout = workout,
+                            message = current.message,
+                            deletedSet = current.deletedSet,
+                            restEndsAt = restEndsAt,
+                            restTotal = restTotal,
+                            weightStep = weightStep,
+                            viewModel = viewModel,
+                            onAddExercise = onAddExercise,
+                            onReplaceExercise = onReplaceExercise,
+                            onOpenExercise = onOpenExercise,
+                            onFinished = onFinished
+                        )
+                    }
                 }
             }
         }

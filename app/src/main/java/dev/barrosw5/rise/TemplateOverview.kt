@@ -57,6 +57,8 @@ fun TemplateOverviewScreen(
     val context = LocalContext.current
 
     val detail = (state as? TemplateEditorUiState.Ready)?.detail
+    // True when the page opened before its data arrived: then the list fades in
+    val openedLoading = remember { state is TemplateEditorUiState.Loading }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopBar(onBack = onBack, title = detail?.template?.name) {
@@ -100,7 +102,8 @@ fun TemplateOverviewScreen(
         }
 
         when (val current = state) {
-            TemplateEditorUiState.Loading -> LoadingSkeleton(Modifier.padding(ScreenPadding), rows = 3)
+            // Nothing to show: the data arrives in a blink and then fades in
+            TemplateEditorUiState.Loading -> Unit
             is TemplateEditorUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(ScreenPadding))
             is TemplateEditorUiState.Ready -> {
@@ -111,6 +114,7 @@ fun TemplateOverviewScreen(
                     Column(
                         modifier = Modifier
                             .weight(1f)
+                            .fadeInIf(openedLoading)
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = ScreenPadding, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
