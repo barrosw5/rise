@@ -409,4 +409,8 @@
     <string name="release_notes_show">Release notes</string>
     <string name="release_notes_hide">Hide release notes</string>
     <string name="release_notes_failed">Could not load. Tap to try again.</string>
+    <string name="summary_title">Workout complete</string>
+    <string name="summary_exercises">Exercises</string>
+    <string name="summary_records">New records</string>
+    <string name="summary_done">Done</string>
 </resources>

@@ -69,7 +69,8 @@ fun WorkoutScreen(
     // Opens the picker to swap the exercise of the entry with this id
     onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
-    onFinished: () -> Unit,
+    // Called with the id of the workout that was just finished
+    onFinished: (Long) -> Unit,
     viewModel: WorkoutViewModel,
     modifier: Modifier = Modifier
 ) {
@@ -134,22 +135,7 @@ fun WorkoutScreen(
 // The "New PR!" panel: which record, the new number and the old one
 @Composable
 private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
-    val (label, now, before) = when (record.kind) {
-        RecordKind.WEIGHT -> Triple(
-            R.string.pr_weight, formatWeight(record.value), formatWeight(record.previous)
-        )
-        RecordKind.ONE_REP_MAX -> Triple(
-            R.string.pr_1rm, formatWeight(record.value), formatWeight(record.previous)
-        )
-        RecordKind.REPS -> Triple(
-            R.string.pr_reps, record.value.toString(), record.previous.toString()
-        )
-        RecordKind.TIME -> Triple(
-            R.string.pr_time,
-            formatDuration(record.value.toInt()),
-            formatDuration(record.previous.toInt())
-        )
-    }
+    val (label, now, before) = recordParts(record)
     // A rare, happy moment, so it gets the bouncy spring and a stronger haptic. The stickman
     // of the logo lifts: it starts lower and smaller and springs up into place.
     val haptic = LocalHapticFeedback.current
@@ -191,6 +177,29 @@ private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
     }
 }
 
+// The pieces of a record, ready to show: the name of the kind of record (a string resource),
+// the new number and the old one, both already written with their unit
+private fun recordParts(record: BrokenRecord): Triple<Int, String, String> = when (record.kind) {
+    RecordKind.WEIGHT -> Triple(
+        R.string.pr_weight, formatWeight(record.value), formatWeight(record.previous)
+    )
+    RecordKind.ONE_REP_MAX -> Triple(
+        R.string.pr_1rm, formatWeight(record.value), formatWeight(record.previous)
+    )
+    RecordKind.REPS -> Triple(
+        R.string.pr_reps, record.value.toString(), record.previous.toString()
+    )
+    RecordKind.TIME -> Triple(
+        R.string.pr_time,
+        formatDuration(record.value.toInt()),
+        formatDuration(record.previous.toInt())
+    )
+}
+
+// One line for a record, for example "Heaviest weight: 80 kg" (used by the workout summary)
+fun recordText(record: BrokenRecord): String =
+    recordParts(record).let { (label, now) -> appString(label, now) }
+
 // Decides what to show: the countdown while resting, otherwise the current exercise
 @Composable
 private fun ActiveWorkout(
@@ -204,7 +213,7 @@ private fun ActiveWorkout(
     onAddExercise: () -> Unit,
     onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
-    onFinished: () -> Unit
+    onFinished: (Long) -> Unit
 ) {
     val exercises = workout.exercises
     if (exercises.isEmpty()) {

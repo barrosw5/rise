@@ -80,6 +80,11 @@ object Routes {
 
     fun exerciseDetail(id: String) = "exercise/${Uri.encode(id)}"
 
+    // The page shown after finishing a workout ("{id}" = the finished workout)
+    const val WORKOUT_SUMMARY = "summary/{id}"
+
+    fun workoutSummary(id: Long) = "summary/$id"
+
     // The list of past workouts, and one of them with what was done
     const val HISTORY = "history"
     const val HISTORY_DETAIL = "history/{id}"
@@ -275,11 +280,22 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                         onAddExercise = { navController.navigate(Routes.PICK_EXERCISE) },
                         onReplaceExercise = { navController.navigate(Routes.replaceExercise(it)) },
                         onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
-                        // Finishing returns to Home
-                        onFinished = { navController.popBackStack() },
+                        // Finishing opens the summary. It replaces the workout page, so going back
+                        // from the summary does not return to a finished workout.
+                        onFinished = { id ->
+                            navController.navigate(Routes.workoutSummary(id)) {
+                                popUpTo(Routes.WORKOUT) { inclusive = true }
+                            }
+                        },
                         viewModel = viewModel(factory = WorkoutViewModel.Factory)
                     )
                 }
+            }
+            composable(
+                route = Routes.WORKOUT_SUMMARY,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                WorkoutSummaryScreen(onDone = { navController.popBackStack() })
             }
             composable(Routes.HISTORY) {
                 HistoryScreen(

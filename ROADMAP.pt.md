@@ -604,7 +604,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] A carregar com esqueleto (shimmer) só se demorar
   - [x] Estados vazios com o stickman e uma ação clara
   - [x] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
-  - [ ] Resumo do treino ao terminar (duração, séries, volume e recordes)
+  - [x] Resumo do treino ao terminar (duração, exercícios, séries e recordes). O volume fica de fora: é uma regra do Rust (aquecimentos, halteres) e ainda não há uma função que o dê por treino
   - [x] Acessibilidade: separadores da barra inferior com `Role.Tab`
   - [ ] Elementos partilhados (cartão → detalhe), só se compilar bem
   - [ ] Verificar no telemóvel: fluidez, bateria e animações desligadas no sistema

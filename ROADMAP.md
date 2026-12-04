@@ -605,7 +605,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Loading skeleton (shimmer), only if it takes long
   - [x] Empty states with the stickman and a clear action
   - [x] Small details: animated colours on `Pill` and buttons, a pressed state
-  - [ ] Workout summary when finishing (time, sets, volume and records)
+  - [x] Workout summary when finishing (time, exercises, sets and records). Volume is left out: it is a Rust rule (warm-ups, dumbbells) and there is no function that gives it per workout yet
   - [x] Accessibility: bottom bar tabs with `Role.Tab`
   - [ ] Shared elements (card → detail), only if it builds cleanly
   - [ ] Check on the phone: smoothness, battery and system animations turned off
