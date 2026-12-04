@@ -586,7 +586,29 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] lb units (kg or lb, chosen in the Profile; the database always keeps grams)
 - [ ] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
 - [x] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once) (measured on the PC with `cargo test --release perf -- --ignored --nocapture`: opening went from ~22 ms to ~1 ms, because the catalogue is only copied when it changes, and search no longer carries the instructions; catalogue images come from the Internet and may weigh more. Phone timings: Logcat, tag `RiseTiming`)
-- [ ] Animations to give the app more life (transitions between screens, a small movement when a set is confirmed or a record is broken, lists that enter softly). Try the apple-design-skill for ideas, keeping the app fast
+- [ ] Animations and UX to give the app more life (branch `feat/ui`). Idea: short motion (150–300 ms) that never blocks a tap, more expressive only in rare moments (record, end of workout) and almost none on what repeats (sets). Signature: "rise", with the logo stickman lifting
+  - [ ] `Motion.kt`: durations and springs in one place
+  - [ ] Confirm a set: haptic, a button that "sinks" and a check that appears
+  - [ ] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
+  - [ ] Switch exercise with a slide in the right direction
+  - [ ] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends
+  - [ ] Screen transitions (tabs fade, pages slide)
+  - [ ] Predictive back gesture
+  - [ ] Bottom bar: the indicator slides between tabs
+  - [ ] Bars and weekly goal grow when a screen opens
+  - [ ] Numbers in the stat tiles count up to their value
+  - [ ] Charts draw themselves when opened
+  - [ ] Week days fill in a cascade
+  - [ ] Lists with `animateItem()` (reorder, delete, insert)
+  - [ ] Delete a set with a soft exit and "Undo"
+  - [ ] Staggered entry on Home and Workouts (first open only)
+  - [ ] Loading skeleton (shimmer), only if it takes long
+  - [ ] Empty states with the stickman and a clear action
+  - [ ] Small details: animated colours on `Pill` and buttons, a pressed state
+  - [ ] Workout summary when finishing (time, sets, volume and records)
+  - [ ] Accessibility: bottom bar tabs with `Role.Tab`
+  - [ ] Shared elements (card → detail), only if it builds cleanly
+  - [ ] Check on the phone: smoothness, battery and system animations turned off
 - [ ] README: add screenshots
 
 ### New features

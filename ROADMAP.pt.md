@@ -582,13 +582,35 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Escolher o ícone da app (escuro ou claro) no Perfil
 - [x] Guardar uma cópia de segurança da chave de assinatura, fora do Git
 - [x] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
-- [ ] Alguns testes de UI para o fluxo principal
 - [x] Unidades em lb (kg ou lb, à escolha no Perfil; a base de dados guarda sempre gramas)
 - [ ] Medir antes de otimizar: o tamanho do APK (APK Analyzer) e o tempo do Início e das Estatísticas com um histórico grande. Só se algo for grande ou lento demais, agir: voltar a ativar o R8 no release (regras para o JNA e o código do UniFFI, confirmando que a app arranca) ou corrigir a consulta lenta
 - [x] Verificar a velocidade de leitura da base de dados: o separador Treinos e o catálogo de exercícios demoram um bocado a mostrar o conteúdo. Descobrir onde se perde o tempo (a consulta, carregar tudo de uma vez, traduções, imagens) antes de mudar o que quer que seja, e depois corrigir (por exemplo, uma consulta mais leve, carregar por partes, ou um estado de a carregar que apareça logo) (medido no PC com `cargo test --release perf -- --ignored --nocapture`: a abertura passou de ~22 ms para ~1 ms, porque os dados do catálogo só são copiados quando mudam, e a pesquisa deixou de levar as instruções; as imagens do catálogo vêm da Internet e podem pesar mais. Tempos no telemóvel: Logcat, etiqueta `RiseTiming`)
-- [ ] Animações para dar mais vida à app (transições entre ecrãs, um pequeno movimento ao confirmar uma série ou bater um recorde, listas que entram suavemente). Experimentar a apple-design-skill para ideias, sem tornar a app lenta
+- [ ] Animações e UX para dar mais vida à app (branch `feat/ui`). Ideia: movimento curto (150–300 ms), que nunca bloqueia o toque, mais expressivo só nos momentos raros (recorde, fim de treino) e quase nulo no que se repete (séries). Assinatura: "subir", com o stickman do logo a levantar
+  - [ ] `Motion.kt`: durações e molas num só sítio
+  - [ ] Confirmar série: vibração, botão que "afunda" e visto que aparece
+  - [ ] Recorde (PR): o aviso sobe com mola, o stickman levanta e vibração mais forte
+  - [ ] Trocar de exercício com slide na direção certa
+  - [ ] Exercício ↔ descanso com fade; anel suave e vibração no fim do descanso
+  - [ ] Transições entre ecrãs (tabs com fade, páginas com slide)
+  - [ ] Gesto de voltar com pré-visualização (predictive back)
+  - [ ] Barra inferior: o indicador desliza entre separadores
+  - [ ] Barras e meta semanal crescem ao abrir o ecrã
+  - [ ] Números dos cartões de estatísticas contam até ao valor
+  - [ ] Gráficos desenham-se ao abrir
+  - [ ] Dias da semana preenchem em cascata
+  - [ ] Listas com `animateItem()` (reordenar, apagar, inserir)
+  - [ ] Apagar série com saída suave e "Desfazer"
+  - [ ] Entrada escalonada no Início e nos Treinos (só à primeira abertura)
+  - [ ] A carregar com esqueleto (shimmer) só se demorar
+  - [ ] Estados vazios com o stickman e uma ação clara
+  - [ ] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
+  - [ ] Resumo do treino ao terminar (duração, séries, volume e recordes)
+  - [ ] Acessibilidade: separadores da barra inferior com `Role.Tab`
+  - [ ] Elementos partilhados (cartão → detalhe), só se compilar bem
+  - [ ] Verificar no telemóvel: fluidez, bateria e animações desligadas no sistema
 - [ ] README: acrescentar capturas de ecrã
-
+- [ ] Trocar mensagem de que há update disponivel na app por um pop up ao abrir caso haja
+- [ ] Alguns testes de UI para o fluxo principal (depois de fazer mudanças na ui)
 ### Funcionalidades novas
 
 - [x] Gráfico de recordes (PRs) ao longo do tempo no detalhe do exercício
