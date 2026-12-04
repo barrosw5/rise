@@ -74,9 +74,8 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
-      # The runner image already has an NDK; install one only if it does not
+      # The runner image already has the Android SDK (with its licenses accepted) and an NDK.
+      # Install an NDK only if, one day, it does not.
       - name: Find the NDK
         run: |
           if [ -z "${ANDROID_NDK_HOME:-}" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
