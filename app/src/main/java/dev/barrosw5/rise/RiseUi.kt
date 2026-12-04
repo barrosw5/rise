@@ -4,6 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -28,6 +33,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
@@ -374,6 +384,48 @@ fun TopBar(onBack: () -> Unit, title: String? = null, actions: @Composable RowSc
             Box(Modifier.weight(1f))
         }
         actions()
+    }
+}
+
+// The "loading" state: a few grey blocks that breathe slowly, where the content will be.
+// It appears only if loading takes more than ~150 ms: a fast load shows nothing (no flash of
+// a skeleton that is gone before you see it). This is the one infinite animation in the app,
+// and it only runs while something is really loading.
+@Composable
+fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(150)
+        visible = true
+    }
+    if (!visible) return
+
+    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.8f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "skeletonAlpha"
+    )
+    val block = MaterialTheme.colorScheme.surfaceVariant
+    val description = appString(R.string.loading)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            // A screen reader says "Loading" instead of reading grey boxes
+            .semantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        repeat(rows) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(PanelShape)
+                    // Read inside graphicsLayer: only the drawing changes on each frame
+                    .graphicsLayer { alpha = pulse }
+                    .background(block)
+            )
+        }
     }
 }
 

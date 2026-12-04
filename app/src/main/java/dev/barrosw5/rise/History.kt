@@ -86,7 +86,7 @@ fun HistoryScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             when (val current = state) {
-                HistoryUiState.Loading -> EmptyNote(appString(R.string.loading))
+                HistoryUiState.Loading -> LoadingSkeleton()
                 is HistoryUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
                 is HistoryUiState.Ready -> {
                     if (current.workouts.isEmpty()) {

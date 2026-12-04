@@ -291,7 +291,7 @@ fun WorkoutsScreen(
         }
 
         when (val current = state) {
-            TemplatesUiState.Loading -> EmptyNote(appString(R.string.loading))
+            TemplatesUiState.Loading -> LoadingSkeleton()
             is TemplatesUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplatesUiState.Ready -> {
                 if (current.message != null) {

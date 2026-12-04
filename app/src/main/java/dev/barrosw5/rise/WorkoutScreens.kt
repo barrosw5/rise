@@ -113,7 +113,7 @@ fun HomeScreen(
         }
 
         when (val current = state) {
-            WorkoutUiState.Loading -> EmptyNote(appString(R.string.loading))
+            WorkoutUiState.Loading -> LoadingSkeleton(rows = 2)
             is WorkoutUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is WorkoutUiState.Ready -> {
                 val workout = current.workout

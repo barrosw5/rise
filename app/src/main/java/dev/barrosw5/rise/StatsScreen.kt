@@ -138,7 +138,7 @@ fun StatsScreen(
         }
 
         when (val current = state) {
-            StatsUiState.Loading -> EmptyNote(appString(R.string.loading))
+            StatsUiState.Loading -> LoadingSkeleton()
             is StatsUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is StatsUiState.Ready -> StatsContent(current.data, onOpenExercise)
         }
