@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rise</string>
+    <string name="app_name" translatable="false">Rise</string>
     <string name="loading">Loading...</string>
     <string name="error_prefix">Error: %1$s</string>
     <string name="back">&lt; Back</string>
