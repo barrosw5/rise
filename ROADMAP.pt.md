@@ -586,7 +586,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [ ] Medir antes de otimizar: o tamanho do APK (APK Analyzer) e o tempo do Início e das Estatísticas com um histórico grande. Só se algo for grande ou lento demais, agir: voltar a ativar o R8 no release (regras para o JNA e o código do UniFFI, confirmando que a app arranca) ou corrigir a consulta lenta
 - [x] Verificar a velocidade de leitura da base de dados: o separador Treinos e o catálogo de exercícios demoram um bocado a mostrar o conteúdo. Descobrir onde se perde o tempo (a consulta, carregar tudo de uma vez, traduções, imagens) antes de mudar o que quer que seja, e depois corrigir (por exemplo, uma consulta mais leve, carregar por partes, ou um estado de a carregar que apareça logo) (medido no PC com `cargo test --release perf -- --ignored --nocapture`: a abertura passou de ~22 ms para ~1 ms, porque os dados do catálogo só são copiados quando mudam, e a pesquisa deixou de levar as instruções; as imagens do catálogo vêm da Internet e podem pesar mais. Tempos no telemóvel: Logcat, etiqueta `RiseTiming`)
 - [ ] Animações e UX para dar mais vida à app (branch `feat/ui`). Ideia: movimento curto (150–300 ms), que nunca bloqueia o toque, mais expressivo só nos momentos raros (recorde, fim de treino) e quase nulo no que se repete (séries). Assinatura: "subir", com o stickman do logo a levantar
-  - [ ] `Motion.kt`: durações e molas num só sítio
+  - [x] `Motion.kt`: durações e molas num só sítio
   - [ ] Confirmar série: vibração, botão que "afunda" e visto que aparece
   - [ ] Recorde (PR): o aviso sobe com mola, o stickman levanta e vibração mais forte
   - [ ] Trocar de exercício com slide na direção certa
