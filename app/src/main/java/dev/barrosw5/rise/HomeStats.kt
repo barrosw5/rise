@@ -1,5 +1,7 @@
 package dev.barrosw5.rise
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -183,11 +191,15 @@ private fun GoalPanel(streak: StreakInfo) {
 @Composable
 private fun WeekStrip(activeDays: Set<Long>, today: Long) {
     val colors = MaterialTheme.colorScheme
+    // False for the first frame, then true: the trained days start grey and fill with the
+    // accent one after the other (see `delayMillis` below)
+    var appeared by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { appeared = true }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        for (day in today - 6..today) {
+        for ((index, day) in (today - 6..today).withIndex()) {
             // The day number is already in the user's time zone, so a UTC calendar reads it right
             val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
                 timeInMillis = day * 86_400_000L
@@ -197,6 +209,13 @@ private fun WeekStrip(activeDays: Set<Long>, today: Long) {
             ].removeSuffix(".").take(1).uppercase()
             val trained = day in activeDays
             val isToday = day == today
+            val fillSpec = tween<Color>(Motion.MEDIUM, delayMillis = index * 50)
+            val fill by animateColorAsState(
+                if (trained && appeared) colors.primary else colors.surfaceVariant, fillSpec, label = "dayFill"
+            )
+            val numberColor by animateColorAsState(
+                if (trained && appeared) colors.onPrimary else colors.onSurfaceVariant, fillSpec, label = "dayNumber"
+            )
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -211,7 +230,7 @@ private fun WeekStrip(activeDays: Set<Long>, today: Long) {
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (trained) colors.primary else colors.surfaceVariant)
+                        .background(fill)
                         // Today gets a frame, so you know where the week ends
                         .let { if (isToday) it.border(2.dp, colors.onSurface, RoundedCornerShape(8.dp)) else it },
                     contentAlignment = Alignment.Center
@@ -219,7 +238,7 @@ private fun WeekStrip(activeDays: Set<Long>, today: Long) {
                     Text(
                         calendar.get(Calendar.DAY_OF_MONTH).toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (trained) colors.onPrimary else colors.onSurfaceVariant
+                        color = numberColor
                     )
                 }
             }
