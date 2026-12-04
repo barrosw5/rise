@@ -14,7 +14,6 @@ import uniffi.rise_core.SetEntry
 import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
 import uniffi.rise_core.StoreException
-import kotlin.math.roundToLong
 
 // The three states of the workout screens. `workout` is null when nothing is in progress.
 sealed interface WorkoutUiState {
@@ -51,7 +50,7 @@ class WorkoutViewModel(
 
 
     // Step of the + and - buttons for the weight (chosen in the Profile)
-    val weightStepKg: StateFlow<Double> = settings.weightStepKg
+    val weightStep: StateFlow<Double> = settings.weightStep
 
     private val _state = MutableStateFlow<WorkoutUiState>(WorkoutUiState.Loading)
     val state: StateFlow<WorkoutUiState> = _state.asStateFlow()
@@ -237,13 +236,13 @@ class WorkoutViewModel(
         val reps = repsText.trim().toUIntOrNull()
         val seconds = secondsText.trim().toUIntOrNull()
         // Accepts 22.5 and 22,5
-        val kg = weightText.trim().replace(',', '.').toDoubleOrNull()
+        val weight = weightText.trim().replace(',', '.').toDoubleOrNull()
 
         return when (logType) {
             LogType.WEIGHT_REPS -> {
-                if (kg == null || kg < 0 || reps == null) return null
-                // Rust stores whole grams, so 22.5 kg becomes 22500
-                SetValue.WeightReps((kg * 1000).roundToLong().toUInt(), reps)
+                if (weight == null || weight < 0 || reps == null) return null
+                // Rust stores whole grams, so 22.5 kg becomes 22500 (the unit is the one in use)
+                SetValue.WeightReps(unitToGrams(weight).toUInt(), reps)
             }
             LogType.REPS_ONLY -> reps?.let { SetValue.RepsOnly(it) }
             LogType.TIME -> seconds?.let { SetValue.Time(it) }

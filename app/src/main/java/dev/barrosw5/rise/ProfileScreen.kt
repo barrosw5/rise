@@ -84,7 +84,8 @@ fun ProfileScreen(
     val state by viewModel.state.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val accent by viewModel.accent.collectAsState()
-    val weightStep by viewModel.weightStepKg.collectAsState()
+    val weightStep by viewModel.weightStep.collectAsState()
+    val weightUnit by viewModel.weightUnit.collectAsState()
     val language by viewModel.language.collectAsState()
     val restSeconds by viewModel.defaultRestSeconds.collectAsState()
     val weeklyGoal by viewModel.weeklyGoalDays.collectAsState()
@@ -108,7 +109,9 @@ fun ProfileScreen(
             weightStep = weightStep,
             language = language,
             onLanguageChange = viewModel::setLanguage,
-            onWeightStepChange = viewModel::setWeightStepKg,
+            onWeightStepChange = viewModel::setWeightStep,
+            weightUnit = weightUnit,
+            onWeightUnitChange = viewModel::setWeightUnit,
             restSeconds = restSeconds,
             onRestSecondsChange = viewModel::setDefaultRestSeconds,
             weeklyGoal = weeklyGoal,
@@ -142,6 +145,8 @@ private fun ProfileContent(
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     onWeightStepChange: (Double) -> Unit,
+    weightUnit: WeightUnit,
+    onWeightUnitChange: (WeightUnit) -> Unit,
     restSeconds: Int,
     onRestSecondsChange: (Int) -> Unit,
     weeklyGoal: Int,
@@ -265,13 +270,24 @@ private fun ProfileContent(
         // ---- How a workout behaves
         SectionHeader(appString(R.string.training_settings))
         Panel {
-            // Used by the + and - buttons when you log a set
-            FieldLabel(appString(R.string.weight_step_title))
+            // Weights are saved in grams, so changing this only changes how they are shown
+            FieldLabel(appString(R.string.weight_unit_title))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf(1.0, 1.25, 2.5, 5.0).forEach { step ->
+                WeightUnit.entries.forEach { unit ->
+                    Pill(unit.code, weightUnit == unit, { onWeightUnitChange(unit) })
+                }
+            }
+            // Used by the + and - buttons when you log a set
+            FieldLabel(appString(R.string.weight_step_title, weightUnit.code))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val steps = if (weightUnit == WeightUnit.KG) listOf(1.0, 1.25, 2.5, 5.0) else listOf(2.5, 5.0, 10.0)
+                steps.forEach { step ->
                     Pill(formatNumber(step), weightStep == step, { onWeightStepChange(step) })
                 }
             }
@@ -375,7 +391,7 @@ private fun ProfileContent(
                 OutlinedTextField(
                     value = weightText,
                     onValueChange = { weightText = it },
-                    label = { Text(appString(R.string.weight_in_kg)) },
+                    label = { Text(appString(R.string.weight_in_unit, Units.weight.code)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
@@ -400,7 +416,7 @@ private fun ProfileContent(
                     if (index > 0) Hairline()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "${formatKg(entry.weightGrams)} kg",
+                            formatWeight(entry.weightGrams),
                             style = MaterialTheme.typography.titleMedium,
                             color = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
@@ -649,9 +665,6 @@ private fun accentName(accent: Accent): String = appString(
         Accent.MONO -> R.string.accent_mono
     }
 )
-
-// 72500 grams -> "72.5"
-private fun formatKg(grams: UInt): String = "%.1f".format(grams.toDouble() / 1000)
 
 // Epoch seconds (UTC) -> a date in the phone's language and time zone
 private fun formatDate(epochSeconds: Long): String =

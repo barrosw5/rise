@@ -16,7 +16,6 @@ import uniffi.rise_core.Sex
 import uniffi.rise_core.StoreException
 import uniffi.rise_core.UserProfile
 import java.io.IOException
-import kotlin.math.roundToLong
 
 sealed interface ProfileUiState {
     data object Loading : ProfileUiState
@@ -46,9 +45,13 @@ class ProfileViewModel(
 
     fun setAccent(accent: Accent) = settings.setAccent(accent)
 
-    val weightStepKg: StateFlow<Double> = settings.weightStepKg
+    val weightStep: StateFlow<Double> = settings.weightStep
 
-    fun setWeightStepKg(step: Double) = settings.setWeightStepKg(step)
+    fun setWeightStep(step: Double) = settings.setWeightStep(step)
+
+    val weightUnit: StateFlow<WeightUnit> = settings.weightUnit
+
+    fun setWeightUnit(unit: WeightUnit) = settings.setWeightUnit(unit)
 
     val language: StateFlow<AppLanguage> = settings.language
 
@@ -84,17 +87,19 @@ class ProfileViewModel(
         }
     }
 
-    fun addBodyWeight(kgText: String) {
-        // Accepts both 72.5 and 72,5
-        val kg = kgText.trim().replace(',', '.').toDoubleOrNull()
-        if (kg == null || kg <= 0.0 || kg > 500.0) {
-            viewModelScope.launch { refresh(appString(R.string.weight_example)) }
+    fun addBodyWeight(weightText: String) {
+        // Accepts both 72.5 and 72,5, in the unit chosen in the Profile
+        val value = weightText.trim().replace(',', '.').toDoubleOrNull()
+        // Rust stores whole grams, so 72.5 kg becomes 72500. Up to 500 kg (about 1100 lb).
+        val grams = value?.let { unitToGrams(it) }
+        if (grams == null || grams <= 0 || grams > 500_000) {
+            viewModelScope.launch {
+                refresh(appString(R.string.weight_example, Units.weight.code))
+            }
             return
         }
 
-        // Rust stores whole grams, so 72.5 kg becomes 72500
-        val grams = (kg * 1000).roundToLong().toUInt()
-        write(appString(R.string.weight_saved)) { repository.addBodyWeight(grams) }
+        write(appString(R.string.weight_saved)) { repository.addBodyWeight(grams.toUInt()) }
     }
 
     // Erases the workouts, routines, profile and weights. Theme and language stay.

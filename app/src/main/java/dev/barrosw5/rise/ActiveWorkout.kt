@@ -60,7 +60,7 @@ fun WorkoutScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsState()
-    val weightStep by viewModel.weightStepKg.collectAsState()
+    val weightStep by viewModel.weightStep.collectAsState()
     val restEndsAt by viewModel.restEndsAtMs.collectAsState()
     val restTotal by viewModel.restTotalMs.collectAsState()
     RefreshOnResume(viewModel::refresh)
@@ -121,10 +121,10 @@ fun WorkoutScreen(
 private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
     val (label, now, before) = when (record.kind) {
         RecordKind.WEIGHT -> Triple(
-            R.string.pr_weight, formatKgGrams(record.value), formatKgGrams(record.previous)
+            R.string.pr_weight, formatWeight(record.value), formatWeight(record.previous)
         )
         RecordKind.ONE_REP_MAX -> Triple(
-            R.string.pr_1rm, formatKgGrams(record.value), formatKgGrams(record.previous)
+            R.string.pr_1rm, formatWeight(record.value), formatWeight(record.previous)
         )
         RecordKind.REPS -> Triple(
             R.string.pr_reps, record.value.toString(), record.previous.toString()
@@ -410,7 +410,7 @@ private fun ExercisePage(
             if (!done) {
                 when (item.logType) {
                     LogType.WEIGHT_REPS -> {
-                        NumberField(appString(R.string.weight_kg), weight, step = weightStep, decimal = true) {
+                        NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
                             weight = it
                         }
                         NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }

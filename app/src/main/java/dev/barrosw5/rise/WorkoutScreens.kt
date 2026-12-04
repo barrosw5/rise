@@ -320,7 +320,7 @@ fun EditSetDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (logType) {
                     LogType.WEIGHT_REPS -> {
-                        NumberField(appString(R.string.weight_kg), weight, step = weightStep, decimal = true) {
+                        NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
                             weight = it
                         }
                         NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
@@ -400,7 +400,7 @@ private fun StepSquare(icon: ImageVector, onClick: () -> Unit) {
 // Starting values for the fields, taken from the previous set (if any)
 fun initialWeight(last: SetEntry?): String =
     when (val v = last?.value) {
-        is SetValue.WeightReps -> formatNumber(v.weightGrams.toDouble() / 1000)
+        is SetValue.WeightReps -> weightFieldText(v.weightGrams)
         else -> ""
     }
 
@@ -420,7 +420,7 @@ fun initialSeconds(last: SetEntry?): String =
 // Just the numbers of a set: "20 kg x 10", "12 reps", "45 s"
 private fun describeValue(set: SetEntry): String =
     when (val v = set.value) {
-        is SetValue.WeightReps -> "${formatNumber(v.weightGrams.toDouble() / 1000)} kg × ${v.reps}"
+        is SetValue.WeightReps -> "${weightFieldText(v.weightGrams)} ${Units.weight.code} × ${v.reps}"
         is SetValue.RepsOnly -> appString(R.string.reps_count, v.reps.toInt())
         is SetValue.Time -> formatDuration(v.durationSeconds.toInt())
     }
@@ -429,7 +429,7 @@ private fun describeValue(set: SetEntry): String =
 fun describeSet(set: SetEntry): String {
     val warm = if (set.setType == SetType.WARM_UP) appString(R.string.warm_up_paren) + " " else ""
     val text = when (val v = set.value) {
-        is SetValue.WeightReps -> "${formatNumber(v.weightGrams.toDouble() / 1000)} kg x ${v.reps}"
+        is SetValue.WeightReps -> "${weightFieldText(v.weightGrams)} ${Units.weight.code} x ${v.reps}"
         is SetValue.RepsOnly -> appString(R.string.reps_count, v.reps.toInt())
         is SetValue.Time -> formatDuration(v.durationSeconds.toInt())
     }

@@ -172,7 +172,7 @@ private fun OverviewRow(item: TemplateItem, onClick: () -> Unit) {
         add(if (timed) formatDuration(value) else appString(R.string.reps_count, value))
         // Only weighted exercises have a weight, and only once it was done before
         item.lastWeightGrams?.takeIf { item.logType == LogType.WEIGHT_REPS }?.let {
-            add(appString(R.string.overview_weight, formatNumber(it / 1000.0)))
+            add(appString(R.string.overview_weight, weightFieldText(it.toUInt()), Units.weight.code))
         }
     }
 
