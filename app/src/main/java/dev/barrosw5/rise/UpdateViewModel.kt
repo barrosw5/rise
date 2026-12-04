@@ -81,6 +81,19 @@ class UpdateViewModel(
         }
     }
 
+    private val _notes = MutableStateFlow<ReleaseNotesState>(ReleaseNotesState.Idle)
+    val notes: StateFlow<ReleaseNotesState> = _notes.asStateFlow()
+
+    // Loads the list of releases (when the user opens it, or taps again after a failure)
+    fun loadNotes() {
+        if (_notes.value is ReleaseNotesState.Loading || _notes.value is ReleaseNotesState.Loaded) return
+        _notes.value = ReleaseNotesState.Loading
+        viewModelScope.launch {
+            val list = repository.fetchReleaseNotes(appString(R.string.language_code))
+            _notes.value = if (list == null) ReleaseNotesState.Failed else ReleaseNotesState.Loaded(list)
+        }
+    }
+
     // Downloads the APK of the newer release. Also used to try again after a failure.
     fun download() {
         val current = _state.value

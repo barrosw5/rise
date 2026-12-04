@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -48,6 +49,40 @@ class UpdateRepository {
             null
         } catch (e: JSONException) {
             // The answer was not the JSON we expected
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    // Every published release, newest first, for the "Release notes" list. Null when there is no
+    // network or the answer is not usable. `language` ("pt" or "en") picks the text of each one.
+    suspend fun fetchReleaseNotes(language: String): List<ReleaseNote>? = withContext(Dispatchers.IO) {
+        val connection = URL(RELEASES_URL).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                return@withContext null
+            }
+            val array = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+            buildList {
+                for (i in 0 until array.length()) {
+                    val json = array.getJSONObject(i)
+                    if (json.optBoolean("draft")) continue
+                    add(
+                        ReleaseNote(
+                            tag = json.getString("tag_name"),
+                            title = json.optString("name"),
+                            body = releaseBodyFor(json.optString("body"), language),
+                        )
+                    )
+                }
+            }
+        } catch (e: IOException) {
+            null
+        } catch (e: JSONException) {
             null
         } finally {
             connection.disconnect()
@@ -119,6 +154,7 @@ class UpdateRepository {
 
     private companion object {
         const val LATEST_RELEASE_URL = "https://api.github.com/repos/barrosw5/rise/releases/latest"
+        const val RELEASES_URL = "https://api.github.com/repos/barrosw5/rise/releases?per_page=30"
         const val TIMEOUT_MS = 5_000
         // While downloading, the connection may pause longer between pieces
         const val DOWNLOAD_TIMEOUT_MS = 20_000
