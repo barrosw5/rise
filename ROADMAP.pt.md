@@ -594,7 +594,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Transições entre ecrãs (tabs com fade, páginas com slide)
   - [x] Gesto de voltar com pré-visualização (predictive back)
   - [x] Barra inferior: o indicador desliza entre separadores
-  - [ ] Barras e meta semanal crescem ao abrir o ecrã
+  - [x] Barras e meta semanal crescem ao abrir o ecrã
   - [ ] Números dos cartões de estatísticas contam até ao valor
   - [ ] Gráficos desenham-se ao abrir
   - [ ] Dias da semana preenchem em cascata

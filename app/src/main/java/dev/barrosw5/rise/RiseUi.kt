@@ -3,6 +3,7 @@ package dev.barrosw5.rise
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
@@ -291,6 +293,11 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, accent
 fun MeterBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 8.dp) {
     val fill = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.surfaceVariant
+    // The bar grows from empty to its value when it first appears, and glides to a new value
+    // when the number changes. The Animatable is read only while drawing (inside Canvas), so
+    // each frame redraws the bar and does not compose anything again.
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(fraction) { shown.animateTo(fraction.coerceIn(0f, 1f), Motion.long()) }
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -298,7 +305,7 @@ fun MeterBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 8.dp) 
     ) {
         val radius = CornerRadius(size.height / 2, size.height / 2)
         drawRoundRect(color = track, cornerRadius = radius)
-        val width = size.width * fraction.coerceIn(0f, 1f)
+        val width = size.width * shown.value
         if (width > 0f) {
             // Never thinner than its own height, so a small value is still a visible dot
             drawRoundRect(
