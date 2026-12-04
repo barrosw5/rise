@@ -1,6 +1,14 @@
 package dev.barrosw5.rise
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -94,6 +103,33 @@ private val tabs = listOf(
     Tab(Routes.PROFILE, R.string.tab_profile, RiseIcons.Person)
 )
 
+private val tabRoutes = tabs.map { it.route }.toSet()
+
+// True when the move is from one tab to another (not into or out of a page)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() =
+    initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
+
+// How screens enter and leave. Tabs are siblings, so they only fade. A page opened from a tab
+// slides in from the right by a quarter of the width (short and light, not a full-screen
+// swipe) and slides back out when you return. The leaving screen fades quickly and the new one
+// fades in a moment later, so the two never overlap in a muddle.
+private val screenEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    val fade = fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
+    if (isTabSwitch()) fade else fade + slideInHorizontally(Motion.medium()) { it / 4 }
+}
+private val screenExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    val fade = fadeOut(tween(100))
+    if (isTabSwitch()) fade else fade + slideOutHorizontally(Motion.medium()) { -it / 8 }
+}
+private val screenPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    val fade = fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
+    if (isTabSwitch()) fade else fade + slideInHorizontally(Motion.medium()) { -it / 8 }
+}
+private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    val fade = fadeOut(tween(100))
+    if (isTabSwitch()) fade else fade + slideOutHorizontally(Motion.medium()) { it / 4 }
+}
+
 // The root of the app: bottom bar + the screen of the current route.
 // `incomingFile` is a routine file that another app asked to open with this one.
 @Composable
@@ -149,7 +185,11 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = screenEnter,
+            exitTransition = screenExit,
+            popEnterTransition = screenPopEnter,
+            popExitTransition = screenPopExit
         ) {
             composable(Routes.HOME) {
                 // Screens receive plain lambdas, not the navController

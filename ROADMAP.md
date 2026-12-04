@@ -592,7 +592,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
   - [x] Switch exercise with a slide in the right direction
   - [x] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends
-  - [ ] Screen transitions (tabs fade, pages slide)
+  - [x] Screen transitions (tabs fade, pages slide)
   - [ ] Predictive back gesture
   - [ ] Bottom bar: the indicator slides between tabs
   - [ ] Bars and weekly goal grow when a screen opens

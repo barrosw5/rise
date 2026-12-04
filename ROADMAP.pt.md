@@ -591,7 +591,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Recorde (PR): o aviso sobe com mola, o stickman levanta e vibração mais forte
   - [x] Trocar de exercício com slide na direção certa
   - [x] Exercício ↔ descanso com fade; anel suave e vibração no fim do descanso
-  - [ ] Transições entre ecrãs (tabs com fade, páginas com slide)
+  - [x] Transições entre ecrãs (tabs com fade, páginas com slide)
   - [ ] Gesto de voltar com pré-visualização (predictive back)
   - [ ] Barra inferior: o indicador desliza entre separadores
   - [ ] Barras e meta semanal crescem ao abrir o ecrã
