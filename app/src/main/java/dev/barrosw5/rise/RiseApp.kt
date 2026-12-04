@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +15,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -428,42 +434,63 @@ fun BackButton(onBack: () -> Unit, title: String? = null) {
 @Composable
 private fun RiseBottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
     Column(modifier = Modifier.background(colors.background)) {
         Hairline()
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .height(64.dp)
         ) {
-            tabs.forEach { tab ->
-                val selected = tab.route == currentRoute
-                val tint = if (selected) colors.primary else colors.onSurfaceVariant
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelect(tab.route) },
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
+            val tabWidth = maxWidth / tabs.size
+            val lineWidth = 28.dp
+            // The line slides to the open tab with a soft spring instead of jumping
+            val lineX by animateDpAsState(
+                targetValue = tabWidth * selectedIndex + (tabWidth - lineWidth) / 2,
+                animationSpec = Motion.rise(),
+                label = "tabLine"
+            )
+            Row(modifier = Modifier.fillMaxSize()) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = index == selectedIndex
+                    // The colour fades from one tab to the other
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) colors.primary else colors.onSurfaceVariant,
+                        animationSpec = Motion.short(),
+                        label = "tabTint"
+                    )
+                    Column(
                         modifier = Modifier
-                            .width(28.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
-                            .background(if (selected) colors.primary else Color.Transparent)
-                    )
-                    Box(Modifier.weight(1f))
-                    Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-                    Text(
-                        appString(tab.label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tint,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Box(Modifier.weight(1f))
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable { onSelect(tab.route) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Keeps the icon where it was when the line was part of each tab
+                        Box(Modifier.height(3.dp))
+                        Box(Modifier.weight(1f))
+                        Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                        Text(
+                            appString(tab.label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tint,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Box(Modifier.weight(1f))
+                    }
                 }
             }
+            // One line for the whole bar. `offset { }` with a lambda moves it while drawing,
+            // without composing the bar again on every frame of the animation.
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(lineX.roundToPx(), 0) }
+                    .width(lineWidth)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                    .background(colors.primary)
+            )
         }
     }
 }
