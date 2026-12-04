@@ -71,17 +71,25 @@ class WorkoutViewModel(
         _newRecord.value = null
     }
 
+    // The notice whose celebration (haptic and bounce) already played. It lives here, and not
+    // in the screen, because the screen is built again after every rest. Compared by identity
+    // (===), so two notices with the same numbers are still different notices.
+    private var celebratedNotice: NewRecordNotice? = null
+
+    fun hasCelebrated(notice: NewRecordNotice): Boolean = celebratedNotice === notice
+
+    fun markCelebrated(notice: NewRecordNotice) {
+        celebratedNotice = notice
+    }
+
     // Asks Rust if this set broke a record; the most important one is shown
     private suspend fun announceRecords(setId: Long, workoutExerciseId: Long) {
         val records = repository.newRecords(setId)
         // All of them go to the summary shown when the workout ends; only the most important
         // one is announced right now
-        sessionRecords += records.map { SessionRecord(setId, workoutExerciseId, it) }
+        WorkoutSummaryHandoff.records += records.map { SessionRecord(setId, workoutExerciseId, it) }
         _newRecord.value = records.firstOrNull()?.let { NewRecordNotice(workoutExerciseId, it) }
     }
-
-    // Every record broken since this screen opened, in the order they happened
-    private val sessionRecords = mutableListOf<SessionRecord>()
 
     // Reads the workout again from Rust. Screens call it every time they come back into view.
     fun refresh() {
@@ -204,9 +212,6 @@ class WorkoutViewModel(
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
         write(onSuccess = {
             restTimer.cancel()
-            // This ViewModel is gone once the summary opens, so the records travel in a holder
-            WorkoutSummaryHandoff.records = sessionRecords.toList()
-            sessionRecords.clear()
             clearNotices()
             onFinished(workout.id)
         }) { repository.finishWorkout(workout.id) }

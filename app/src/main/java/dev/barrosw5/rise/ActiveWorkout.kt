@@ -134,15 +134,19 @@ fun WorkoutScreen(
 
 // The "New PR!" panel: which record, the new number and the old one
 @Composable
-private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
+private fun RecordNotice(record: BrokenRecord, celebrate: Boolean, onDismiss: () -> Unit) {
     val (label, now, before) = recordParts(record)
     // A rare, happy moment, so it gets the bouncy spring and a stronger haptic. The stickman
     // of the logo lifts: it starts lower and smaller and springs up into place.
     val haptic = LocalHapticFeedback.current
-    val lift = remember { Animatable(0f) }
+    // When this notice was already celebrated (the page was rebuilt after a rest, or you came
+    // back to this exercise), it just sits there: no buzz and no bounce the second time.
+    val lift = remember { Animatable(if (celebrate) 0f else 1f) }
     LaunchedEffect(Unit) {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        lift.animateTo(1f, Motion.celebrate())
+        if (celebrate) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            lift.animateTo(1f, Motion.celebrate())
+        }
     }
     Panel(highlighted = true, onClick = onDismiss, padding = 12.dp) {
         Row(
@@ -456,7 +460,11 @@ private fun ExercisePage(
                 // animateContentSize makes the block glide to its new height when a set is
                 // deleted, instead of the rows below jumping up. (The sets are a plain Column,
                 // not a lazy list, so a deleted row cannot play its own exit animation.)
-                Column(modifier = Modifier.animateContentSize(Motion.medium())) {
+                Column(
+                    modifier = Modifier.animateContentSize(Motion.medium()),
+                    // The same gap the outer column puts between its children
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Hairline()
                     // The sets that were already there when the page opened just show; a set you
                     // confirm now rises into place
@@ -474,11 +482,15 @@ private fun ExercisePage(
                 Text(message, color = MaterialTheme.colorScheme.error)
             }
             // "New PR!", only on the exercise where it happened. Tap it to dismiss.
-            newRecord?.takeIf { it.workoutExerciseId == item.id }?.let {
+            newRecord?.takeIf { it.workoutExerciseId == item.id }?.let { notice ->
+                // Asked once per notice. The ViewModel remembers which notice already played,
+                // because this page is built again after every rest.
+                val celebrate = remember(notice) { !viewModel.hasCelebrated(notice) }
+                LaunchedEffect(notice) { viewModel.markCelebrated(notice) }
                 // `key` makes a second record on the same exercise play the entrance again
-                key(it) {
-                    RiseIn {
-                        RecordNotice(it.record, onDismiss = viewModel::dismissNewRecord)
+                key(notice) {
+                    RiseIn(animate = celebrate) {
+                        RecordNotice(notice.record, celebrate, onDismiss = viewModel::dismissNewRecord)
                     }
                 }
             }

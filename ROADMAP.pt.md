@@ -604,7 +604,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] A carregar com esqueleto (shimmer) só se demorar
   - [x] Estados vazios com o stickman e uma ação clara
   - [x] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
-  - [x] Resumo do treino ao terminar (duração, exercícios, séries e recordes). O volume fica de fora: é uma regra do Rust (aquecimentos, halteres) e ainda não há uma função que o dê por treino
+  - [x] Resumo do treino ao terminar (duração, exercícios, séries e recordes). O volume fica de fora: é uma regra do Rust (aquecimentos, halteres) e ainda não há uma função que o dê por treino. Os recordes vêm dos avisos "Novo PR!" dados durante o treino (o Rust compara cada série com todas as outras, por isso não dá para os recalcular depois); perdem-se se o Android fechar a app a meio do treino
   - [x] Acessibilidade: separadores da barra inferior com `Role.Tab`
   - [ ] Elementos partilhados (cartão → detalhe): adiado de propósito. Os ecrãs de destino carregam os dados de forma assíncrona (o título só aparece depois), por isso o elemento partilhado não existiria no primeiro frame e a transição não aconteceria. Para funcionar era preciso levar o nome na rota, e isso mexe na navegação
   - [ ] Verificar no telemóvel: fluidez, bateria e animações desligadas no sistema

@@ -605,7 +605,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Loading skeleton (shimmer), only if it takes long
   - [x] Empty states with the stickman and a clear action
   - [x] Small details: animated colours on `Pill` and buttons, a pressed state
-  - [x] Workout summary when finishing (time, exercises, sets and records). Volume is left out: it is a Rust rule (warm-ups, dumbbells) and there is no function that gives it per workout yet
+  - [x] Workout summary when finishing (time, exercises, sets and records). Volume is left out: it is a Rust rule (warm-ups, dumbbells) and there is no function that gives it per workout yet. The records come from the "New PR!" notices given during the workout (Rust compares each set with all the others, so they cannot be recalculated afterwards); they are lost if Android kills the app in the middle of a workout
   - [x] Accessibility: bottom bar tabs with `Role.Tab`
   - [ ] Shared elements (card → detail): postponed on purpose. The destination screens load their data asynchronously (the title only appears later), so the shared element would not exist in the first frame and the transition would not play. To work, the name would have to travel in the route, which changes the navigation
   - [ ] Check on the phone: smoothness, battery and system animations turned off

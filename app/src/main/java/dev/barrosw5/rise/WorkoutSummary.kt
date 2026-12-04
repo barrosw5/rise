@@ -45,8 +45,12 @@ import uniffi.rise_core.Workout
 // records Rust reported when each set was confirmed). It does not calculate any rule.
 // ---------------------------------------------------------------------------
 
-// The workout screen and its ViewModel are gone by the time the summary opens, so the records
-// of that workout wait here for a moment. The summary takes them and empties this.
+// The records broken while you train. They are kept here, and not in the workout's ViewModel,
+// because that ViewModel is gone by the time the summary opens, and is also rebuilt if you
+// leave the workout and come back with "Continue". The summary takes them and empties this.
+// The list is lost if Android kills the app in the middle of a workout (then the summary just
+// has no records). Records of an abandoned workout are harmless: the summary only shows the
+// ones whose set is in the workout it is about.
 object WorkoutSummaryHandoff {
     var records: List<SessionRecord> = emptyList()
 }
@@ -80,7 +84,7 @@ class WorkoutSummaryViewModel(
 
     init {
         // Taken once, here, so opening the page again later does not show old records
-        val handedOver = WorkoutSummaryHandoff.records
+        val handedOver = WorkoutSummaryHandoff.records.toList()
         WorkoutSummaryHandoff.records = emptyList()
         viewModelScope.launch {
             _state.value = try {
