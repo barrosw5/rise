@@ -40,6 +40,8 @@ private val ShareBlue = Color(0xFF4DA3FF)
 // A big Start button at the bottom; edit and delete live in the three-dot menu.
 @Composable
 fun TemplateOverviewScreen(
+    // The routine shown: its title is shared with the card you came from (see SharedElements.kt)
+    templateId: Long,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onOpenExercise: (String) -> Unit,
@@ -61,7 +63,14 @@ fun TemplateOverviewScreen(
     val openedLoading = remember { state is TemplateEditorUiState.Loading }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TopBar(onBack = onBack, title = detail?.template?.name) {
+        // Before the data arrives, the name saved when the card was tapped is shown, so the
+        // title already exists in the first frame and can fly in from the card
+        val sharedKey = "routine-$templateId"
+        TopBar(
+            onBack = onBack,
+            title = detail?.template?.name ?: SharedHints.get(sharedKey),
+            titleModifier = Modifier.sharedBoundsOf(sharedKey)
+        ) {
             if (detail != null) {
                 Box {
                     IconAction(RiseIcons.MoreVertical, appString(R.string.more_options), { menuOpen = true })

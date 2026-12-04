@@ -1,7 +1,10 @@
 package dev.barrosw5.rise
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
@@ -39,6 +42,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,7 +56,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -123,31 +129,71 @@ private val tabRoutes = tabs.map { it.route }.toSet()
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() =
     initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
 
+// The pages that share an element with the page they open or come back to (see
+// SharedElements.kt): a routine card and its overview, a catalogue row and the exercise page,
+// a history card and its workout. Between two of them the page must not slide: the shared
+// title or picture does the moving, and the rest only fades, or both movements would fight.
+private val sharedRoutes = setOf(
+    Routes.WORKOUTS, Routes.TEMPLATE_VIEW,
+    Routes.EXERCISES, Routes.PICK_EXERCISE, Routes.REPLACE_EXERCISE, Routes.TEMPLATE_PICK,
+    Routes.EXERCISE_DETAIL,
+    Routes.HISTORY, Routes.HISTORY_DETAIL
+)
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isSharedMove() =
+    initialState.destination.route in sharedRoutes && targetState.destination.route in sharedRoutes
+
+// Like `composable`, but the page also hands over its `AnimatedContentScope`, so its elements
+// can be shared with the next page (see SharedElements.kt)
+private fun NavGraphBuilder.sharedComposable(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit
+) {
+    composable(route, arguments) { entry ->
+        CompositionLocalProvider(LocalNavVisibilityScope provides this) {
+            content(entry)
+        }
+    }
+}
+
 // How screens enter and leave. Tabs are siblings, so they only fade. A page opened from a tab
 // slides in from the right by a quarter of the width (short and light, not a full-screen
 // swipe) and slides back out when you return. The leaving screen fades quickly and the new one
 // fades in a moment later, so the two never overlap in a muddle.
 private val screenEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
     val fade = fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
-    if (isTabSwitch()) fade else fade + slideInHorizontally(Motion.medium()) { it / 4 }
+    if (isTabSwitch() || isSharedMove()) fade else fade + slideInHorizontally(Motion.medium()) { it / 4 }
 }
 private val screenExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
     val fade = fadeOut(tween(100))
-    if (isTabSwitch()) fade else fade + slideOutHorizontally(Motion.medium()) { -it / 8 }
+    if (isTabSwitch() || isSharedMove()) fade else fade + slideOutHorizontally(Motion.medium()) { -it / 8 }
 }
 private val screenPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
     val fade = fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
-    if (isTabSwitch()) fade else fade + slideInHorizontally(Motion.medium()) { -it / 8 }
+    if (isTabSwitch() || isSharedMove()) fade else fade + slideInHorizontally(Motion.medium()) { -it / 8 }
 }
 private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
     val fade = fadeOut(tween(100))
-    if (isTabSwitch()) fade else fade + slideOutHorizontally(Motion.medium()) { it / 4 }
+    if (isTabSwitch() || isSharedMove()) fade else fade + slideOutHorizontally(Motion.medium()) { it / 4 }
 }
 
-// The root of the app: bottom bar + the screen of the current route.
-// `incomingFile` is a routine file that another app asked to open with this one.
+// The root of the app. The layout around it is what lets a title or a picture fly from one
+// page to the next (see SharedElements.kt); everything else is in RiseAppContent.
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
+    SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            RiseAppContent(incomingFile, onIncomingHandled)
+        }
+    }
+}
+
+// Bottom bar + the screen of the current route.
+// `incomingFile` is a routine file that another app asked to open with this one.
+@Composable
+private fun RiseAppContent(incomingFile: Uri?, onIncomingHandled: () -> Unit) {
     // Remembers the stack of screens the user has visited (for the back button)
     val navController = rememberNavController()
 
@@ -216,7 +262,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     onOpenStats = { openTab(Routes.STATS) }
                 )
             }
-            composable(Routes.WORKOUTS) {
+            sharedComposable(Routes.WORKOUTS) {
                 WorkoutsScreen(
                     onOpenTemplate = { navController.navigate(Routes.templateView(it)) },
                     onEditTemplate = { navController.navigate(Routes.templateEditor(it)) },
@@ -257,7 +303,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     }
                 )
             }
-            composable(Routes.EXERCISES) {
+            sharedComposable(Routes.EXERCISES) {
                 Column {
                     BackButton(
                         onBack = { navController.popBackStack() },
@@ -268,13 +314,13 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     )
                 }
             }
-            composable(
+            sharedComposable(
                 route = Routes.EXERCISE_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) {
+            ) { entry ->
                 Column {
                     BackButton(onBack = { navController.popBackStack() })
-                    ExerciseDetailScreen()
+                    ExerciseDetailScreen(exerciseId = entry.arguments?.getString("id") ?: "")
                 }
             }
             composable(Routes.WORKOUT) {
@@ -301,17 +347,18 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
             ) {
                 WorkoutSummaryScreen(onDone = { navController.popBackStack() })
             }
-            composable(Routes.HISTORY) {
+            sharedComposable(Routes.HISTORY) {
                 HistoryScreen(
                     onBack = { navController.popBackStack() },
                     onOpenWorkout = { navController.navigate(Routes.historyDetail(it)) }
                 )
             }
-            composable(
+            sharedComposable(
                 route = Routes.HISTORY_DETAIL,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
-            ) {
+            ) { entry ->
                 PastWorkoutScreen(
+                    workoutId = entry.arguments?.getLong("id") ?: 0L,
                     onBack = { navController.popBackStack() },
                     onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
                     // The repeated workout replaces this page, so finishing returns to the list
@@ -322,12 +369,13 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     }
                 )
             }
-            composable(
+            sharedComposable(
                 route = Routes.TEMPLATE_VIEW,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) { entry ->
                 val templateId = entry.arguments?.getLong("id") ?: 0L
                 TemplateOverviewScreen(
+                    templateId = templateId,
                     onBack = { navController.popBackStack() },
                     onEdit = { navController.navigate(Routes.templateEditor(templateId)) },
                     onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
@@ -355,7 +403,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     )
                 }
             }
-            composable(
+            sharedComposable(
                 route = Routes.TEMPLATE_PICK,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) {
@@ -385,7 +433,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     )
                 }
             }
-            composable(
+            sharedComposable(
                 route = Routes.REPLACE_EXERCISE,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) { entry ->
@@ -414,7 +462,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     )
                 }
             }
-            composable(Routes.PICK_EXERCISE) {
+            sharedComposable(Routes.PICK_EXERCISE) {
                 // The workout screen is still on the back stack, so we borrow ITS ViewModel.
                 // That way the pick is saved by the same object that shows the workout.
                 val workoutEntry = remember(it) { navController.getBackStackEntry(Routes.WORKOUT) }

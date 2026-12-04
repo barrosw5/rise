@@ -152,21 +152,56 @@ class ExerciseDetailViewModel(
 
 @Composable
 fun ExerciseDetailScreen(
+    // The exercise shown: its name and picture are shared with the row you came from
+    // (see SharedElements.kt)
+    exerciseId: String,
     modifier: Modifier = Modifier,
     viewModel: ExerciseDetailViewModel = viewModel(factory = ExerciseDetailViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
-    // True when the page opened before its data arrived: then the content fades in
+    // True when the page opened before its data arrived: then the content fades in, unless
+    // the name and picture were already on screen from the row that was tapped (they stay)
+    val hinted = remember { SharedHints.get("exercise-name-$exerciseId") != null }
     val openedLoading = remember { state is ExerciseDetailUiState.Loading }
 
     when (val current = state) {
-        // Nothing to show: the data arrives in a blink and then fades in
-        ExerciseDetailUiState.Loading -> Unit
+        // Only the name and the picture of the row that was tapped, if there was one: they are
+        // what flies in, and the rest of the page fills in under them
+        ExerciseDetailUiState.Loading -> ExerciseDetailHeader(exerciseId, modifier)
         is ExerciseDetailUiState.Error ->
             Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ExerciseDetailUiState.Ready ->
-            ExerciseDetailContent(current, viewModel, modifier.fadeInIf(openedLoading))
+            ExerciseDetailContent(current, viewModel, modifier.fadeInIf(openedLoading && !hinted))
+    }
+}
+
+// The top of the page while the data is still loading: what the tapped row already told us
+// (the name and the first picture), in the same place and size as in the finished page, so
+// the shared elements have something to fly to in the very first frame.
+@Composable
+private fun ExerciseDetailHeader(exerciseId: String, modifier: Modifier = Modifier) {
+    val name = SharedHints.get("exercise-name-$exerciseId") ?: return
+    val image = SharedHints.get("exercise-image-$exerciseId")
+    Column(
+        modifier = modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            name,
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.sharedBoundsOf("exercise-name-$exerciseId")
+        )
+        if (image != null) {
+            ExerciseImage(
+                path = image,
+                modifier = Modifier
+                    .sharedElementOf("exercise-image-$exerciseId")
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .clip(PanelShape)
+            )
+        }
     }
 }
 
@@ -196,7 +231,11 @@ private fun ExerciseDetailContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(exercise.name, style = MaterialTheme.typography.headlineLarge)
+            Text(
+                exercise.name,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.sharedBoundsOf("exercise-name-${exercise.id}")
+            )
             Text(
                 exercise.primaryMuscles.joinToString { it.pretty() },
                 style = MaterialTheme.typography.titleSmall,
@@ -220,9 +259,11 @@ private fun ExerciseDetailContent(
                     pageSpacing = 10.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) { page ->
+                    // Only the first picture is the one that came from the list
+                    val shared = if (page == 0) Modifier.sharedElementOf("exercise-image-${exercise.id}") else Modifier
                     ExerciseImage(
                         path = exercise.images[page],
-                        modifier = Modifier
+                        modifier = shared
                             .fillMaxWidth()
                             .height(220.dp)
                             .clip(PanelShape)

@@ -320,7 +320,14 @@ fun WorkoutsScreen(
                     )
                 }
                 RoutineList(current.templates, onReorder = viewModel::reorder) { summary, handle ->
-                    Panel(onClick = { onOpenTemplate(summary.template.id) }, padding = 14.dp) {
+                    Panel(
+                        onClick = {
+                            // The page that opens shows this name at once, and it flies there
+                            SharedHints.put("routine-${summary.template.id}", summary.template.name)
+                            onOpenTemplate(summary.template.id)
+                        },
+                        padding = 14.dp
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -331,7 +338,11 @@ fun WorkoutsScreen(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text(summary.template.name, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    summary.template.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.sharedBoundsOf("routine-${summary.template.id}")
+                                )
                                 Text(
                                     exerciseCountText(summary.exerciseCount),
                                     style = MaterialTheme.typography.labelMedium,
