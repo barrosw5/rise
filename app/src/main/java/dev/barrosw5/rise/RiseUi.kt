@@ -3,6 +3,7 @@ package dev.barrosw5.rise
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -264,16 +265,28 @@ fun IconAction(
 @Composable
 fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    // The three colours fade between on and off instead of switching. The "off" background is
+    // the accent at zero opacity (not Color.Transparent, which is black at zero opacity and
+    // would darken the fade halfway).
+    val background by animateColorAsState(
+        if (selected) colors.primary else colors.primary.copy(alpha = 0f), Motion.short(), label = "pillBackground"
+    )
+    val border by animateColorAsState(
+        if (selected) colors.primary else colors.outline, Motion.short(), label = "pillBorder"
+    )
+    val content by animateColorAsState(
+        if (selected) colors.onPrimary else colors.onSurface, Motion.short(), label = "pillContent"
+    )
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
-        color = if (selected) colors.onPrimary else colors.onSurface,
+        color = content,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .clip(ControlShape)
-            .background(if (selected) colors.primary else Color.Transparent)
-            .border(1.dp, if (selected) colors.primary else colors.outline, ControlShape)
+            .background(background)
+            .border(1.dp, border, ControlShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp)
     )

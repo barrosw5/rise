@@ -603,7 +603,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Entrada escalonada no Início e nos Treinos (só à primeira abertura; os cartões das rotinas ficam de fora porque se arrastam)
   - [x] A carregar com esqueleto (shimmer) só se demorar
   - [x] Estados vazios com o stickman e uma ação clara
-  - [ ] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
+  - [x] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
   - [ ] Resumo do treino ao terminar (duração, séries, volume e recordes)
   - [x] Acessibilidade: separadores da barra inferior com `Role.Tab`
   - [ ] Elementos partilhados (cartão → detalhe), só se compilar bem

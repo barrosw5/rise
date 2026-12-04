@@ -604,7 +604,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Staggered entry on Home and Workouts (first open only; the routine cards are left out because they are dragged)
   - [x] Loading skeleton (shimmer), only if it takes long
   - [x] Empty states with the stickman and a clear action
-  - [ ] Small details: animated colours on `Pill` and buttons, a pressed state
+  - [x] Small details: animated colours on `Pill` and buttons, a pressed state
   - [ ] Workout summary when finishing (time, sets, volume and records)
   - [x] Accessibility: bottom bar tabs with `Role.Tab`
   - [ ] Shared elements (card → detail), only if it builds cleanly
