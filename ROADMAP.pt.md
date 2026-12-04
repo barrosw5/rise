@@ -588,7 +588,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [ ] Animações e UX para dar mais vida à app (branch `feat/ui`). Ideia: movimento curto (150–300 ms), que nunca bloqueia o toque, mais expressivo só nos momentos raros (recorde, fim de treino) e quase nulo no que se repete (séries). Assinatura: "subir", com o stickman do logo a levantar
   - [x] `Motion.kt`: durações e molas num só sítio
   - [x] Confirmar série: vibração, botão que "afunda" e visto que aparece
-  - [ ] Recorde (PR): o aviso sobe com mola, o stickman levanta e vibração mais forte
+  - [x] Recorde (PR): o aviso sobe com mola, o stickman levanta e vibração mais forte
   - [ ] Trocar de exercício com slide na direção certa
   - [ ] Exercício ↔ descanso com fade; anel suave e vibração no fim do descanso
   - [ ] Transições entre ecrãs (tabs com fade, páginas com slide)

@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -140,16 +143,29 @@ private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
             formatDuration(record.previous.toInt())
         )
     }
+    // A rare, happy moment, so it gets the bouncy spring and a stronger haptic. The stickman
+    // of the logo lifts: it starts lower and smaller and springs up into place.
+    val haptic = LocalHapticFeedback.current
+    val lift = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        lift.animateTo(1f, Motion.celebrate())
+    }
     Panel(highlighted = true, onClick = onDismiss, padding = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                RiseIcons.Trophy,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
+            RiseLogo(
+                size = 40.dp,
+                // Reading `lift.value` inside graphicsLayer redraws only this layer, it does not
+                // compose the panel again on every frame
+                modifier = Modifier.graphicsLayer {
+                    val progress = lift.value
+                    translationY = (1f - progress) * Motion.RISE_DISTANCE_DP.dp.toPx()
+                    scaleX = 0.7f + 0.3f * progress
+                    scaleY = 0.7f + 0.3f * progress
+                }
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -404,7 +420,12 @@ private fun ExercisePage(
             }
             // "New PR!", only on the exercise where it happened. Tap it to dismiss.
             newRecord?.takeIf { it.workoutExerciseId == item.id }?.let {
-                RecordNotice(it.record, onDismiss = viewModel::dismissNewRecord)
+                // `key` makes a second record on the same exercise play the entrance again
+                key(it) {
+                    RiseIn {
+                        RecordNotice(it.record, onDismiss = viewModel::dismissNewRecord)
+                    }
+                }
             }
             if (deletedSet != null) {
                 Panel(padding = 8.dp) {

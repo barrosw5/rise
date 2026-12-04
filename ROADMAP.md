@@ -589,7 +589,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [ ] Animations and UX to give the app more life (branch `feat/ui`). Idea: short motion (150–300 ms) that never blocks a tap, more expressive only in rare moments (record, end of workout) and almost none on what repeats (sets). Signature: "rise", with the logo stickman lifting
   - [x] `Motion.kt`: durations and springs in one place
   - [x] Confirm a set: haptic, a button that "sinks" and a check that appears
-  - [ ] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
+  - [x] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
   - [ ] Switch exercise with a slide in the right direction
   - [ ] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends
   - [ ] Screen transitions (tabs fade, pages slide)
