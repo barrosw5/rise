@@ -32,6 +32,7 @@ Os ecrãs são escritos em **Kotlin + Jetpack Compose**; as regras e os dados (S
 1. Abre a [última release](https://github.com/barrosw5/rise/releases/latest) e descarrega o `rise-<versão>.apk`.
 2. No telemóvel, permite instalar apps a partir do navegador ou do gestor de ficheiros quando o Android perguntar ("instalar apps desconhecidas").
 3. Abre o APK e toca em **Instalar**. Para atualizar, instala o APK novo por cima do antigo: os teus dados mantêm-se.
+4. Se o Google Play Protect avisar que a app é desconhecida ou não foi analisada, toca em **Mais detalhes → Instalar mesmo assim**. A app não está na Play Store, por isso o Play Protect ainda não a conhece. O código é público neste repositório.
 
 Requisitos: Android 7.0 (API 24) ou superior, num telemóvel ARM de 64 bits (`arm64-v8a`), o que inclui quase todos os telemóveis dos últimos anos.
 

@@ -121,6 +121,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
     // version once when the app opens, and Home and Profile both see the same answer.
     val updateViewModel: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory)
     val updateState by updateViewModel.state.collectAsState()
+    val releaseNotes by updateViewModel.notes.collectAsState()
     // Set when the user taps the notice on Home, so Profile scrolls to the update button
     var showUpdate by remember { mutableStateOf(false) }
 
@@ -181,6 +182,8 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                     updateState = updateState,
                     currentVersion = updateViewModel.currentVersion,
                     onCheckUpdate = { updateViewModel.check(manual = true) },
+                    releaseNotes = releaseNotes,
+                    onLoadReleaseNotes = updateViewModel::loadNotes,
                     onDownloadUpdate = updateViewModel::download,
                     scrollToUpdate = showUpdate,
                     onScrolledToUpdate = { showUpdate = false }

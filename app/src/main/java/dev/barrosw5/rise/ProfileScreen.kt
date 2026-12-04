@@ -51,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,6 +75,8 @@ fun ProfileScreen(
     updateState: UpdateUiState,
     currentVersion: String,
     onCheckUpdate: () -> Unit,
+    releaseNotes: ReleaseNotesState,
+    onLoadReleaseNotes: () -> Unit,
     onDownloadUpdate: () -> Unit,
     // True when the user came from the notice on Home: scroll down to the update section
     scrollToUpdate: Boolean,
@@ -119,6 +122,8 @@ fun ProfileScreen(
             updateState = updateState,
             currentVersion = currentVersion,
             onCheckUpdate = onCheckUpdate,
+            releaseNotes = releaseNotes,
+            onLoadReleaseNotes = onLoadReleaseNotes,
             onDownloadUpdate = onDownloadUpdate,
             scrollToUpdate = scrollToUpdate,
             onScrolledToUpdate = onScrolledToUpdate,
@@ -154,6 +159,8 @@ private fun ProfileContent(
     updateState: UpdateUiState,
     currentVersion: String,
     onCheckUpdate: () -> Unit,
+    releaseNotes: ReleaseNotesState,
+    onLoadReleaseNotes: () -> Unit,
     onDownloadUpdate: () -> Unit,
     scrollToUpdate: Boolean,
     onScrolledToUpdate: () -> Unit,
@@ -538,6 +545,31 @@ private fun ProfileContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // The list of past releases: opens and closes, loaded from GitHub the first time
+            var notesOpen by rememberSaveable { mutableStateOf(false) }
+            TextAction(
+                appString(if (notesOpen) R.string.release_notes_hide else R.string.release_notes_show),
+                onClick = {
+                    notesOpen = !notesOpen
+                    if (notesOpen) onLoadReleaseNotes()
+                }
+            )
+            if (notesOpen) {
+                when (releaseNotes) {
+                    is ReleaseNotesState.Loaded -> ReleaseNotesList(releaseNotes.notes)
+                    ReleaseNotesState.Failed -> Text(
+                        appString(R.string.release_notes_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.clickable { onLoadReleaseNotes() }
+                    )
+                    else -> Text(
+                        appString(R.string.update_checking),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
 
         // Dangerous action, at the very end and behind a confirmation

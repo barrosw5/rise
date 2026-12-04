@@ -405,4 +405,8 @@
     <string name="update_retry">Try again</string>
     <string name="update_download_failed">The download failed. Check your connection and try again.</string>
     <string name="update_allow_hint">The first time, Android asks you to allow Rise to install apps. Allow it, come back, and tap Install again. Your data is kept.</string>
+    <string name="language_code">en</string>
+    <string name="release_notes_show">Release notes</string>
+    <string name="release_notes_hide">Hide release notes</string>
+    <string name="release_notes_failed">Could not load. Tap to try again.</string>
 </resources>

@@ -404,4 +404,8 @@
     <string name="update_retry">Tentar de novo</string>
     <string name="update_download_failed">O download falhou. Verifica a ligação e tenta de novo.</string>
     <string name="update_allow_hint">Da primeira vez, o Android pede para permitires que o Rise instale apps. Permite, volta cá e toca em Instalar outra vez. Os teus dados ficam guardados.</string>
+    <string name="language_code">pt</string>
+    <string name="release_notes_show">Notas de lançamento</string>
+    <string name="release_notes_hide">Esconder notas de lançamento</string>
+    <string name="release_notes_failed">Não foi possível carregar. Toca para tentar de novo.</string>
 </resources>

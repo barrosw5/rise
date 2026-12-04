@@ -32,6 +32,7 @@ The screens are written in **Kotlin + Jetpack Compose**; the rules and the data 
 1. Open the [latest release](https://github.com/barrosw5/rise/releases/latest) and download `rise-<version>.apk`.
 2. On your phone, allow installing apps from your browser or file manager when Android asks ("install unknown apps").
 3. Open the APK and tap **Install**. To update, install the new APK over the old one: your data is kept.
+4. If Google Play Protect warns that the app is unknown or not analysed, tap **More details → Install anyway**. The app is not on the Play Store, so Play Protect has not seen it before. The code is public in this repository.
 
 Requirements: Android 7.0 (API 24) or newer on a 64-bit ARM phone (`arm64-v8a`), which is almost every phone made in the last years.
 
