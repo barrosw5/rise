@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 // The building blocks of every Rise screen. Screens use these instead of the Material
 // Card/Button/Chip, so the whole app has one look and changing it is done here, once.
@@ -269,11 +270,24 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
 
 // A big number with its name under it ("12 / Workouts")
 @Composable
-fun StatTile(label: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false) {
+fun StatTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    accent: Boolean = false,
+    // For a plain whole number: the tile counts up to it instead of showing `value` at once.
+    // Formatted values ("1h 30m") are passed in `value` only, and shown as they are.
+    countTo: Int? = null
+) {
+    // Counts from 0 on first show, and from the old number to the new one when it changes
+    val counted = remember { Animatable(0f) }
+    if (countTo != null) {
+        LaunchedEffect(countTo) { counted.animateTo(countTo.toFloat(), Motion.long()) }
+    }
     Panel(modifier = modifier, padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                value,
+                if (countTo != null) counted.value.roundToInt().toString() else value,
                 style = MaterialTheme.typography.headlineMedium,
                 color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1

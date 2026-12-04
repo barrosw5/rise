@@ -151,8 +151,14 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
 
     // ---- The period in four numbers
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile(appString(R.string.stat_workouts), overview.workouts.toString(), Modifier.weight(1f), accent = true)
-        StatTile(appString(R.string.stat_sets), overview.sets.toString(), Modifier.weight(1f))
+        StatTile(
+            appString(R.string.stat_workouts), overview.workouts.toString(), Modifier.weight(1f),
+            accent = true, countTo = overview.workouts.toInt()
+        )
+        StatTile(
+            appString(R.string.stat_sets), overview.sets.toString(), Modifier.weight(1f),
+            countTo = overview.sets.toInt()
+        )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StatTile(appString(R.string.stat_volume), formatVolume(overview.volumeKg.toLong()), Modifier.weight(1f))

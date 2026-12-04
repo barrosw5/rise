@@ -110,8 +110,14 @@ fun HomeStatsSection(stats: HomeStats, onOpenStats: () -> Unit, modifier: Modifi
             EmptyNote(appString(R.string.home_quiet_month))
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile(appString(R.string.stat_workouts), summary.workouts.toString(), Modifier.weight(1f), accent = true)
-                StatTile(appString(R.string.stat_sets), summary.sets.toString(), Modifier.weight(1f))
+                StatTile(
+                    appString(R.string.stat_workouts), summary.workouts.toString(), Modifier.weight(1f),
+                    accent = true, countTo = summary.workouts.toInt()
+                )
+                StatTile(
+                    appString(R.string.stat_sets), summary.sets.toString(), Modifier.weight(1f),
+                    countTo = summary.sets.toInt()
+                )
                 StatTile(appString(R.string.stat_time), formatTotalTime(summary.totalSeconds.toInt()), Modifier.weight(1f))
             }
         }

@@ -596,7 +596,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Predictive back gesture
   - [x] Bottom bar: the indicator slides between tabs
   - [x] Bars and weekly goal grow when a screen opens
-  - [ ] Numbers in the stat tiles count up to their value
+  - [x] Numbers in the stat tiles count up to their value
   - [ ] Charts draw themselves when opened
   - [ ] Week days fill in a cascade
   - [ ] Lists with `animateItem()` (reorder, delete, insert)

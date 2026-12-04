@@ -595,7 +595,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Gesto de voltar com pré-visualização (predictive back)
   - [x] Barra inferior: o indicador desliza entre separadores
   - [x] Barras e meta semanal crescem ao abrir o ecrã
-  - [ ] Números dos cartões de estatísticas contam até ao valor
+  - [x] Números dos cartões de estatísticas contam até ao valor
   - [ ] Gráficos desenham-se ao abrir
   - [ ] Dias da semana preenchem em cascata
   - [ ] Listas com `animateItem()` (reordenar, apagar, inserir)
