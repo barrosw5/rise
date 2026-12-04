@@ -331,6 +331,9 @@
     <string name="pr_before">Before: %1$s. Tap to dismiss.</string>
     <string name="chart_low">Low %1$s</string>
     <string name="chart_high">High %1$s</string>
+    <string name="record_chart_title">Records over time</string>
+    <string name="record_chart_count">Records broken: %1$d</string>
+    <string name="record_chart_best">Best: %1$s</string>
     <string name="stats_volume_week">Volume per week</string>
     <string name="stats_volume_best">Weight x reps of your working sets. Best week: %1$s.</string>
     <string name="balance_title">Muscle balance</string>

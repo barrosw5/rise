@@ -330,6 +330,9 @@
     <string name="pr_before">Antes: %1$s. Toca para fechar.</string>
     <string name="chart_low">Mínimo %1$s</string>
     <string name="chart_high">Máximo %1$s</string>
+    <string name="record_chart_title">Recordes ao longo do tempo</string>
+    <string name="record_chart_count">Recordes batidos: %1$d</string>
+    <string name="record_chart_best">Melhor: %1$s</string>
     <string name="stats_volume_week">Volume por semana</string>
     <string name="stats_volume_best">Peso × repetições das séries a sério. Melhor semana: %1$s.</string>
     <string name="balance_title">Equilíbrio muscular</string>

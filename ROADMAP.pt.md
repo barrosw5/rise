@@ -591,5 +591,5 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 
 ### Funcionalidades novas
 
-- [ ] Gráfico de recordes (PRs) ao longo do tempo no detalhe do exercício
+- [x] Gráfico de recordes (PRs) ao longo do tempo no detalhe do exercício
 - [ ] Substituir um exercício num treino a decorrer, sem perder as séries já feitas

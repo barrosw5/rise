@@ -3,6 +3,7 @@ package dev.barrosw5.rise
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import uniffi.rise_core.PerformedSet
 import uniffi.rise_core.ProgressionSuggestion
 import uniffi.rise_core.SessionSummary
 import uniffi.rise_core.SuggestionKind
+import uniffi.rise_core.recordTimeline
 import java.text.DateFormat
 import java.util.Date
 
@@ -68,6 +70,36 @@ fun ExerciseProgressSection(
             )
             LineChart(trend.takeLast(20))
             ChartRange(trend.takeLast(20), trendUnit(logType))
+        }
+    }
+
+    // The best result so far, workout by workout (the rule is in Rust: `record_timeline`)
+    val timeline = remember(progress, logType) { recordTimeline(progress.sessions, logType) }
+    if (timeline.size >= 2) {
+        val values = timeline.map {
+            if (logType == LogType.WEIGHT_REPS) gramsToUnit(it.bestSoFar.toDouble()).toFloat()
+            else it.bestSoFar.toFloat()
+        }
+        Panel {
+            Text(
+                appString(R.string.record_chart_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            RecordChart(values, timeline.map { it.isNewRecord })
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    appString(R.string.record_chart_count, timeline.count { it.isNewRecord }),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    appString(R.string.record_chart_best, formatNumber(values.last().toDouble()) + trendUnit(logType)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 
