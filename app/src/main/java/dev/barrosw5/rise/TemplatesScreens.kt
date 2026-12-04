@@ -397,7 +397,7 @@ fun TemplateEditorScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         when (val current = state) {
-            TemplateEditorUiState.Loading -> EmptyNote(appString(R.string.loading))
+            TemplateEditorUiState.Loading -> LoadingSkeleton(rows = 3)
             is TemplateEditorUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplateEditorUiState.Ready -> {
                 val detail = current.detail

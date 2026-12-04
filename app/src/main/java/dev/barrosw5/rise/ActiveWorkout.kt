@@ -105,7 +105,7 @@ fun WorkoutScreen(
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         when (val current = state) {
             WorkoutUiState.Loading ->
-                EmptyNote(appString(R.string.loading), Modifier.padding(horizontal = ScreenPadding))
+                LoadingSkeleton(Modifier.padding(horizontal = ScreenPadding), rows = 3)
             is WorkoutUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(horizontal = ScreenPadding))
             is WorkoutUiState.Ready -> {

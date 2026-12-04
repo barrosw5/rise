@@ -159,7 +159,7 @@ fun ExerciseDetailScreen(
     RefreshOnResume(viewModel::refresh)
 
     when (val current = state) {
-        ExerciseDetailUiState.Loading -> Text(appString(R.string.loading), modifier = modifier.padding(16.dp))
+        ExerciseDetailUiState.Loading -> LoadingSkeleton(modifier.padding(16.dp), rows = 3)
         is ExerciseDetailUiState.Error ->
             Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ExerciseDetailUiState.Ready ->

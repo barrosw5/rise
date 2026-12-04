@@ -109,7 +109,7 @@ fun ImportRoutineScreen(
 
         when (val current = state) {
             RoutineImportUiState.Loading, RoutineImportUiState.Importing ->
-                EmptyNote(appString(R.string.loading), Modifier.padding(ScreenPadding))
+                LoadingSkeleton(Modifier.padding(ScreenPadding), rows = 3)
 
             is RoutineImportUiState.Error ->
                 EmptyNote(current.message, Modifier.padding(ScreenPadding))

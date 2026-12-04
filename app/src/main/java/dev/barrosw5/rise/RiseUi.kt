@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -44,10 +45,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -401,10 +405,10 @@ fun TopBar(onBack: () -> Unit, title: String? = null, actions: @Composable RowSc
     }
 }
 
-// The "loading" state: a few grey blocks that breathe slowly, where the content will be.
-// It appears only if loading takes more than ~150 ms: a fast load shows nothing (no flash of
-// a skeleton that is gone before you see it). This is the one infinite animation in the app,
-// and it only runs while something is really loading.
+// The "loading" state: a few grey blocks, where the content will be, with a soft light that
+// sweeps across them (the "shimmer"). It appears only if loading takes more than ~150 ms: a
+// fast load shows nothing (no flash of a skeleton that is gone before you see it). This is the
+// one infinite animation in the app, and it only runs while something is really loading.
 @Composable
 fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
     var visible by remember { mutableStateOf(false) }
@@ -414,13 +418,18 @@ fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
     }
     if (!visible) return
 
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.8f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "skeletonAlpha"
+    // 0 -> 1 again and again: where the light is on its way across. Linear, so it never
+    // slows down at the edges. Restart (not reverse), so the light always travels one way.
+    val sweep by rememberInfiniteTransition(label = "skeleton").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
+        label = "skeletonSweep"
     )
     val block = MaterialTheme.colorScheme.surfaceVariant
+    // The light is the block colour mixed a little towards the text colour: it works in the
+    // light and dark themes without picking a colour by hand
+    val light = lerp(block, MaterialTheme.colorScheme.onSurface, 0.14f)
     val description = appString(R.string.loading)
     Column(
         modifier = modifier
@@ -435,9 +444,19 @@ fun LoadingSkeleton(modifier: Modifier = Modifier, rows: Int = 3) {
                     .fillMaxWidth()
                     .height(64.dp)
                     .clip(PanelShape)
-                    // Read inside graphicsLayer: only the drawing changes on each frame
-                    .graphicsLayer { alpha = pulse }
-                    .background(block)
+                    // `sweep` is read inside drawBehind: each frame only redraws the block, it
+                    // does not compose the screen again. The band of light is as wide as the
+                    // block and travels from fully left of it to fully right of it.
+                    .drawBehind {
+                        val x = (sweep * 2f - 1f) * size.width
+                        drawRect(
+                            Brush.horizontalGradient(
+                                colors = listOf(block, light, block),
+                                startX = x,
+                                endX = x + size.width
+                            )
+                        )
+                    }
             )
         }
     }

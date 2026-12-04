@@ -94,7 +94,7 @@ fun ProfileScreen(
     val weeklyGoal by viewModel.weeklyGoalDays.collectAsState()
 
     when (val current = state) {
-        ProfileUiState.Loading -> Text(appString(R.string.loading), modifier = modifier.padding(16.dp))
+        ProfileUiState.Loading -> LoadingSkeleton(modifier.padding(16.dp), rows = 4)
         is ProfileUiState.Error -> Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ProfileUiState.Ready -> ProfileContent(
             profile = current.profile,

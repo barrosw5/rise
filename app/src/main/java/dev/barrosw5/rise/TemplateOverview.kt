@@ -100,7 +100,7 @@ fun TemplateOverviewScreen(
         }
 
         when (val current = state) {
-            TemplateEditorUiState.Loading -> EmptyNote(appString(R.string.loading), Modifier.padding(ScreenPadding))
+            TemplateEditorUiState.Loading -> LoadingSkeleton(Modifier.padding(ScreenPadding), rows = 3)
             is TemplateEditorUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(ScreenPadding))
             is TemplateEditorUiState.Ready -> {

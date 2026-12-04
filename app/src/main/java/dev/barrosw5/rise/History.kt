@@ -203,7 +203,7 @@ fun PastWorkoutScreen(
 
         when (val current = state) {
             PastWorkoutUiState.Loading ->
-                EmptyNote(appString(R.string.loading), Modifier.padding(ScreenPadding))
+                LoadingSkeleton(Modifier.padding(ScreenPadding), rows = 3)
             is PastWorkoutUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(ScreenPadding))
             is PastWorkoutUiState.Ready -> {
