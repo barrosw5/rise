@@ -599,7 +599,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Gráficos desenham-se ao abrir
   - [x] Dias da semana preenchem em cascata
   - [x] Listas com `animateItem()` (reordenar, apagar, inserir): só o catálogo de exercícios é uma lista "lazy"; as outras são colunas normais, onde `animateItem()` não existe
-  - [ ] Apagar série com saída suave e "Desfazer"
+  - [x] Apagar série com saída suave e "Desfazer": o bloco das séries ajusta a altura devagar e o aviso "Desfazer" entra a subir (as séries estão numa coluna normal, por isso a linha apagada não tem animação de saída própria)
   - [ ] Entrada escalonada no Início e nos Treinos (só à primeira abertura)
   - [ ] A carregar com esqueleto (shimmer) só se demorar
   - [ ] Estados vazios com o stickman e uma ação clara

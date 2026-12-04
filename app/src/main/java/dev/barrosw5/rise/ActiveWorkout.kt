@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -443,16 +444,21 @@ private fun ExercisePage(
             // The sets already done: tap one to correct or delete it
             val finished = item.sets.filter { it.confirmed }
             if (finished.isNotEmpty()) {
-                Hairline()
-                // The sets that were already there when the page opened just show; a set you
-                // confirm now rises into place
-                val shownAtOpen = remember(item.id) { finished.size }
-                finished.forEachIndexed { number, set ->
-                    RiseIn(animate = number >= shownAtOpen) {
-                        SetRow(number = number + 1, set = set, onEdit = { editing = set }, onConfirm = {})
+                // animateContentSize makes the block glide to its new height when a set is
+                // deleted, instead of the rows below jumping up. (The sets are a plain Column,
+                // not a lazy list, so a deleted row cannot play its own exit animation.)
+                Column(modifier = Modifier.animateContentSize(Motion.medium())) {
+                    Hairline()
+                    // The sets that were already there when the page opened just show; a set you
+                    // confirm now rises into place
+                    val shownAtOpen = remember(item.id) { finished.size }
+                    finished.forEachIndexed { number, set ->
+                        RiseIn(animate = number >= shownAtOpen) {
+                            SetRow(number = number + 1, set = set, onEdit = { editing = set }, onConfirm = {})
+                        }
                     }
+                    Hairline()
                 }
-                Hairline()
             }
 
             if (message != null) {
@@ -468,15 +474,18 @@ private fun ExercisePage(
                 }
             }
             if (deletedSet != null) {
-                Panel(padding = 8.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            appString(R.string.set_deleted),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 8.dp)
-                        )
-                        TextAction(appString(R.string.undo), viewModel::undoDelete)
+                // The "Undo" notice rises into place
+                RiseIn {
+                    Panel(padding = 8.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                appString(R.string.set_deleted),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 8.dp)
+                            )
+                            TextAction(appString(R.string.undo), viewModel::undoDelete)
+                        }
                     }
                 }
             }
