@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 // Portuguese from Portugal: the name and the instructions of the catalogue exercises.
 // The JSON is: exercise id -> { "name": ..., "instructions": [...] }
-const PORTUGUESE: &str = include_str!("../data/pt/exercises.pt.json");
+pub(crate) const PORTUGUESE: &str = include_str!("../data/pt/exercises.pt.json");
 
 #[derive(Debug, Deserialize)]
 struct Translation {

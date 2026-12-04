@@ -10,7 +10,7 @@ pub enum CatalogError {
 }
 
 // Embedded at compile time
-const EXERCISES_JSON: &str = include_str!("../data/exercises.json");
+pub(crate) const EXERCISES_JSON: &str = include_str!("../data/exercises.json");
 
 // Parses the embedded text into a list of exercises
 pub fn load_exercises() -> Result<Vec<Exercise>, serde_json::Error> {

@@ -8,6 +8,8 @@ pub mod consistency;
 pub mod db;
 pub mod exercise_settings;
 pub mod model;
+#[cfg(test)]
+mod perf;
 pub mod progress;
 pub mod rules;
 pub mod share;

@@ -14,8 +14,9 @@ use std::collections::HashMap;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-use crate::db::{RiseStore, StoreError, create_custom_exercise, custom_exercise_id, get_exercise,
-    get_log_type};
+use crate::db::{
+    RiseStore, StoreError, create_custom_exercise, custom_exercise_id, get_exercise, get_log_type,
+};
 use crate::model::{Category, Equipment, Force, Level, Mechanic, Muscle, NewExercise};
 use crate::rules::LogType;
 
@@ -142,12 +143,18 @@ fn parse(json: &str) -> Result<RoutineFile, StoreError> {
     }
 
     let name_ok = !file.name.trim().is_empty() && valid_text(&file.name, MAX_NAME);
-    let notes_ok = file.notes.as_deref().is_none_or(|n| valid_text(n, MAX_TEXT));
+    let notes_ok = file
+        .notes
+        .as_deref()
+        .is_none_or(|n| valid_text(n, MAX_TEXT));
     if !name_ok
         || !notes_ok
         || file.exercises.len() > MAX_ITEMS
         || file.custom_exercises.len() > MAX_CUSTOM
-        || file.exercises.iter().any(|i| !valid_text(&i.exercise_id, 200))
+        || file
+            .exercises
+            .iter()
+            .any(|i| !valid_text(&i.exercise_id, 200))
     {
         return Err(invalid(INVALID));
     }
@@ -403,9 +410,7 @@ impl RiseStore {
         )?;
         let template_id = tx.last_insert_rowid();
         for (position, item) in kept.iter().enumerate() {
-            let exercise_id = new_ids
-                .get(&item.exercise_id)
-                .unwrap_or(&item.exercise_id);
+            let exercise_id = new_ids.get(&item.exercise_id).unwrap_or(&item.exercise_id);
             tx.execute(
                 "INSERT INTO template_exercise
                      (template_id, exercise_id, position, target_sets, rest_seconds, target_value)
@@ -527,16 +532,29 @@ mod tests {
             )
             .expect("should import");
 
-        let template = b.get_template(new_id).expect("should read").expect("exists");
-        assert_eq!((template.name.as_str(), template.notes.as_deref()), ("Arms", Some("Fun")));
+        let template = b
+            .get_template(new_id)
+            .expect("should read")
+            .expect("exists");
+        assert_eq!(
+            (template.name.as_str(), template.notes.as_deref()),
+            ("Arms", Some("Fun"))
+        );
         assert_eq!(template.created_at, 99);
 
         let items = b.list_template_exercises(new_id).expect("should list");
         assert_eq!(items.len(), 2);
-        assert_eq!((items[0].exercise_id.as_str(), items[0].position), (DEADLIFT, 0));
+        assert_eq!(
+            (items[0].exercise_id.as_str(), items[0].position),
+            (DEADLIFT, 0)
+        );
         assert_eq!(items[1].exercise_id, "custom_my_curl");
         assert_eq!(
-            (items[1].target_sets, items[1].target_value, items[1].rest_seconds),
+            (
+                items[1].target_sets,
+                items[1].target_value,
+                items[1].rest_seconds
+            ),
             (Some(4), Some(12), Some(75))
         );
 
@@ -551,7 +569,8 @@ mod tests {
         assert_eq!(curl.instructions, vec!["Curl it", "Slowly"]);
         assert_eq!(curl.images, vec!["exercise_images/new.jpg"]);
         assert_eq!(
-            b.exercise_log_type("custom_my_curl".to_string()).expect("should read"),
+            b.exercise_log_type("custom_my_curl".to_string())
+                .expect("should read"),
             LogType::WeightReps
         );
     }
@@ -563,7 +582,9 @@ mod tests {
         let json = a.export_routine(template).expect("should export").json;
 
         // The same phone already has "My Curl"
-        let first = a.import_routine(json.clone(), HashMap::new(), 1).expect("should import");
+        let first = a
+            .import_routine(json.clone(), HashMap::new(), 1)
+            .expect("should import");
         let items = a.list_template_exercises(first).expect("should list");
         assert_eq!(items[1].exercise_id, "custom_my_curl_(2)");
         let curl = a
@@ -573,7 +594,9 @@ mod tests {
         // The image was not in the map, so it is left out
         assert!(curl.images.is_empty());
 
-        let second = a.import_routine(json, HashMap::new(), 2).expect("should import");
+        let second = a
+            .import_routine(json, HashMap::new(), 2)
+            .expect("should import");
         let items = a.list_template_exercises(second).expect("should list");
         assert_eq!(items[1].exercise_id, "custom_my_curl_(3)");
     }
@@ -606,10 +629,15 @@ mod tests {
         let preview = b.preview_routine(json.clone()).expect("should read");
         assert_eq!((preview.exercise_count, preview.skipped), (1, 2));
 
-        let id = b.import_routine(json, HashMap::new(), 1).expect("should import");
+        let id = b
+            .import_routine(json, HashMap::new(), 1)
+            .expect("should import");
         let items = b.list_template_exercises(id).expect("should list");
         assert_eq!(items.len(), 1);
-        assert_eq!((items[0].exercise_id.as_str(), items[0].position), (DEADLIFT, 0));
+        assert_eq!(
+            (items[0].exercise_id.as_str(), items[0].position),
+            (DEADLIFT, 0)
+        );
     }
 
     #[test]
@@ -621,7 +649,12 @@ mod tests {
         .to_string();
         let b = store();
         assert!(b.import_routine(json, HashMap::new(), 1).is_err());
-        assert!(b.list_templates().expect("should list").iter().all(|t| t.name != "Empty"));
+        assert!(
+            b.list_templates()
+                .expect("should list")
+                .iter()
+                .all(|t| t.name != "Empty")
+        );
     }
 
     fn file_with(change: impl FnOnce(&mut serde_json::Value)) -> String {
@@ -640,7 +673,9 @@ mod tests {
         let refused = |json: String| b.preview_routine(json).is_err();
 
         assert!(refused("not json".to_string()));
-        assert!(refused(file_with(|v| v["format"] = "something-else".into())));
+        assert!(refused(
+            file_with(|v| v["format"] = "something-else".into())
+        ));
         assert!(refused(file_with(|v| v["version"] = 0.into())));
         assert!(refused(file_with(|v| v["name"] = "   ".into())));
         assert!(refused(file_with(|v| v["name"] = "x".repeat(101).into())));

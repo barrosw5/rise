@@ -585,7 +585,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [ ] A few UI tests for the main flow
 - [x] lb units (kg or lb, chosen in the Profile; the database always keeps grams)
 - [ ] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
-- [ ] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once)
+- [x] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once) (measured on the PC with `cargo test --release perf -- --ignored --nocapture`: opening went from ~22 ms to ~1 ms, because the catalogue is only copied when it changes, and search no longer carries the instructions; catalogue images come from the Internet and may weigh more. Phone timings: Logcat, tag `RiseTiming`)
 - [ ] Animations to give the app more life (transitions between screens, a small movement when a set is confirmed or a record is broken, lists that enter softly). Try the apple-design-skill for ideas, keeping the app fast
 - [ ] README: add screenshots
 
