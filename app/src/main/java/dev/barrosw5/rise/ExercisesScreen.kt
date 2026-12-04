@@ -179,7 +179,10 @@ fun ExercisesList(
             ExerciseRow(
                 exercise,
                 onClick = { onClick(exercise) },
-                onAdd = onAdd?.let { add -> { add(exercise) } }
+                onAdd = onAdd?.let { add -> { add(exercise) } },
+                // Rows slide to their new place (and fade in or out) when a search or a filter
+                // changes the list. It needs the stable `key` given to items() above.
+                modifier = Modifier.animateItem()
             )
         }
     }
@@ -187,8 +190,13 @@ fun ExercisesList(
 
 // One row of the catalogue: small picture, name and the facts you scan for
 @Composable
-private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit, onAdd: (() -> Unit)?) {
-    Column {
+private fun ExerciseRow(
+    exercise: Exercise,
+    onClick: () -> Unit,
+    onAdd: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

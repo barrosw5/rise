@@ -598,7 +598,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Números dos cartões de estatísticas contam até ao valor
   - [x] Gráficos desenham-se ao abrir
   - [x] Dias da semana preenchem em cascata
-  - [ ] Listas com `animateItem()` (reordenar, apagar, inserir)
+  - [x] Listas com `animateItem()` (reordenar, apagar, inserir): só o catálogo de exercícios é uma lista "lazy"; as outras são colunas normais, onde `animateItem()` não existe
   - [ ] Apagar série com saída suave e "Desfazer"
   - [ ] Entrada escalonada no Início e nos Treinos (só à primeira abertura)
   - [ ] A carregar com esqueleto (shimmer) só se demorar

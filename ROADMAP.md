@@ -599,7 +599,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Numbers in the stat tiles count up to their value
   - [x] Charts draw themselves when opened
   - [x] Week days fill in a cascade
-  - [ ] Lists with `animateItem()` (reorder, delete, insert)
+  - [x] Lists with `animateItem()` (reorder, delete, insert): only the exercise catalogue is a lazy list; the others are plain columns, where `animateItem()` does not exist
   - [ ] Delete a set with a soft exit and "Undo"
   - [ ] Staggered entry on Home and Workouts (first open only)
   - [ ] Loading skeleton (shimmer), only if it takes long
