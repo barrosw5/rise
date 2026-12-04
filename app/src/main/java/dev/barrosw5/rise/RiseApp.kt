@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -172,6 +174,9 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
     val releaseNotes by updateViewModel.notes.collectAsState()
     // Set when the user taps the notice on Home, so Profile scrolls to the update button
     var showUpdate by remember { mutableStateOf(false) }
+    // The pop-up about a new version is offered once per run of the app. `rememberSaveable`
+    // keeps it across a rotation, so closing the pop-up is not undone by turning the phone.
+    var updateOffered by rememberSaveable { mutableStateOf(false) }
 
     // Opens a tab the way the bottom bar does (also used by "See stats" on Home)
     val openTab: (String) -> Unit = { route ->
@@ -208,12 +213,7 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                 HomeScreen(
                     onOpenWorkout = { navController.navigate(Routes.WORKOUT) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                    onOpenStats = { openTab(Routes.STATS) },
-                    update = updateState.newRelease,
-                    onOpenUpdate = {
-                        showUpdate = true
-                        openTab(Routes.PROFILE)
-                    }
+                    onOpenStats = { openTab(Routes.STATS) }
                 )
             }
             composable(Routes.WORKOUTS) {
@@ -233,7 +233,11 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                 ProfileScreen(
                     updateState = updateState,
                     currentVersion = updateViewModel.currentVersion,
-                    onCheckUpdate = { updateViewModel.check(manual = true) },
+                    onCheckUpdate = {
+                        // The user is already looking at the update button: no pop-up needed
+                        updateOffered = true
+                        updateViewModel.check(manual = true)
+                    },
                     releaseNotes = releaseNotes,
                     onLoadReleaseNotes = updateViewModel::loadNotes,
                     onDownloadUpdate = updateViewModel::download,
@@ -438,6 +442,34 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
             }
         }
     }
+
+    // Offered once, when the automatic check at start-up finds a newer version
+    val available = (updateState as? UpdateUiState.Available)?.release
+    if (available != null && !updateOffered && currentRoute in tabRoutes) {
+        UpdateDialog(
+            release = available,
+            onSee = {
+                updateOffered = true
+                showUpdate = true
+                openTab(Routes.PROFILE)
+            },
+            onLater = { updateOffered = true }
+        )
+    }
+}
+
+// The pop-up that announces a new version. Only the automatic check opens it (see
+// `updateOffered` in RiseApp), and only while the user is on a tab, never in the middle of a
+// workout. "See update" opens the Profile at the update button; "Later" just closes it.
+@Composable
+private fun UpdateDialog(release: LatestRelease, onSee: () -> Unit, onLater: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onLater,
+        title = { Text(appString(R.string.update_available_title)) },
+        text = { Text(appString(R.string.update_popup_text, release.version)) },
+        confirmButton = { TextButton(onClick = onSee) { Text(appString(R.string.update_popup_see)) } },
+        dismissButton = { TextButton(onClick = onLater) { Text(appString(R.string.update_popup_later)) } }
+    )
 }
 
 // The bar at the top of pages without a bottom bar

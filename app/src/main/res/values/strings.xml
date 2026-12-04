@@ -390,7 +390,9 @@
     <string name="range_reset">Use defaults</string>
     <string name="about_exercise">About the exercise</string>
     <string name="update_available_title">Update available</string>
-    <string name="update_available_text">Version %1$s is ready. Tap to see it.</string>
+    <string name="update_popup_text">Version %1$s is ready to install. Your data stays on the phone.</string>
+    <string name="update_popup_see">See update</string>
+    <string name="update_popup_later">Later</string>
     <string name="updates_title">Updates</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>

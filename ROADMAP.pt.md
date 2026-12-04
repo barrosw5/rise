@@ -602,6 +602,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [x] Apagar série com saída suave e "Desfazer": o bloco das séries ajusta a altura devagar e o aviso "Desfazer" entra a subir (as séries estão numa coluna normal, por isso a linha apagada não tem animação de saída própria)
   - [x] Entrada escalonada no Início e nos Treinos (só à primeira abertura; os cartões das rotinas ficam de fora porque se arrastam)
   - [x] A carregar com esqueleto (shimmer) só se demorar
+  - [x] O esqueleto com brilho que varre os blocos (em vez de só pulsar) e a substituir o texto "A carregar" ao abrir um exercício, um treino, o perfil, uma rotina e a importação
   - [x] Estados vazios com o stickman e uma ação clara
   - [x] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
   - [x] Resumo do treino ao terminar (duração, exercícios, séries e recordes). O volume fica de fora: é uma regra do Rust (aquecimentos, halteres) e ainda não há uma função que o dê por treino. Os recordes vêm dos avisos "Novo PR!" dados durante o treino (o Rust compara cada série com todas as outras, por isso não dá para os recalcular depois); perdem-se se o Android fechar a app a meio do treino
@@ -609,7 +610,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
   - [ ] Elementos partilhados (cartão → detalhe): adiado de propósito. Os ecrãs de destino carregam os dados de forma assíncrona (o título só aparece depois), por isso o elemento partilhado não existiria no primeiro frame e a transição não aconteceria. Para funcionar era preciso levar o nome na rota, e isso mexe na navegação
   - [ ] Verificar no telemóvel: fluidez, bateria e animações desligadas no sistema
 - [ ] README: acrescentar capturas de ecrã
-- [ ] Trocar mensagem de que há update disponivel na app por um pop up ao abrir caso haja
+- [x] Trocar a mensagem de que há uma atualização disponível por um pop-up ao abrir a app, caso haja (só uma vez por abertura, só nos separadores e nunca a meio de um treino; "Ver atualização" abre o Perfil no botão de atualizar e "Mais tarde" fecha; se verificares à mão no Perfil, não aparece)
 - [ ] Alguns testes de UI para o fluxo principal (depois de fazer mudanças na ui)
 ### Funcionalidades novas
 

@@ -582,7 +582,6 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Choose the app icon (dark or light) in the Profile
 - [x] Keep a backup copy of the signing key, outside Git
 - [x] GitHub Actions: `fmt`, `clippy`, `test` and APK build
-- [ ] A few UI tests for the main flow
 - [x] lb units (kg or lb, chosen in the Profile; the database always keeps grams)
 - [ ] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
 - [x] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once) (measured on the PC with `cargo test --release perf -- --ignored --nocapture`: opening went from ~22 ms to ~1 ms, because the catalogue is only copied when it changes, and search no longer carries the instructions; catalogue images come from the Internet and may weigh more. Phone timings: Logcat, tag `RiseTiming`)
@@ -603,6 +602,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Delete a set with a soft exit and "Undo": the sets block adjusts its height slowly and the "Undo" notice rises in (the sets are in a plain column, so the deleted row has no exit animation of its own)
   - [x] Staggered entry on Home and Workouts (first open only; the routine cards are left out because they are dragged)
   - [x] Loading skeleton (shimmer), only if it takes long
+  - [x] The skeleton with a light that sweeps across the blocks (instead of only pulsing), replacing the "Loading" text when opening an exercise, a workout, the profile, a routine and the import
   - [x] Empty states with the stickman and a clear action
   - [x] Small details: animated colours on `Pill` and buttons, a pressed state
   - [x] Workout summary when finishing (time, exercises, sets and records). Volume is left out: it is a Rust rule (warm-ups, dumbbells) and there is no function that gives it per workout yet. The records come from the "New PR!" notices given during the workout (Rust compares each set with all the others, so they cannot be recalculated afterwards); they are lost if Android kills the app in the middle of a workout
@@ -610,7 +610,8 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [ ] Shared elements (card → detail): postponed on purpose. The destination screens load their data asynchronously (the title only appears later), so the shared element would not exist in the first frame and the transition would not play. To work, the name would have to travel in the route, which changes the navigation
   - [ ] Check on the phone: smoothness, battery and system animations turned off
 - [ ] README: add screenshots
-
+- [x] Replace the message that an update is available with a pop-up when the app opens, if there is one (once per launch, only on the tabs and never in the middle of a workout; "See update" opens the Profile at the update button and "Later" closes it; if you check by hand in the Profile, it does not appear)
+- [ ] A few UI tests for the main flow (after the UI changes)
 ### New features
 
 - [x] Chart of records (PRs) over time in the exercise detail

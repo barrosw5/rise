@@ -69,9 +69,6 @@ fun HomeScreen(
     onOpenWorkout: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenHistory: () -> Unit,
-    // The newer release found on GitHub, or null when there is nothing to announce
-    update: LatestRelease?,
-    onOpenUpdate: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory),
     templatesViewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory),
@@ -95,23 +92,6 @@ fun HomeScreen(
     ) {
         StaggerIn(firstVisit, 0) { HomeHeader() }
 
-        // In-app notice (no system notification). Tapping it leads to the update button.
-        if (update != null) {
-            StaggerIn(firstVisit, 1) {
-                Panel(highlighted = true, onClick = onOpenUpdate) {
-                    Text(
-                        appString(R.string.update_available_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        appString(R.string.update_available_text, update.version),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        }
-
         when (val current = state) {
             WorkoutUiState.Loading -> LoadingSkeleton(rows = 2)
             is WorkoutUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
@@ -119,7 +99,7 @@ fun HomeScreen(
                 val workout = current.workout
                 if (workout != null) {
                     // A workout is open: continuing it is the only thing that matters
-                    StaggerIn(firstVisit, 2) {
+                    StaggerIn(firstVisit, 1) {
                         Panel(highlighted = true, onClick = onOpenWorkout) {
                             Text(
                                 appString(R.string.home_in_progress_title),
@@ -167,7 +147,7 @@ fun HomeScreen(
                     }
 
                     // Navigates only after Rust has created the workout
-                    StaggerIn(firstVisit, 2) {
+                    StaggerIn(firstVisit, 1) {
                         AccentButton(
                             appString(R.string.home_start_empty),
                             onClick = { viewModel.startWorkout(onStarted = onOpenWorkout) },
@@ -175,7 +155,7 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    StaggerIn(firstVisit, 3) {
+                    StaggerIn(firstVisit, 2) {
                         GhostButton(
                             appString(R.string.see_history),
                             onClick = onOpenHistory,
@@ -209,7 +189,7 @@ fun HomeScreen(
 
         // The short version of the Stats tab: your last days and what you trained
         if (statsState is HomeStatsUiState.Ready) {
-            StaggerIn(firstVisit, 4) {
+            StaggerIn(firstVisit, 3) {
                 HomeStatsSection(
                     stats = (statsState as HomeStatsUiState.Ready).stats,
                     onOpenStats = onOpenStats
