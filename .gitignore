@@ -13,7 +13,10 @@ build/
 
 # Rust and generated files
 rust/target/
+# Output of screenshots.ps1
+/screenshots/
 app/src/main/jniLibs/
+app/src/debug/jniLibs/
 app/src/main/java/uniffi/
 
 # Signing keys (never commit these)
