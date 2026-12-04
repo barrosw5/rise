@@ -588,7 +588,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once) (measured on the PC with `cargo test --release perf -- --ignored --nocapture`: opening went from ~22 ms to ~1 ms, because the catalogue is only copied when it changes, and search no longer carries the instructions; catalogue images come from the Internet and may weigh more. Phone timings: Logcat, tag `RiseTiming`)
 - [ ] Animations and UX to give the app more life (branch `feat/ui`). Idea: short motion (150–300 ms) that never blocks a tap, more expressive only in rare moments (record, end of workout) and almost none on what repeats (sets). Signature: "rise", with the logo stickman lifting
   - [x] `Motion.kt`: durations and springs in one place
-  - [ ] Confirm a set: haptic, a button that "sinks" and a check that appears
+  - [x] Confirm a set: haptic, a button that "sinks" and a check that appears
   - [ ] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
   - [ ] Switch exercise with a slide in the right direction
   - [ ] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends

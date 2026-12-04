@@ -40,7 +40,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -286,6 +288,7 @@ private fun ExercisePage(
     // The set being edited, or null when no editor is open
     var editing by remember { mutableStateOf<SetEntry?>(null) }
     val newRecord by viewModel.newRecord.collectAsState()
+    val haptic = LocalHapticFeedback.current
 
     val done = item.isDone()
     // A set copied from an old workout and not done yet: it is the one in front of you
@@ -385,8 +388,13 @@ private fun ExercisePage(
             val finished = item.sets.filter { it.confirmed }
             if (finished.isNotEmpty()) {
                 Hairline()
+                // The sets that were already there when the page opened just show; a set you
+                // confirm now rises into place
+                val shownAtOpen = remember(item.id) { finished.size }
                 finished.forEachIndexed { number, set ->
-                    SetRow(number = number + 1, set = set, onEdit = { editing = set }, onConfirm = {})
+                    RiseIn(animate = number >= shownAtOpen) {
+                        SetRow(number = number + 1, set = set, onEdit = { editing = set }, onConfirm = {})
+                    }
                 }
                 Hairline()
             }
@@ -442,6 +450,7 @@ private fun ExercisePage(
                 !done -> AccentButton(
                     appString(R.string.finished_set),
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (planned != null && !warmUp) {
                             viewModel.completePlannedSet(planned.id, item.id, item.logType, weight, reps, seconds)
                         } else {

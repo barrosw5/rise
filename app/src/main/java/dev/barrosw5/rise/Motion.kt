@@ -1,10 +1,20 @@
 package dev.barrosw5.rise
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 // All the timing of the app's motion lives here, like RiseUi.kt does for the look.
 // To make the whole app feel faster or slower, change the numbers in this one file.
@@ -35,4 +45,22 @@ object Motion {
 
     // How far (in dp) things travel when they "rise" into place
     const val RISE_DISTANCE_DP = 12
+}
+
+// Shows its content by rising into place: it fades in, slides up a little and makes room for
+// itself. With `animate = false` the content is simply there from the first frame, which is
+// what you want for things that were already on screen when the page opened.
+@Composable
+fun RiseIn(animate: Boolean = true, content: @Composable () -> Unit) {
+    // Starts hidden only when it has to animate; the effect then flips it to visible
+    var visible by remember { mutableStateOf(!animate) }
+    LaunchedEffect(Unit) { visible = true }
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(Motion.medium()) +
+            slideInVertically(Motion.medium()) { it / 2 } +
+            expandVertically(Motion.medium())
+    ) {
+        content()
+    }
 }
