@@ -413,6 +413,7 @@
     <string name="release_notes_failed">Não foi possível carregar. Toca para tentar de novo.</string>
     <string name="summary_title">Treino concluído</string>
     <string name="summary_exercises">Exercícios</string>
+    <string name="summary_log">O que fizeste</string>
     <string name="summary_records">Novos recordes</string>
     <string name="summary_done">Concluir</string>
 </resources>

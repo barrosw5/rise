@@ -64,7 +64,9 @@ data class WorkoutSummary(
     val durationSeconds: Long?,
     val exerciseCount: Int,
     val setCount: Int,
-    val records: List<SummaryRecord>
+    val records: List<SummaryRecord>,
+    // The exercises that have at least one confirmed set, in workout order (to list what was done)
+    val exercises: List<WorkoutExerciseItem>
 )
 
 sealed interface WorkoutSummaryUiState {
@@ -126,7 +128,8 @@ class WorkoutSummaryViewModel(
             // The same meaning as the rest of the app: warm-ups and unconfirmed sets do not count
             exerciseCount = detail.exercises.count { it.doneCount() > 0 },
             setCount = detail.exercises.sumOf { it.doneCount() },
-            records = records
+            records = records,
+            exercises = detail.exercises.filter { item -> item.sets.any { it.confirmed } }
         )
     }
 
@@ -153,10 +156,13 @@ fun WorkoutSummaryScreen(
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(Unit) { haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
 
+    // True when the page opened before its data arrived: then the summary fades in
+    val openedLoading = remember { state is WorkoutSummaryUiState.Loading }
+
     Column(modifier = modifier.fillMaxSize()) {
         when (val current = state) {
-            WorkoutSummaryUiState.Loading ->
-                LoadingSkeleton(Modifier.padding(ScreenPadding), rows = 2)
+            // Nothing to show: the data arrives in a blink and then fades in
+            WorkoutSummaryUiState.Loading -> Unit
             is WorkoutSummaryUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(ScreenPadding))
             is WorkoutSummaryUiState.Ready -> {
@@ -164,7 +170,7 @@ fun WorkoutSummaryScreen(
                 if (summary == null) {
                     EmptyNote(appString(R.string.template_missing), Modifier.padding(ScreenPadding))
                 } else {
-                    SummaryContent(summary, onDone)
+                    SummaryContent(summary, onDone, openedLoading)
                 }
             }
         }
@@ -172,7 +178,7 @@ fun WorkoutSummaryScreen(
 }
 
 @Composable
-private fun ColumnScope.SummaryContent(summary: WorkoutSummary, onDone: () -> Unit) {
+private fun ColumnScope.SummaryContent(summary: WorkoutSummary, onDone: () -> Unit, fadeIn: Boolean) {
     // The stickman springs up into place, like on the "New PR!" notice
     val lift = remember { Animatable(0f) }
     LaunchedEffect(Unit) { lift.animateTo(1f, Motion.celebrate()) }
@@ -180,6 +186,7 @@ private fun ColumnScope.SummaryContent(summary: WorkoutSummary, onDone: () -> Un
     Column(
         modifier = Modifier
             .weight(1f)
+            .fadeInIf(fadeIn)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = ScreenPadding, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -245,6 +252,17 @@ private fun ColumnScope.SummaryContent(summary: WorkoutSummary, onDone: () -> Un
                 }
             }
         }
+
+        // What was done, exercise by exercise: the page is a short log of the workout, not just
+        // a few numbers. Each exercise is one quiet card: its image, its name, and its sets.
+        if (summary.exercises.isNotEmpty()) {
+            SectionHeader(appString(R.string.summary_log))
+            summary.exercises.forEachIndexed { index, item ->
+                StaggerIn(animate = true, index = index + 3) {
+                    SummaryExercise(item)
+                }
+            }
+        }
     }
 
     AccentButton(
@@ -255,4 +273,27 @@ private fun ColumnScope.SummaryContent(summary: WorkoutSummary, onDone: () -> Un
             .fillMaxWidth()
             .padding(horizontal = ScreenPadding, vertical = 12.dp)
     )
+}
+
+// One exercise of the log: image and name on top, then the sets that were done on one line each
+// (warm-ups are marked by describeSet). The numbers are the ones typed in the workout.
+@Composable
+private fun SummaryExercise(item: WorkoutExerciseItem) {
+    val done = item.sets.filter { it.confirmed }
+    Panel(padding = 12.dp) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ExerciseThumb(item.imagePath, size = 40.dp)
+            Text(item.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        }
+        done.forEach { set ->
+            Text(
+                describeSet(set),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }

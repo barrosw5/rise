@@ -414,6 +414,7 @@
     <string name="release_notes_failed">Could not load. Tap to try again.</string>
     <string name="summary_title">Workout complete</string>
     <string name="summary_exercises">Exercises</string>
+    <string name="summary_log">What you did</string>
     <string name="summary_records">New records</string>
     <string name="summary_done">Done</string>
 </resources>
