@@ -7,10 +7,10 @@ espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.6.1"
 lifecycleCompose = "2.9.4"
 activityCompose = "1.8.0"
-kotlin = "2.2.10"
+kotlin = "2.4.21"
 composeBom = "2026.02.01"
-navigationCompose = "2.9.8"
-coil = "3.3.0"
+navigationCompose = "2.10.2"
+coil = "3.6.3"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
