@@ -56,7 +56,7 @@ class MainFlowTest : AppUiTest() {
     }
 
     // A routine shows its exercises, an exercise opens its page, and back returns to the
-    // routine (this is the path of the shared title and picture, so it also guards them)
+    // routine (the navigation between three levels of pages, in both directions)
     @Test
     fun openARoutineThenAnExerciseAndGoBack() {
         launchApp().use {

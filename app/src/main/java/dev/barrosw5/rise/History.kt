@@ -95,24 +95,13 @@ fun HistoryScreen(
                         EmptyState(appString(R.string.history_empty))
                     }
                     current.workouts.forEach { summary ->
-                        Panel(
-                            onClick = {
-                                // The page that opens shows this name at once, and it flies there
-                                SharedHints.put("workout-${summary.workout.id}", summary.workout.name)
-                                onOpenWorkout(summary.workout.id)
-                            },
-                            padding = 14.dp
-                        ) {
+                        Panel(onClick = { onOpenWorkout(summary.workout.id) }, padding = 14.dp) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Text(
-                                        summary.workout.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.sharedBoundsOf("workout-${summary.workout.id}")
-                                    )
+                                    Text(summary.workout.name, style = MaterialTheme.typography.titleMedium)
                                     Text(
                                         formatWorkoutDate(summary.workout.startedAt),
                                         style = MaterialTheme.typography.bodySmall,
@@ -200,8 +189,6 @@ class PastWorkoutViewModel(
 // Like the overview of a routine, but with the numbers that were really done
 @Composable
 fun PastWorkoutScreen(
-    // The workout shown: its title is shared with the card you came from (see SharedElements.kt)
-    workoutId: Long,
     onBack: () -> Unit,
     onOpenExercise: (String) -> Unit,
     onStarted: () -> Unit,
@@ -216,12 +203,7 @@ fun PastWorkoutScreen(
     val openedLoading = remember { state is PastWorkoutUiState.Loading }
 
     Column(modifier = modifier.fillMaxSize()) {
-        val sharedKey = "workout-$workoutId"
-        TopBar(
-            onBack = onBack,
-            title = workout?.name ?: SharedHints.get(sharedKey),
-            titleModifier = Modifier.sharedBoundsOf(sharedKey)
-        )
+        TopBar(onBack = onBack, title = workout?.name)
 
         when (val current = state) {
             // Nothing to show: the data arrives in a blink and then fades in

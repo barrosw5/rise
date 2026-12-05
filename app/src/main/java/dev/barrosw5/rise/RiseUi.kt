@@ -385,13 +385,7 @@ fun RiseMark(modifier: Modifier = Modifier, size: Dp = 28.dp) {
 
 // The bar at the top of pages opened from a tab: back arrow and the page name
 @Composable
-fun TopBar(
-    onBack: () -> Unit,
-    title: String? = null,
-    // Goes on the title text itself (for example to share it with the page before)
-    titleModifier: Modifier = Modifier,
-    actions: @Composable RowScope.() -> Unit = {}
-) {
+fun TopBar(onBack: () -> Unit, title: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -400,17 +394,15 @@ fun TopBar(
     ) {
         IconAction(RiseIcons.Back, appString(R.string.back_label), onBack)
         if (title != null) {
-            // The box takes the free width; the text inside is only as wide as its words, so a
-            // shared title flies with the size of the words and not of the whole bar
-            Box(Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = titleModifier
-                )
-            }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp)
+            )
         } else {
             Box(Modifier.weight(1f))
         }

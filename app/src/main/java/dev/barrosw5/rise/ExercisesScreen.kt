@@ -200,34 +200,18 @@ private fun ExerciseRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    // The exercise page shows this name and picture at once, and they fly there
-                    SharedHints.put("exercise-name-${exercise.id}", exercise.name)
-                    SharedHints.put("exercise-image-${exercise.id}", exercise.images.firstOrNull())
-                    // The line under the name too: if it only appeared when the data arrives, it
-                    // would push the picture down in the last moment of the animation
-                    SharedHints.put(
-                        "exercise-muscles-${exercise.id}",
-                        exercise.primaryMuscles.joinToString { it.pretty() }
-                    )
-                    onClick()
-                }
+                .clickable(onClick = onClick)
                 .padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ExerciseThumb(
-                exercise.images.firstOrNull(),
-                size = 56.dp,
-                modifier = Modifier.sharedElementOf("exercise-image-${exercise.id}")
-            )
+            ExerciseThumb(exercise.images.firstOrNull(), size = 56.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     exercise.name,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.sharedBoundsOf("exercise-name-${exercise.id}")
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     exercise.primaryMuscles.joinToString { it.pretty() }.ifEmpty { appString(R.string.no_muscle) },
