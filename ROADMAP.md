@@ -594,7 +594,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
   - [x] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends
   - [x] Screen transitions (tabs fade, pages slide)
   - [x] Predictive back gesture
-  - [x] The back gesture "follows the finger": the whole page goes to the right, rigid, behind the finger (no fade, no scale) and the one behind comes back from the left, a third of the width, to give depth; if you let go before the middle, it cancels and the page goes back to its place. Opening is the reverse: the new page comes in whole from the right. Each page has a solid background so the one under it does not show through the gaps. The `pop` transitions are linear and use the whole duration, because the gesture scrubs them
+  - [x] The back gesture "follows the finger": the whole page goes to the right, rigid, behind the finger (no fade, no scale) and the one behind comes back from the left, a third of the width, to give depth; if you let go before the middle, it cancels and the page goes back to its place. Opening is the reverse: the new page comes in whole from the right. Each page has a solid background so the one under it does not show through the gaps. The `pop` transitions are linear and use the whole duration, because the gesture scrubs them. The bottom bar is always under the pages: full-screen pages slide over it and, when you go back, uncover it with the same movement (and the gesture), instead of it popping in
   - [x] Bottom bar: the indicator slides between tabs
   - [x] Bars and weekly goal grow when a screen opens
   - [x] Numbers in the stat tiles count up to their value

@@ -17,6 +17,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
@@ -36,11 +41,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +56,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -126,9 +137,20 @@ private val tabRoutes = tabs.map { it.route }.toSet()
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() =
     initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
 
+// How tall the bottom bar is, with the space of the system navigation bar included. It is
+// measured by the bar (see RiseAppContent) and read by the tab pages, which leave that much
+// room free at the bottom, so the bar stays visible under them.
+private val LocalTabBarHeight = compositionLocalOf { mutableStateOf(0.dp) }
+
 // Every page gets a solid background (the same colour as the app's). With the pages moving as
 // a whole, one on top of the other, a page without a background would let the one under it
 // show through the gaps between its cards.
+//
+// The bottom bar is always there, UNDER the pages, and it is the pages that decide whether
+// they cover it. A tab page stops above the bar (so the bar shows under it); every other page
+// is full-screen and covers it. That way, when you open a page, it slides in over the bar
+// like over everything else, and when you go back (or drag it back with the gesture), the bar
+// is uncovered by the same movement: it needs no animation of its own.
 //
 // This replaces the `composable` of the navigation library in this file: it is imported under
 // another name above, so every `composable(...)` below is this one and none had to change.
@@ -138,7 +160,23 @@ private fun NavGraphBuilder.composable(
     content: @Composable (NavBackStackEntry) -> Unit
 ) {
     navComposable(route, arguments) { entry ->
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val isTab = route in tabRoutes
+        val bars = WindowInsets.systemBars
+        Box(
+            Modifier
+                .fillMaxSize()
+                // A tab page leaves the room of the bar at the bottom: the padding comes BEFORE
+                // the background, so the background does not paint over the bar
+                .then(if (isTab) Modifier.padding(bottom = LocalTabBarHeight.current.value) else Modifier)
+                .background(MaterialTheme.colorScheme.background)
+                // The system bars: all of them for a full-screen page; for a tab page the bar
+                // itself takes care of the bottom one
+                .windowInsetsPadding(
+                    if (isTab) bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) else bars
+                )
+                // Taps on a page must not go through it to the bar that is under it
+                .pointerInput(Unit) {}
+        ) {
             content(entry)
         }
     }
@@ -186,10 +224,19 @@ private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() 
     }
 }
 
-// The root of the app: bottom bar + the screen of the current route.
-// `incomingFile` is a routine file that another app asked to open with this one.
+// The root of the app. All it does is hand over the place where the height of the bottom bar
+// is kept; the app itself is RiseAppContent.
 @Composable
 fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
+    CompositionLocalProvider(LocalTabBarHeight provides remember { mutableStateOf(0.dp) }) {
+        RiseAppContent(incomingFile, onIncomingHandled)
+    }
+}
+
+// The bottom bar + the screen of the current route.
+// `incomingFile` is a routine file that another app asked to open with this one.
+@Composable
+private fun RiseAppContent(incomingFile: Uri?, onIncomingHandled: () -> Unit) {
     // Remembers the stack of screens the user has visited (for the back button)
     val navController = rememberNavController()
 
@@ -232,19 +279,30 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            // Hidden on full-screen pages such as the active workout
-            if (tabs.any { it.route == currentRoute }) {
-                RiseBottomBar(currentRoute = currentRoute, onSelect = openTab)
-            }
+    // The tab that is open, or the last one that was while a full-screen page is on top of it
+    // (the bar is under the page, and must keep showing the tab you will come back to)
+    var lastTab by remember { mutableStateOf(Routes.HOME) }
+    val barTab = currentRoute?.takeIf { it in tabRoutes } ?: lastTab
+    SideEffect { lastTab = barTab }
+
+    val barHeight = LocalTabBarHeight.current
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // The bar is drawn first, so the pages are drawn over it
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { barHeight.value = with(density) { it.height.toDp() } }
+                // Under a full-screen page the bar is not on screen: a screen reader must not
+                // find it there
+                .then(if (currentRoute in tabRoutes) Modifier else Modifier.clearAndSetSemantics {})
+        ) {
+            RiseBottomBar(currentRoute = barTab, onSelect = openTab)
         }
-    ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             enterTransition = screenEnter,
             exitTransition = screenExit,
             popEnterTransition = screenPopEnter,
