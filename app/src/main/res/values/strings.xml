@@ -3,7 +3,6 @@
     <string name="app_name" translatable="false">Rise</string>
     <string name="loading">Loading...</string>
     <string name="error_prefix">Error: %1$s</string>
-    <string name="back">&lt; Back</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="create">Create</string>
@@ -28,19 +27,13 @@
     <string name="tab_stats">Stats</string>
     <string name="tab_profile">Profile</string>
     <string name="home_start_empty">Start empty workout</string>
-    <string name="home_repeat_last">Repeat last workout</string>
     <string name="home_favourites">Favourites</string>
-    <string name="home_in_progress">Workout in progress: %1$s</string>
-    <string name="home_resume">Resume workout</string>
-    <string name="name_with_count">%1$s (%2$s)</string>
-    <string name="last_7_days">Last 7 days</string>
     <string name="last_30_days">Last 30 days</string>
     <string name="stat_workouts">Workouts</string>
     <string name="stat_sets">Sets</string>
     <string name="stat_time">Time</string>
     <string name="sets_by_muscle">Sets by muscle group</string>
     <string name="stats_title">Stats</string>
-    <string name="stats_placeholder">Body weight and strength progress will show here.</string>
     <string name="workout_none">No workout in progress.</string>
     <string name="workout_started">Started %1$s</string>
     <string name="set_deleted">Set deleted.</string>
@@ -52,17 +45,13 @@
     <string name="err_exercise_not_found">Exercise not found</string>
     <string name="err_replace_log_type">That exercise is logged in a different way (for example, by time) and this one already has sets. Pick one logged the same way.</string>
     <string name="finish_workout">Finish workout</string>
-    <string name="rest_remaining">Rest  %1$d:%2$02d</string>
     <string name="rest_over">Rest over. Next set!</string>
     <string name="skip">Skip</string>
-    <string name="close">Close</string>
     <string name="target_line">Target: %1$d x %2$s</string>
     <string name="last_time">Last time: %1$s</string>
-    <string name="planned">(planned)</string>
     <string name="weight_unit_label">Weight (%1$s)</string>
     <string name="warm_up">Warm-up</string>
     <string name="warm_up_paren">(warm-up)</string>
-    <string name="add_set">Add set</string>
     <string name="edit_set">Edit set</string>
     <string name="delete_set">Delete set</string>
     <string name="reps_count">%1$d reps</string>
@@ -99,12 +88,6 @@
     <string name="images_title">Images (up to 5)</string>
     <string name="choose_images">Choose images (%1$d)</string>
     <string name="instructions">Instructions</string>
-    <string name="tag_level">Level: %1$s</string>
-    <string name="tag_category">Category: %1$s</string>
-    <string name="tag_equipment">Equipment: %1$s</string>
-    <string name="tag_force">Force: %1$s</string>
-    <string name="tag_mechanic">Mechanic: %1$s</string>
-    <string name="tag_logged_as">Logged as: %1$s</string>
     <string name="tag_custom">Custom exercise</string>
     <string name="profile_title">Profile</string>
     <string name="theme">Theme</string>
@@ -283,7 +266,6 @@
     <string name="home_this_week">This week</string>
     <string name="home_days_trained">%1$d of 7 days trained</string>
     <string name="home_quiet_month">No workouts in the last 30 days yet. The first one starts here.</string>
-    <string name="repeat_short">Repeat last</string>
     <string name="catalogue_short">Catalogue</string>
     <string name="your_routines">Your routines</string>
     <string name="warm_up_letter">W</string>
