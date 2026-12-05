@@ -28,7 +28,7 @@ jobs:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The phone's processor, so cargo can build the library for it
       - uses: dtolnay/rust-toolchain@stable
@@ -69,7 +69,7 @@ jobs:
         with:
           tool: cargo-ndk
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -88,7 +88,7 @@ jobs:
         run: ./build-rust.sh
 
       # Caches Gradle and its downloads
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # Git stores gradlew without the "run" permission
       - name: Make gradlew runnable
@@ -100,7 +100,7 @@ jobs:
       # The lint report is the only way to see why lint failed
       - name: Keep the lint report when something fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lint-report
           path: app/build/reports/
@@ -115,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The emulator on the runner has an x86_64 processor, so the library is built for it too
       - uses: dtolnay/rust-toolchain@stable
@@ -130,7 +130,7 @@ jobs:
         with:
           tool: cargo-ndk
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -145,7 +145,7 @@ jobs:
       - name: Build the Rust library (phone and emulator) and the Kotlin bindings
         run: ./build-rust.sh --emulator
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Make gradlew runnable
         run: chmod +x gradlew
@@ -172,7 +172,7 @@ jobs:
       # The report says which test failed and why
       - name: Keep the test report when something fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ui-test-report
           path: app/build/reports/androidTests/
