@@ -541,6 +541,7 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Calendar of trained days and frequency per week and per month
 - [x] What you did in each type: sets and volume by muscle group and by routine (Push, Pull, Legs...), by period
 - [x] Home keeps only the summary and opens Stats when tapped
+- [x] Stats: workouts, sets and time side by side in three tiles, like on Home. The volume tile is removed because it was misleading and made little sense
 - [x] Progress charts: estimated 1RM per exercise and body weight over time
 
 ### Rules and suggestions
@@ -582,13 +583,44 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Choose the app icon (dark or light) in the Profile
 - [x] Keep a backup copy of the signing key, outside Git
 - [x] GitHub Actions: `fmt`, `clippy`, `test` and APK build
-- [ ] A few UI tests for the main flow
 - [x] lb units (kg or lb, chosen in the Profile; the database always keeps grams)
-- [ ] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
+- [x] Measure before optimising: the size of the APK (APK Analyzer) and the time of Home and Stats with a big history. Only if something is too big or too slow, act: turn R8 back on for release (keep rules for JNA and the UniFFI code, checking that the app still starts) or fix the slow query
 - [x] Check the speed of reading from the database: the Workouts tab and the exercise catalogue take a while to show their content. Find where the time goes (the query, loading everything at once, translations, images) before changing anything, then fix it (for example, a lighter query, loading in pieces, or a loading state that shows at once) (measured on the PC with `cargo test --release perf -- --ignored --nocapture`: opening went from ~22 ms to ~1 ms, because the catalogue is only copied when it changes, and search no longer carries the instructions; catalogue images come from the Internet and may weigh more. Phone timings: Logcat, tag `RiseTiming`)
-- [ ] Animations to give the app more life (transitions between screens, a small movement when a set is confirmed or a record is broken, lists that enter softly). Try the apple-design-skill for ideas, keeping the app fast
-- [ ] README: add screenshots
-
+- [x] Animations and UX to give the app more life (branch `feat/ui`). Idea: short motion (150–300 ms) that never blocks a tap, more expressive only in rare moments (record, end of workout) and almost none on what repeats (sets). Signature: "rise", with the logo stickman lifting
+  - [x] `Motion.kt`: durations and springs in one place
+  - [x] Confirm a set: haptic, a button that "sinks" and a check that appears
+  - [x] Record (PR): the notice rises with a spring, the stickman lifts and a stronger haptic
+  - [x] Switch exercise with a slide in the right direction
+  - [x] Exercise ↔ rest with a fade; smooth ring and a haptic when rest ends
+  - [x] Screen transitions (tabs fade, pages slide)
+  - [x] Predictive back gesture
+  - [x] The back gesture "follows the finger": the whole page goes to the right, rigid, behind the finger (no fade, no scale) and the one behind comes back from the left, a third of the width, to give depth; if you let go before the middle, it cancels and the page goes back to its place. Opening is the reverse: the new page comes in whole from the right. Each page has a solid background so the one under it does not show through the gaps. The `pop` transitions are linear and use the whole duration, because the gesture scrubs them. The bottom bar is always under the pages: full-screen pages slide over it and, when you go back, uncover it with the same movement (and the gesture), instead of it popping in
+  - [x] Bottom bar: the indicator slides between tabs
+  - [x] Bars and weekly goal grow when a screen opens
+  - [x] Numbers in the stat tiles count up to their value
+  - [x] Charts draw themselves when opened
+  - [x] Week days fill in a cascade
+  - [x] Lists with `animateItem()` (reorder, delete, insert): only the exercise catalogue is a lazy list; the others are plain columns, where `animateItem()` does not exist
+  - [x] Delete a set with a soft exit and "Undo": the sets block adjusts its height slowly and the "Undo" notice rises in (the sets are in a plain column, so the deleted row has no exit animation of its own)
+  - [x] Staggered entry on Home and Workouts (first open only; the routine cards are left out because they are dragged)
+  - [x] Loading skeleton (shimmer), only if it takes long
+  - [x] The skeleton with a light that sweeps across the blocks (instead of only pulsing), replacing the "Loading" text when opening an exercise, a workout, the profile, a routine and the import
+  - [x] Empty states with the stickman and a clear action
+  - [x] Small details: animated colours on `Pill` and buttons, a pressed state
+  - [x] Workout summary when finishing (time, exercises, sets and records). Volume is left out: it is a Rust rule (warm-ups, dumbbells) and there is no function that gives it per workout yet. The records come from the "New PR!" notices given during the workout (Rust compares each set with all the others, so they cannot be recalculated afterwards); they are lost if Android kills the app in the middle of a workout
+  - [x] Accessibility: bottom bar tabs with `Role.Tab`
+  - [x] Shared elements (card → detail): tried and **removed**. The title and the picture flew from the card to the new page (`SharedTransitionLayout`), but when coming back the page that leaves covered the list and the header of the exercise jumped at the end. What stays is the whole page sliding (and the back gesture following the finger), which is simpler and looks better
+  - [x] Check on the phone: smoothness, battery and system animations turned off
+- [x] Automatic screenshots on the emulator (never on the phone): `.\screenshots.ps1` also builds Rust for x86_64 (`build-rust.ps1 -Emulator`, in the debug folder only), starts the emulator, installs the app and runs `ScreenshotsTest`, which imports demo data (`DemoData`, a generated backup with dates counted back from today) and photographs 8 screens in light and dark, in Portuguese and English (32 pictures, with a clean status bar). The pictures go to `screenshots/`, outside Git
+- [x] README: add screenshots (and reorganise it like the one of `gym-checkin`: a picture at the top with light/dark, screens, why, what it does, for developers with a diagram, install, development and documentation). The pictures are made by `readme-images.ps1` (called at the end of `screenshots.ps1`) into `docs/screenshots/`
+- [x] Replace the message that an update is available with a pop-up when the app opens, if there is one (once per launch, only on the tabs and never in the middle of a workout; "See update" opens the Profile at the update button and "Later" closes it; if you check by hand in the Profile, it does not appear)
+- [x] Workouts (experiment, revert if it does not look right): only "New workout" stays as the main button; "See last workouts" and "Catalogue" become two small links and "Import routine" moves to the ⋮ menu next to the title, so the routines come up the screen
+- [x] Home (experiment, revert if it does not look right): "Start empty workout" is pinned at the bottom, above the bar, when no workout is open (with a workout open, the "Continue" card is the main action)
+- [x] Profile split into "Preferences" (appearance and training) and "Data" (about you, weight, backup, updates and erase everything); while loading, it already shows the title and the two tabs, with blocks only where data is missing
+- [x] Loading without text, by order of preference: 1) the real structure already on screen and blocks only where data is missing (Profile, Workouts, Stats, History); 2) nothing, and the content enters with a short fade, `fadeInIf` (exercise detail, workout, routine, import, summary); 3) blocks with the real shape and size, `Skeleton` and `SkeletonBlock` (routine cards, history, catalogue, the three tiles and the charts of Stats)
+- [x] Workouts: "See last workouts" and "Catalogue" in two equal halves with centred text, lined up with the button above
+- [x] Workout summary with the list of what was done (each exercise with its recorded sets), so the page is not empty
+- [x] A few UI tests for the main flow (after the UI changes): `MainFlowTest` has 4 tests that run on the emulator with the demo data (train from a routine and see the summary; open routine → exercise → back, which covers the navigation in both directions; Profile in Preferences and Data; start an empty workout from Home). Locally: `.\ui-tests.ps1`. On GitHub: the `ui-tests` job of `ci.yml` runs on every PR, but it is not required to merge until it proves stable (the Actions emulator has not been tried yet)
 ### New features
 
 - [x] Chart of records (PRs) over time in the exercise detail

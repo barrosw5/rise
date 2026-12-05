@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -103,13 +104,19 @@ fun ImportRoutineScreen(
     viewModel: RoutineImportViewModel = viewModel(factory = RoutineImportViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
+    // True when the page opened before the file was read: then the preview fades in
+    val openedLoading = remember { state is RoutineImportUiState.Loading }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopBar(onBack = onBack, title = appString(R.string.import_title))
 
         when (val current = state) {
-            RoutineImportUiState.Loading, RoutineImportUiState.Importing ->
-                EmptyNote(appString(R.string.loading), Modifier.padding(ScreenPadding))
+            // Reading the file is a blink: nothing to show, and the preview fades in
+            RoutineImportUiState.Loading -> Unit
+            // Writing the routine can take a moment, and it is an action the user asked for,
+            // so it gets a placeholder shaped like the preview card
+            RoutineImportUiState.Importing ->
+                LoadingSkeleton(Modifier.padding(ScreenPadding), rows = 1, rowHeight = 80.dp)
 
             is RoutineImportUiState.Error ->
                 EmptyNote(current.message, Modifier.padding(ScreenPadding))
@@ -119,6 +126,7 @@ fun ImportRoutineScreen(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .fadeInIf(openedLoading)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = ScreenPadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)

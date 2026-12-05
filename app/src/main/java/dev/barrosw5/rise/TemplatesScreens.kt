@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -237,6 +239,8 @@ fun WorkoutsScreen(
     viewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
+    // True only the first time this tab opens in this run of the app
+    val firstVisit = rememberFirstVisit("workouts")
     RefreshOnResume(viewModel::refresh)
 
     // Any type is accepted: other apps often give the file a generic type
@@ -245,6 +249,7 @@ fun WorkoutsScreen(
     }
 
     var showNewDialog by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -252,36 +257,55 @@ fun WorkoutsScreen(
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenTitle(appString(R.string.workouts_title))
+        // The routine cards below are NOT staggered: they are dragged to reorder them, and the
+        // drag code measures them, so they stay as they are
+        StaggerIn(firstVisit, 0) {
+            // The rare action (importing a file) lives in a menu next to the title, so the
+            // screen keeps one main button and the routines come up higher
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ScreenTitle(appString(R.string.workouts_title), modifier = Modifier.weight(1f))
+                Box {
+                    IconAction(RiseIcons.MoreVertical, appString(R.string.more_options), { menuOpen = true })
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(appString(R.string.import_routine)) },
+                            onClick = {
+                                menuOpen = false
+                                filePicker.launch(arrayOf("*/*"))
+                            }
+                        )
+                    }
+                }
+            }
+        }
 
-        AccentButton(
-            appString(R.string.new_workout),
-            onClick = { showNewDialog = true },
-            icon = RiseIcons.Plus,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GhostButton(
-                appString(R.string.see_history),
-                onClick = onOpenHistory,
-                icon = RiseIcons.Calendar,
-                modifier = Modifier.weight(1f)
-            )
-            GhostButton(
-                appString(R.string.catalogue_short),
-                onClick = onOpenCatalogue,
-                icon = RiseIcons.List,
-                modifier = Modifier.weight(1f)
+        StaggerIn(firstVisit, 1) {
+            AccentButton(
+                appString(R.string.new_workout),
+                onClick = { showNewDialog = true },
+                icon = RiseIcons.Plus,
+                modifier = Modifier.fillMaxWidth()
             )
         }
-        GhostButton(
-            appString(R.string.import_routine),
-            onClick = { filePicker.launch(arrayOf("*/*")) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Two small, quiet links to other pages (they are places to go, not the main action)
+        StaggerIn(firstVisit, 2) {
+            // Two equal halves, text centred: a row that lines up with the button above it
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextAction(
+                    appString(R.string.see_history), onClick = onOpenHistory,
+                    modifier = Modifier.weight(1f), centered = true
+                )
+                TextAction(
+                    appString(R.string.catalogue_short), onClick = onOpenCatalogue,
+                    modifier = Modifier.weight(1f), centered = true
+                )
+            }
+        }
 
         when (val current = state) {
-            TemplatesUiState.Loading -> EmptyNote(appString(R.string.loading))
+            // Title and buttons are already there; only the routine cards are missing, so the
+            // blocks have the size of a routine card
+            TemplatesUiState.Loading -> LoadingSkeleton(rows = 3, rowHeight = 76.dp)
             is TemplatesUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplatesUiState.Ready -> {
                 if (current.message != null) {
@@ -289,7 +313,11 @@ fun WorkoutsScreen(
                 }
                 SectionHeader(appString(R.string.your_routines))
                 if (current.templates.isEmpty()) {
-                    EmptyNote(appString(R.string.workouts_empty))
+                    EmptyState(
+                        appString(R.string.workouts_empty),
+                        actionText = appString(R.string.new_workout),
+                        onAction = { showNewDialog = true }
+                    )
                 }
                 RoutineList(current.templates, onReorder = viewModel::reorder) { summary, handle ->
                     Panel(onClick = { onOpenTemplate(summary.template.id) }, padding = 14.dp) {
@@ -375,15 +403,19 @@ fun TemplateEditorScreen(
 ) {
     val state by viewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
+    // True when the page opened before its data arrived: then the editor fades in
+    val openedLoading = remember { state is TemplateEditorUiState.Loading }
 
     Column(
         modifier = modifier
+            .fadeInIf(openedLoading)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = ScreenPadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         when (val current = state) {
-            TemplateEditorUiState.Loading -> EmptyNote(appString(R.string.loading))
+            // Nothing to show: the data arrives in a blink and the page fades in
+            TemplateEditorUiState.Loading -> Unit
             is TemplateEditorUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is TemplateEditorUiState.Ready -> {
                 val detail = current.detail

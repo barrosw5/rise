@@ -1,10 +1,29 @@
 package dev.barrosw5.rise
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,27 +37,40 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import androidx.navigation.compose.composable as navComposable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -63,6 +95,11 @@ object Routes {
     const val EXERCISE_DETAIL = "exercise/{id}"
 
     fun exerciseDetail(id: String) = "exercise/${Uri.encode(id)}"
+
+    // The page shown after finishing a workout ("{id}" = the finished workout)
+    const val WORKOUT_SUMMARY = "summary/{id}"
+
+    fun workoutSummary(id: Long) = "summary/$id"
 
     // The list of past workouts, and one of them with what was done
     const val HISTORY = "history"
@@ -94,10 +131,112 @@ private val tabs = listOf(
     Tab(Routes.PROFILE, R.string.tab_profile, RiseIcons.Person)
 )
 
-// The root of the app: bottom bar + the screen of the current route.
-// `incomingFile` is a routine file that another app asked to open with this one.
+private val tabRoutes = tabs.map { it.route }.toSet()
+
+// True when the move is from one tab to another (not into or out of a page)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() =
+    initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
+
+// How tall the bottom bar is, with the space of the system navigation bar included. It is
+// measured by the bar (see RiseAppContent) and read by the tab pages, which leave that much
+// room free at the bottom, so the bar stays visible under them.
+private val LocalTabBarHeight = compositionLocalOf { mutableStateOf(0.dp) }
+
+// Every page gets a solid background (the same colour as the app's). With the pages moving as
+// a whole, one on top of the other, a page without a background would let the one under it
+// show through the gaps between its cards.
+//
+// The bottom bar is always there, UNDER the pages, and it is the pages that decide whether
+// they cover it. A tab page stops above the bar (so the bar shows under it); every other page
+// is full-screen and covers it. That way, when you open a page, it slides in over the bar
+// like over everything else, and when you go back (or drag it back with the gesture), the bar
+// is uncovered by the same movement: it needs no animation of its own.
+//
+// This replaces the `composable` of the navigation library in this file: it is imported under
+// another name above, so every `composable(...)` below is this one and none had to change.
+private fun NavGraphBuilder.composable(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit
+) {
+    navComposable(route, arguments) { entry ->
+        val isTab = route in tabRoutes
+        val bars = WindowInsets.systemBars
+        Box(
+            Modifier
+                .fillMaxSize()
+                // A tab page leaves the room of the bar at the bottom: the padding comes BEFORE
+                // the background, so the background does not paint over the bar
+                .then(if (isTab) Modifier.padding(bottom = LocalTabBarHeight.current.value) else Modifier)
+                .background(MaterialTheme.colorScheme.background)
+                // The system bars: all of them for a full-screen page; for a tab page the bar
+                // itself takes care of the bottom one
+                .windowInsetsPadding(
+                    if (isTab) bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) else bars
+                )
+                // Taps on a page must not go through it to the bar that is under it
+                .pointerInput(Unit) {}
+        ) {
+            content(entry)
+        }
+    }
+}
+
+// How screens enter and leave. Tabs are siblings, so they only cross-fade. A page opened from
+// a tab (or from another page) is a whole page that PUSHES in: it slides in from the right,
+// straight, as wide as the screen, and the page under it slides a little to the left (a third
+// of the width, so it moves less than the one on top: that is what gives the feeling of
+// depth). Nothing fades, nothing scales: the page is one solid piece.
+private val screenEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    if (isTabSwitch()) {
+        fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
+    } else {
+        slideInHorizontally(Motion.medium()) { it }
+    }
+}
+private val screenExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    if (isTabSwitch()) {
+        fadeOut(tween(100))
+    } else {
+        slideOutHorizontally(Motion.medium()) { -it / 3 }
+    }
+}
+// Going back is the same movement in reverse: the page on top leaves to the right, the one
+// under it comes back from the left. These two are also what the back GESTURE (swiping from
+// the edge of the screen) plays. While the finger is down, Compose does not run the
+// animation: it SCRUBS it, like dragging the handle of a video, so the page follows the
+// finger straight across the screen. Let go before the middle and the gesture is cancelled:
+// the page goes back to where it was. Let go after it and it finishes by itself. For the page
+// to stay under the finger, these two are linear (a curve that starts fast would run ahead
+// of the finger).
+private val screenPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    if (isTabSwitch()) {
+        fadeIn(tween(Motion.MEDIUM, easing = LinearEasing))
+    } else {
+        slideInHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { -it / 3 }
+    }
+}
+private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    if (isTabSwitch()) {
+        fadeOut(tween(Motion.MEDIUM, easing = LinearEasing))
+    } else {
+        slideOutHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { it }
+    }
+}
+
+// The root of the app. All it does is hand over the place where the height of the bottom bar
+// is kept; the app itself is RiseAppContent.
 @Composable
 fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
+    CompositionLocalProvider(LocalTabBarHeight provides remember { mutableStateOf(0.dp) }) {
+        RiseAppContent(incomingFile, onIncomingHandled)
+    }
+}
+
+// The bottom bar + the screen of the current route.
+// `incomingFile` is a routine file that another app asked to open with this one.
+@Composable
+private fun RiseAppContent(incomingFile: Uri?, onIncomingHandled: () -> Unit) {
     // Remembers the stack of screens the user has visited (for the back button)
     val navController = rememberNavController()
 
@@ -124,6 +263,9 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
     val releaseNotes by updateViewModel.notes.collectAsState()
     // Set when the user taps the notice on Home, so Profile scrolls to the update button
     var showUpdate by remember { mutableStateOf(false) }
+    // The pop-up about a new version is offered once per run of the app. `rememberSaveable`
+    // keeps it across a rotation, so closing the pop-up is not undone by turning the phone.
+    var updateOffered by rememberSaveable { mutableStateOf(false) }
 
     // Opens a tab the way the bottom bar does (also used by "See stats" on Home)
     val openTab: (String) -> Unit = { route ->
@@ -137,31 +279,41 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            // Hidden on full-screen pages such as the active workout
-            if (tabs.any { it.route == currentRoute }) {
-                RiseBottomBar(currentRoute = currentRoute, onSelect = openTab)
-            }
+    // The tab that is open, or the last one that was while a full-screen page is on top of it
+    // (the bar is under the page, and must keep showing the tab you will come back to)
+    var lastTab by remember { mutableStateOf(Routes.HOME) }
+    val barTab = currentRoute?.takeIf { it in tabRoutes } ?: lastTab
+    SideEffect { lastTab = barTab }
+
+    val barHeight = LocalTabBarHeight.current
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // The bar is drawn first, so the pages are drawn over it
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { barHeight.value = with(density) { it.height.toDp() } }
+                // Under a full-screen page the bar is not on screen: a screen reader must not
+                // find it there
+                .then(if (currentRoute in tabRoutes) Modifier else Modifier.clearAndSetSemantics {})
+        ) {
+            RiseBottomBar(currentRoute = barTab, onSelect = openTab)
         }
-    ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = screenEnter,
+            exitTransition = screenExit,
+            popEnterTransition = screenPopEnter,
+            popExitTransition = screenPopExit
         ) {
             composable(Routes.HOME) {
                 // Screens receive plain lambdas, not the navController
                 HomeScreen(
                     onOpenWorkout = { navController.navigate(Routes.WORKOUT) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                    onOpenStats = { openTab(Routes.STATS) },
-                    update = updateState.newRelease,
-                    onOpenUpdate = {
-                        showUpdate = true
-                        openTab(Routes.PROFILE)
-                    }
+                    onOpenStats = { openTab(Routes.STATS) }
                 )
             }
             composable(Routes.WORKOUTS) {
@@ -181,7 +333,11 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                 ProfileScreen(
                     updateState = updateState,
                     currentVersion = updateViewModel.currentVersion,
-                    onCheckUpdate = { updateViewModel.check(manual = true) },
+                    onCheckUpdate = {
+                        // The user is already looking at the update button: no pop-up needed
+                        updateOffered = true
+                        updateViewModel.check(manual = true)
+                    },
                     releaseNotes = releaseNotes,
                     onLoadReleaseNotes = updateViewModel::loadNotes,
                     onDownloadUpdate = updateViewModel::download,
@@ -228,11 +384,22 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
                         onAddExercise = { navController.navigate(Routes.PICK_EXERCISE) },
                         onReplaceExercise = { navController.navigate(Routes.replaceExercise(it)) },
                         onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
-                        // Finishing returns to Home
-                        onFinished = { navController.popBackStack() },
+                        // Finishing opens the summary. It replaces the workout page, so going back
+                        // from the summary does not return to a finished workout.
+                        onFinished = { id ->
+                            navController.navigate(Routes.workoutSummary(id)) {
+                                popUpTo(Routes.WORKOUT) { inclusive = true }
+                            }
+                        },
                         viewModel = viewModel(factory = WorkoutViewModel.Factory)
                     )
                 }
+            }
+            composable(
+                route = Routes.WORKOUT_SUMMARY,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                WorkoutSummaryScreen(onDone = { navController.popBackStack() })
             }
             composable(Routes.HISTORY) {
                 HistoryScreen(
@@ -375,6 +542,34 @@ fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
             }
         }
     }
+
+    // Offered once, when the automatic check at start-up finds a newer version
+    val available = (updateState as? UpdateUiState.Available)?.release
+    if (available != null && !updateOffered && currentRoute in tabRoutes) {
+        UpdateDialog(
+            release = available,
+            onSee = {
+                updateOffered = true
+                showUpdate = true
+                openTab(Routes.PROFILE)
+            },
+            onLater = { updateOffered = true }
+        )
+    }
+}
+
+// The pop-up that announces a new version. Only the automatic check opens it (see
+// `updateOffered` in RiseApp), and only while the user is on a tab, never in the middle of a
+// workout. "See update" opens the Profile at the update button; "Later" just closes it.
+@Composable
+private fun UpdateDialog(release: LatestRelease, onSee: () -> Unit, onLater: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onLater,
+        title = { Text(appString(R.string.update_available_title)) },
+        text = { Text(appString(R.string.update_popup_text, release.version)) },
+        confirmButton = { TextButton(onClick = onSee) { Text(appString(R.string.update_popup_see)) } },
+        dismissButton = { TextButton(onClick = onLater) { Text(appString(R.string.update_popup_later)) } }
+    )
 }
 
 // The bar at the top of pages without a bottom bar
@@ -388,42 +583,69 @@ fun BackButton(onBack: () -> Unit, title: String? = null) {
 @Composable
 private fun RiseBottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
     Column(modifier = Modifier.background(colors.background)) {
         Hairline()
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .height(64.dp)
         ) {
-            tabs.forEach { tab ->
-                val selected = tab.route == currentRoute
-                val tint = if (selected) colors.primary else colors.onSurfaceVariant
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelect(tab.route) },
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
+            val tabWidth = maxWidth / tabs.size
+            val lineWidth = 28.dp
+            // The line slides to the open tab with a soft spring instead of jumping
+            val lineX by animateDpAsState(
+                targetValue = tabWidth * selectedIndex + (tabWidth - lineWidth) / 2,
+                animationSpec = Motion.rise(),
+                label = "tabLine"
+            )
+            Row(modifier = Modifier.fillMaxSize()) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = index == selectedIndex
+                    // The colour fades from one tab to the other
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) colors.primary else colors.onSurfaceVariant,
+                        animationSpec = Motion.short(),
+                        label = "tabTint"
+                    )
+                    Column(
                         modifier = Modifier
-                            .width(28.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
-                            .background(if (selected) colors.primary else Color.Transparent)
-                    )
-                    Box(Modifier.weight(1f))
-                    Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-                    Text(
-                        appString(tab.label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tint,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Box(Modifier.weight(1f))
+                            .weight(1f)
+                            .fillMaxHeight()
+                            // `selectable` with Role.Tab tells TalkBack "tab, selected" or
+                            // "tab, not selected"; a plain clickable would only say "button"
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = { onSelect(tab.route) }
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Keeps the icon where it was when the line was part of each tab
+                        Box(Modifier.height(3.dp))
+                        Box(Modifier.weight(1f))
+                        Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                        Text(
+                            appString(tab.label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tint,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Box(Modifier.weight(1f))
+                    }
                 }
             }
+            // One line for the whole bar. `offset { }` with a lambda moves it while drawing,
+            // without composing the bar again on every frame of the animation.
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(lineX.roundToPx(), 0) }
+                    .width(lineWidth)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                    .background(colors.primary)
+            )
         }
     }
 }

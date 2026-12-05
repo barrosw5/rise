@@ -105,3 +105,75 @@ jobs:
           name: lint-report
           path: app/build/reports/
           retention-days: 7
+
+  # The UI tests (app/src/androidTest) on an Android emulator. It is slower and a bit more
+  # fragile than the two jobs above, so it is NOT in the list of required checks: it shows its
+  # result on every pull request, and a failure does not block the merge. Once it has proved
+  # stable for a few weeks, add `ui-tests` to the branch rules.
+  ui-tests:
+    name: ui-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # The emulator on the runner has an x86_64 processor, so the library is built for it too
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Find the NDK
+        run: |
+          if [ -z "${ANDROID_NDK_HOME:-}" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
+            sdkmanager --install "ndk;27.2.12479018"
+            echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the Rust library (phone and emulator) and the Kotlin bindings
+        run: ./build-rust.sh --emulator
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew runnable
+        run: chmod +x gradlew
+
+      # The emulator needs hardware acceleration (KVM), which is off by default for the runner user
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Starts the emulator, runs the command and stops it. The screenshots robot is left out:
+      # it is run by hand with screenshots.ps1.
+      - name: UI tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=dev.barrosw5.rise.ScreenshotsTest
+
+      # The report says which test failed and why
+      - name: Keep the test report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-report
+          path: app/build/reports/androidTests/
+          retention-days: 7

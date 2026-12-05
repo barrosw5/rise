@@ -1,7 +1,12 @@
 package dev.barrosw5.rise
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -69,9 +74,6 @@ fun HomeScreen(
     onOpenWorkout: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenHistory: () -> Unit,
-    // The newer release found on GitHub, or null when there is nothing to announce
-    update: LatestRelease?,
-    onOpenUpdate: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory),
     templatesViewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory),
@@ -81,127 +83,141 @@ fun HomeScreen(
     val resumable by viewModel.resumable.collectAsState()
     val templatesState by templatesViewModel.state.collectAsState()
     val statsState by statsViewModel.state.collectAsState()
+    // True only the first time Home opens in this run of the app: then its items enter one by one
+    val firstVisit = rememberFirstVisit("home")
     RefreshOnResume(viewModel::refresh)
     RefreshOnResume(templatesViewModel::refresh)
     RefreshOnResume(statsViewModel::refresh)
 
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = ScreenPadding, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        HomeHeader()
+    // With no workout open, "start a workout" is the one main action, so it is pinned at the
+    // bottom, just above the bar, where the thumb reaches. With a workout open, the card
+    // "Continue" in the page is the main action and nothing is pinned.
+    val canStart = (state as? WorkoutUiState.Ready)?.workout == null && state is WorkoutUiState.Ready
 
-        // In-app notice (no system notification). Tapping it leads to the update button.
-        if (update != null) {
-            Panel(highlighted = true, onClick = onOpenUpdate) {
-                Text(
-                    appString(R.string.update_available_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    appString(R.string.update_available_text, update.version),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            StaggerIn(firstVisit, 0) { HomeHeader() }
 
-        when (val current = state) {
-            WorkoutUiState.Loading -> EmptyNote(appString(R.string.loading))
-            is WorkoutUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
-            is WorkoutUiState.Ready -> {
-                val workout = current.workout
-                if (workout != null) {
-                    // A workout is open: continuing it is the only thing that matters
-                    Panel(highlighted = true, onClick = onOpenWorkout) {
-                        Text(
-                            appString(R.string.home_in_progress_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(workout.name, style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            exerciseCountText(workout.exercises.size) + "  ·  " +
-                                appString(R.string.workout_started, formatTime(workout.startedAt)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        AccentButton(
-                            appString(R.string.home_continue),
-                            onClick = onOpenWorkout,
-                            icon = RiseIcons.Play,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                } else {
-                    // Finished by mistake? For a while, the last workout can be opened again
-                    resumable?.let { last ->
-                        val minutesAgo = ((System.currentTimeMillis() / 1000 - (last.finishedAt ?: 0L)) / 60)
-                            .toInt().coerceAtLeast(0)
-                        Panel(highlighted = true) {
-                            Text(
-                                appString(R.string.home_finished_title),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                appString(R.string.home_finished_text, last.name, minutesAgo),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            // Ghost, not accent: the screen already has one main action
+            when (val current = state) {
+                // The header is already there. The rest enters by itself (see StaggerIn) as soon
+                // as the data arrives, so there is nothing to show in between.
+                WorkoutUiState.Loading -> Unit
+                is WorkoutUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
+                is WorkoutUiState.Ready -> {
+                    val workout = current.workout
+                    if (workout != null) {
+                        // A workout is open: continuing it is the only thing that matters
+                        StaggerIn(firstVisit, 1) {
+                            Panel(highlighted = true, onClick = onOpenWorkout) {
+                                Text(
+                                    appString(R.string.home_in_progress_title),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(workout.name, style = MaterialTheme.typography.headlineSmall)
+                                Text(
+                                    exerciseCountText(workout.exercises.size) + "  ·  " +
+                                        appString(R.string.workout_started, formatTime(workout.startedAt)),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                AccentButton(
+                                    appString(R.string.home_continue),
+                                    onClick = onOpenWorkout,
+                                    icon = RiseIcons.Play,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    } else {
+                        // Finished by mistake? For a while, the last workout can be opened again
+                        resumable?.let { last ->
+                            val minutesAgo = ((System.currentTimeMillis() / 1000 - (last.finishedAt ?: 0L)) / 60)
+                                .toInt().coerceAtLeast(0)
+                            Panel(highlighted = true) {
+                                Text(
+                                    appString(R.string.home_finished_title),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    appString(R.string.home_finished_text, last.name, minutesAgo),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                // Ghost, not accent: the screen already has one main action
+                                GhostButton(
+                                    appString(R.string.home_resume_finished),
+                                    onClick = { viewModel.resumeWorkout(onResumed = onOpenWorkout) },
+                                    icon = RiseIcons.Play,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        StaggerIn(firstVisit, 1) {
                             GhostButton(
-                                appString(R.string.home_resume_finished),
-                                onClick = { viewModel.resumeWorkout(onResumed = onOpenWorkout) },
-                                icon = RiseIcons.Play,
+                                appString(R.string.see_history),
+                                onClick = onOpenHistory,
+                                icon = RiseIcons.Calendar,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
-                    }
 
-                    // Navigates only after Rust has created the workout
-                    AccentButton(
-                        appString(R.string.home_start_empty),
-                        onClick = { viewModel.startWorkout(onStarted = onOpenWorkout) },
-                        icon = RiseIcons.Play,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    GhostButton(
-                        appString(R.string.see_history),
-                        onClick = onOpenHistory,
-                        icon = RiseIcons.Calendar,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // Favourite routines: one tap to start
-                    val favorites = (templatesState as? TemplatesUiState.Ready)
-                        ?.templates?.filter { it.template.isFavorite } ?: emptyList()
-                    if (favorites.isNotEmpty()) {
-                        SectionHeader(appString(R.string.home_favourites))
-                        favorites.forEach { summary ->
-                            FavouriteRow(
-                                name = summary.template.name,
-                                detail = exerciseCountText(summary.exerciseCount),
-                                onStart = {
-                                    templatesViewModel.startFromTemplate(summary.template.id, onOpenWorkout)
-                                }
-                            )
+                        // Favourite routines: one tap to start
+                        val favorites = (templatesState as? TemplatesUiState.Ready)
+                            ?.templates?.filter { it.template.isFavorite } ?: emptyList()
+                        if (favorites.isNotEmpty()) {
+                            SectionHeader(appString(R.string.home_favourites))
+                            favorites.forEach { summary ->
+                                FavouriteRow(
+                                    name = summary.template.name,
+                                    detail = exerciseCountText(summary.exerciseCount),
+                                    onStart = {
+                                        templatesViewModel.startFromTemplate(summary.template.id, onOpenWorkout)
+                                    }
+                                )
+                            }
+                        }
+                        val message = (templatesState as? TemplatesUiState.Ready)?.message
+                        if (message != null) {
+                            Text(message, color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    val message = (templatesState as? TemplatesUiState.Ready)?.message
-                    if (message != null) {
-                        Text(message, color = MaterialTheme.colorScheme.error)
-                    }
+                }
+            }
+
+            // The short version of the Stats tab: your last days and what you trained
+            if (statsState is HomeStatsUiState.Ready) {
+                StaggerIn(firstVisit, 2) {
+                    HomeStatsSection(
+                        stats = (statsState as HomeStatsUiState.Ready).stats,
+                        onOpenStats = onOpenStats
+                    )
                 }
             }
         }
 
-        // The short version of the Stats tab: your last days and what you trained
-        if (statsState is HomeStatsUiState.Ready) {
-            HomeStatsSection(
-                stats = (statsState as HomeStatsUiState.Ready).stats,
-                onOpenStats = onOpenStats
+        // The pinned main action. It appears with a short rise and leaves quickly when a
+        // workout starts. Navigates only after Rust has created the workout.
+        AnimatedVisibility(
+            visible = canStart,
+            enter = fadeIn(Motion.short()) + slideInVertically(Motion.medium()) { it / 2 },
+            exit = fadeOut(Motion.short())
+        ) {
+            AccentButton(
+                appString(R.string.home_start_empty),
+                onClick = { viewModel.startWorkout(onStarted = onOpenWorkout) },
+                icon = RiseIcons.Play,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ScreenPadding)
+                    .padding(top = 6.dp, bottom = 12.dp)
             )
         }
     }

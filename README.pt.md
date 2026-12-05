@@ -12,20 +12,64 @@
 
 Uma app de treino para Android que funciona sem internet. Escolhes um treino, segues um exercício de cada vez, descansas com um temporizador em tempo real e vês os teus recordes a crescer. Tudo fica no telemóvel: sem conta, sem servidor.
 
-Os ecrãs são escritos em **Kotlin + Jetpack Compose**; as regras e os dados (SQLite) vivem numa biblioteca **Rust** ligada ao Kotlin com **UniFFI**. Nasceu como projeto de aprendizagem, construído passo a passo (vê o [roadmap](ROADMAP.pt.md)).
+**Descarregar:** [última release](https://github.com/barrosw5/rise/releases/latest) (APK para Android 7.0 ou superior; vê a [instalação](#instalação))
 
-## Funcionalidades
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tour-dark-pt.png">
+  <img src="docs/screenshots/tour-light-pt.png" alt="Uma volta pela app: início, um treino, o treino a decorrer e as estatísticas" width="100%">
+</picture>
+
+## Ecrãs
+
+| Início | Treinos | Um treino |
+| --- | --- | --- |
+| <img src="docs/screenshots/home-dark-pt.png" alt="Início: treino favorito, a semana, objetivo semanal e nível de força" width="260"> | <img src="docs/screenshots/workouts-light-pt.png" alt="Treinos: os teus treinos, com favoritos e arrastar para reordenar" width="260"> | <img src="docs/screenshots/routine-dark-pt.png" alt="Um treino aberto: exercícios com séries, repetições e último peso" width="260"> |
+
+| Um exercício | Estatísticas | Treino a decorrer |
+| --- | --- | --- |
+| <img src="docs/screenshots/exercise-light-pt.png" alt="Um exercício: imagens, a próxima sugestão e os teus recordes" width="260"> | <img src="docs/screenshots/stats-dark-pt.png" alt="Estatísticas: treinos, séries, tempo, nível de força e treinos por semana" width="260"> | <img src="docs/screenshots/workout-dark-pt.png" alt="Treino a decorrer: a série atual e um só botão grande para a acabar" width="260"> |
+
+## Porquê
+
+Numa app de treino, a rede nem sempre existe, e não devia ser preciso criar uma conta para registar uma série. O Rise guarda tudo no telemóvel e funciona sem internet, com os recordes, as estatísticas e as sugestões a sair dos teus próprios treinos.
+
+Nasceu também como projeto de aprendizagem (de Rust e de Kotlin), construído passo a passo: vê o [roadmap](ROADMAP.pt.md).
+
+## O que faz
 
 - **Catálogo de exercícios**: mais de 870 exercícios com pesquisa e filtros (músculo, equipamento, força, nível, mecânica, categoria). Arrasta para ver as imagens, lê as instruções e cria os teus próprios exercícios com as tuas fotos.
-- **Treinos**: cria os teus, marca favoritos e abre um para ver o que tem (séries, repetições e último peso) antes de começar.
+- **Treinos**: cria os teus, marca favoritos, reordena arrastando e abre um para ver o que tem (séries, repetições e último peso) antes de começar. Podes partilhar um treino num ficheiro `.workout`.
 - **Um exercício de cada vez**: o treino mostra a série em que estás (2/3) e um só botão grande para a acabar, e passa depois ao exercício seguinte.
 - **Temporizador de descanso**: um anel que desce em tempo real com um botão +30 s, e uma notificação quando o descanso acaba, mesmo com o telemóvel bloqueado.
 - **Valores inteligentes**: cada série começa com o que fizeste da última vez; uma sugestão de progressão diz quando subir o peso; as séries de aquecimento ficam fora dos recordes.
+- **Resumo do treino**: ao terminar, vês o tempo, os exercícios, as séries, os recordes batidos e o que fizeste em cada exercício.
 - **Últimos treinos**: revê todas as séries que fizeste e repete um treino com um toque.
-- **Estatísticas**: recordes pessoais, 1RM estimado, progresso por exercício, calendário de dias treinados, volume semanal, séries por grupo muscular e peso corporal ao longo do tempo.
+- **Estatísticas**: recordes pessoais, 1RM estimado, nível de força, progresso por exercício, calendário de dias treinados, volume semanal, séries por grupo muscular e peso corporal ao longo do tempo.
 - **Os teus dados são teus**: exporta tudo para um ficheiro JSON e importa de volta. A importação é validada antes de substituir seja o que for.
 - **Temas**: claro, escuro ou do sistema, cinco cores de destaque incluindo um modo preto e branco.
 - **Dois idiomas**: português europeu e inglês, incluindo os nomes e as instruções dos exercícios.
+- **Atualiza-se por dentro**: a app avisa quando há uma versão nova e instala-a sem perderes os dados.
+
+## Para quem programa
+
+- **Regras no Rust, ecrãs no Kotlin:** o Kotlin nunca escreve SQL e o Rust não sabe nada de ecrãs. Recordes, 1RM, progressão e níveis de força são regras do Rust, com testes.
+- **Importação segura:** o ficheiro é validado antes de se escrever uma única linha, e a escrita é uma só transação: se algo falhar, a base de dados fica exatamente como estava.
+- **Um temporizador que não mente:** guarda *quando acaba*, não um contador, por isso continua certo se a app for fechada. Um alarme envia a notificação.
+- **Offline de verdade:** sem conta, sem servidor, sem análise de utilização. A internet só entra para as atualizações da app e a app funciona sem ela.
+- **Movimento com critério:** as durações e as molas estão num só ficheiro (`Motion.kt`); as páginas entram inteiras pela direita, e o gesto de voltar leva a página atrás do dedo (e ela volta ao sítio se cancelares). O movimento é curto e nunca bloqueia o toque.
+- **Testado:** `cargo test` nas regras e na base de dados; o GitHub Actions corre `fmt`, `clippy`, os testes Rust, o lint e a build do APK; os testes de UI correm num emulador (`.\ui-tests.ps1`).
+- **Imagens geradas por um robô:** as capturas acima saem de `.\screenshots.ps1`, que abre cada ecrã num emulador com dados de demonstração, em claro e escuro, em português e inglês.
+
+```mermaid
+flowchart LR
+  ui["Compose (ecrãs)"] -- eventos --> vm["ViewModel"]
+  vm -- estado --> ui
+  vm -- fora da thread da UI --> bindings["Bindings UniFFI"]
+  bindings --> core["Rust: regras + rusqlite"]
+  core --> db[("rise.db")]
+```
+
+- O **Compose** só desenha. Os **ViewModels** guardam o estado de cada ecrã. O **Rust** é dono das regras e da base de dados.
 
 ## Instalação
 
@@ -36,23 +80,6 @@ Os ecrãs são escritos em **Kotlin + Jetpack Compose**; as regras e os dados (S
 
 Requisitos: Android 7.0 (API 24) ou superior, num telemóvel ARM de 64 bits (`arm64-v8a`), o que inclui quase todos os telemóveis dos últimos anos.
 
-## Como funciona
-
-```
-Compose (ecrãs)
-   ↓ eventos        ↑ estado (StateFlow)
-ViewModel
-   ↓ chamadas fora da thread da UI (Dispatchers.IO)
-Bindings Kotlin gerados pelo UniFFI
-   ↓
-Rust: regras de treino + rusqlite
-   ↓
-rise.db (armazenamento privado da app)
-```
-
-- O **Compose** só desenha. Os **ViewModels** guardam o estado de cada ecrã. O **Rust** é dono das regras e da base de dados; o Kotlin nunca escreve SQL e o Rust não sabe nada de ecrãs.
-- O temporizador de descanso guarda *quando acaba*, não um contador, por isso continua certo se a app for fechada. Um alarme envia a notificação.
-
 ## Tecnologias
 
 | Parte | Tecnologia |
@@ -61,32 +88,37 @@ rise.db (armazenamento privado da app)
 | Core | Rust (edition 2024), `rusqlite` (SQLite incluído), `serde`, `thiserror` |
 | Ponte | [UniFFI](https://mozilla.github.io/uniffi-rs/) 0.33 |
 | Build | Android Gradle Plugin 9, `cargo-ndk` |
+| Testes | `cargo test` (Rust), testes de UI do Compose no emulador, GitHub Actions |
 
 ## Estrutura do projeto
 
 ```
 rise/
-├── app/               # App Android (Kotlin + Compose)
-├── rust/              # crate rise-core
-│   ├── data/          # catálogo de exercícios (JSON)
-│   ├── migrations/    # esquema SQLite
-│   └── src/           # modelo, db, regras, estatísticas, progresso, backup...
-├── build-rust.ps1     # compila a biblioteca Rust e gera os bindings Kotlin
-├── ROADMAP.md         # plano e progresso (inglês)
-└── ROADMAP.pt.md      # plano e progresso (português)
+├── app/                   # App Android (Kotlin + Compose)
+│   └── src/androidTest/   # testes de UI e o robô das capturas
+├── rust/                  # crate rise-core
+│   ├── data/              # catálogo de exercícios (JSON)
+│   ├── migrations/        # esquema SQLite
+│   └── src/               # modelo, db, regras, estatísticas, progresso, backup...
+├── docs/screenshots/      # as imagens deste README
+├── build-rust.ps1         # compila a biblioteca Rust e gera os bindings Kotlin
+├── ui-tests.ps1           # corre os testes de UI no emulador
+├── screenshots.ps1        # tira as capturas de ecrã no emulador
+├── ROADMAP.md             # plano e progresso (inglês)
+└── ROADMAP.pt.md          # plano e progresso (português)
 ```
 
-## Compilar a partir do código
+## Desenvolvimento
 
-O script de build é para Windows (PowerShell). Só se compila `arm64-v8a`, por isso testa num telemóvel físico.
+Os scripts são para Windows (PowerShell). Para o telemóvel só se compila `arm64-v8a`, por isso testa num telemóvel físico. Para o emulador (testes de UI e capturas), o script também compila `x86_64` com `-Emulator`.
 
 **Requisitos**
 
 - [Android Studio](https://developer.android.com/studio) com o **NDK (Side by side)** e as **Command-line Tools** (SDK Manager > SDK Tools)
-- [Rust](https://rustup.rs) com o alvo Android e o `cargo-ndk`:
+- [Rust](https://rustup.rs) com os alvos Android e o `cargo-ndk`:
 
 ```powershell
-rustup target add aarch64-linux-android
+rustup target add aarch64-linux-android x86_64-linux-android
 cargo install cargo-ndk
 ```
 
@@ -100,11 +132,22 @@ cd rise
 
 Depois abre a pasta no Android Studio e carrega em **Run** com o telemóvel ligado (depuração USB ativa). Depois de mudares o Rust, corre outra vez `.\build-rust.ps1`; se mudares só o Kotlin, basta Run.
 
-**Testes** (regras e base de dados em Rust):
+**Testes**
 
 ```powershell
 cd rust
-cargo test
+cargo test            # regras e base de dados em Rust
+cd ..
+.\ui-tests.ps1        # testes de UI no emulador (arranca-o se for preciso)
+```
+
+Os testes de UI usam dados de demonstração (`DemoData.kt`) e nunca tocam nos dados do teu telemóvel.
+
+**Capturas de ecrã**
+
+```powershell
+.\screenshots.ps1     # fotografa os ecrãs no emulador, em claro e escuro, em PT e EN
+.\readme-images.ps1   # prepara as imagens deste README (o script anterior já a corre)
 ```
 
 **APK de release assinado**
@@ -125,8 +168,12 @@ O APK fica em `app/build/outputs/apk/release/`.
 ## Privacidade
 
 - Sem conta, sem servidor, sem análise de utilização. Os teus treinos, pesos e definições nunca saem do telemóvel.
-- As imagens dos exercícios são descarregadas na primeira vez que abres um exercício e ficam em cache; tudo o resto funciona sem internet.
+- As imagens dos exercícios estão incluídas na app, por isso funcionam sem internet. A internet só é usada para saber se há uma versão nova e para a descarregar, quando pedes.
 - A cópia de segurança automática do Android está desligada de propósito. A tua cópia de segurança é o ficheiro que exportas tu.
+
+## Documentação
+
+- [Roadmap](ROADMAP.pt.md)
 
 ## Créditos
 

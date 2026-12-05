@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -86,11 +87,12 @@ fun HistoryScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             when (val current = state) {
-                HistoryUiState.Loading -> EmptyNote(appString(R.string.loading))
+                // The title is already there; the blocks have the height of a workout card
+                HistoryUiState.Loading -> LoadingSkeleton(rows = 4, rowHeight = 88.dp)
                 is HistoryUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
                 is HistoryUiState.Ready -> {
                     if (current.workouts.isEmpty()) {
-                        EmptyNote(appString(R.string.history_empty))
+                        EmptyState(appString(R.string.history_empty))
                     }
                     current.workouts.forEach { summary ->
                         Panel(onClick = { onOpenWorkout(summary.workout.id) }, padding = 14.dp) {
@@ -197,13 +199,15 @@ fun PastWorkoutScreen(
     RefreshOnResume(viewModel::refresh)
 
     val workout = (state as? PastWorkoutUiState.Ready)?.workout
+    // True when the page opened before its data arrived: then the list fades in
+    val openedLoading = remember { state is PastWorkoutUiState.Loading }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopBar(onBack = onBack, title = workout?.name)
 
         when (val current = state) {
-            PastWorkoutUiState.Loading ->
-                EmptyNote(appString(R.string.loading), Modifier.padding(ScreenPadding))
+            // Nothing to show: the data arrives in a blink and then fades in
+            PastWorkoutUiState.Loading -> Unit
             is PastWorkoutUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(ScreenPadding))
             is PastWorkoutUiState.Ready -> {
@@ -214,6 +218,7 @@ fun PastWorkoutScreen(
                     Column(
                         modifier = Modifier
                             .weight(1f)
+                            .fadeInIf(openedLoading)
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = ScreenPadding, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)

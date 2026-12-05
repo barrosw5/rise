@@ -2,7 +2,6 @@
 <resources>
     <string name="loading">A carregar...</string>
     <string name="error_prefix">Erro: %1$s</string>
-    <string name="back">&lt; Voltar</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
     <string name="create">Criar</string>
@@ -27,19 +26,13 @@
     <string name="tab_stats">Estatísticas</string>
     <string name="tab_profile">Perfil</string>
     <string name="home_start_empty">Começar treino vazio</string>
-    <string name="home_repeat_last">Repetir o último treino</string>
     <string name="home_favourites">Favoritos</string>
-    <string name="home_in_progress">Treino em curso: %1$s</string>
-    <string name="home_resume">Retomar treino</string>
-    <string name="name_with_count">%1$s (%2$s)</string>
-    <string name="last_7_days">Últimos 7 dias</string>
     <string name="last_30_days">Últimos 30 dias</string>
     <string name="stat_workouts">Treinos</string>
     <string name="stat_sets">Séries</string>
     <string name="stat_time">Tempo</string>
     <string name="sets_by_muscle">Séries por grupo muscular</string>
     <string name="stats_title">Estatísticas</string>
-    <string name="stats_placeholder">Aqui vais ver a evolução do peso corporal e da força.</string>
     <string name="workout_none">Nenhum treino em curso.</string>
     <string name="workout_started">Início: %1$s</string>
     <string name="set_deleted">Série apagada.</string>
@@ -51,17 +44,13 @@
     <string name="err_exercise_not_found">Exercício não encontrado</string>
     <string name="err_replace_log_type">Esse exercício regista-se de outra forma (por exemplo, por tempo) e este já tem séries. Escolhe um que se registe da mesma forma.</string>
     <string name="finish_workout">Terminar treino</string>
-    <string name="rest_remaining">Descanso  %1$d:%2$02d</string>
     <string name="rest_over">Descanso terminado. Próxima série!</string>
     <string name="skip">Saltar</string>
-    <string name="close">Fechar</string>
     <string name="target_line">Objetivo: %1$d x %2$s</string>
     <string name="last_time">Da última vez: %1$s</string>
-    <string name="planned">(planeada)</string>
     <string name="weight_unit_label">Peso (%1$s)</string>
     <string name="warm_up">Aquecimento</string>
     <string name="warm_up_paren">(aquecimento)</string>
-    <string name="add_set">Adicionar série</string>
     <string name="edit_set">Editar série</string>
     <string name="delete_set">Apagar série</string>
     <string name="reps_count">%1$d reps</string>
@@ -98,12 +87,6 @@
     <string name="images_title">Imagens (até 5)</string>
     <string name="choose_images">Escolher imagens (%1$d)</string>
     <string name="instructions">Instruções</string>
-    <string name="tag_level">Nível: %1$s</string>
-    <string name="tag_category">Categoria: %1$s</string>
-    <string name="tag_equipment">Equipamento: %1$s</string>
-    <string name="tag_force">Força: %1$s</string>
-    <string name="tag_mechanic">Mecânica: %1$s</string>
-    <string name="tag_logged_as">Registado como: %1$s</string>
     <string name="tag_custom">Exercício personalizado</string>
     <string name="profile_title">Perfil</string>
     <string name="theme">Tema</string>
@@ -282,7 +265,6 @@
     <string name="home_this_week">Esta semana</string>
     <string name="home_days_trained">%1$d de 7 dias com treino</string>
     <string name="home_quiet_month">Ainda não há treinos nos últimos 30 dias. O primeiro começa aqui.</string>
-    <string name="repeat_short">Repetir último</string>
     <string name="catalogue_short">Catálogo</string>
     <string name="your_routines">Os teus modelos</string>
     <string name="warm_up_letter">A</string>
@@ -294,7 +276,6 @@
     <string name="stats_period_year">Ano</string>
     <string name="stats_period_all">Tudo</string>
     <string name="stats_load_failed">Não foi possível carregar as estatísticas.</string>
-    <string name="stat_volume">Volume</string>
     <string name="stats_empty">Ainda não há treinos terminados neste período.</string>
     <string name="stats_per_week">Treinos por semana</string>
     <string name="stats_this_week">esta semana</string>
@@ -389,7 +370,11 @@
     <string name="range_reset">Usar o padrão</string>
     <string name="about_exercise">Sobre o exercício</string>
     <string name="update_available_title">Atualização disponível</string>
-    <string name="update_available_text">A versão %1$s está pronta. Toca para ver.</string>
+    <string name="update_popup_text">A versão %1$s está pronta a instalar. Os teus dados ficam no telemóvel.</string>
+    <string name="update_popup_see">Ver atualização</string>
+    <string name="profile_tab_preferences">Preferências</string>
+    <string name="profile_tab_data">Dados</string>
+    <string name="update_popup_later">Mais tarde</string>
     <string name="updates_title">Atualizações</string>
     <string name="update_check">Verificar atualizações</string>
     <string name="update_checking">A verificar…</string>
@@ -408,4 +393,9 @@
     <string name="release_notes_show">Notas de lançamento</string>
     <string name="release_notes_hide">Esconder notas de lançamento</string>
     <string name="release_notes_failed">Não foi possível carregar. Toca para tentar de novo.</string>
+    <string name="summary_title">Treino concluído</string>
+    <string name="summary_exercises">Exercícios</string>
+    <string name="summary_log">O que fizeste</string>
+    <string name="summary_records">Novos recordes</string>
+    <string name="summary_done">Concluir</string>
 </resources>

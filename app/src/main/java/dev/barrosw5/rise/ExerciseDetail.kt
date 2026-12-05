@@ -157,13 +157,16 @@ fun ExerciseDetailScreen(
 ) {
     val state by viewModel.state.collectAsState()
     RefreshOnResume(viewModel::refresh)
+    // True when the page opened before its data arrived: then the content fades in
+    val openedLoading = remember { state is ExerciseDetailUiState.Loading }
 
     when (val current = state) {
-        ExerciseDetailUiState.Loading -> Text(appString(R.string.loading), modifier = modifier.padding(16.dp))
+        // Nothing to show: the data arrives in a blink and then fades in
+        ExerciseDetailUiState.Loading -> Unit
         is ExerciseDetailUiState.Error ->
             Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ExerciseDetailUiState.Ready ->
-            ExerciseDetailContent(current, viewModel, modifier)
+            ExerciseDetailContent(current, viewModel, modifier.fadeInIf(openedLoading))
     }
 }
 

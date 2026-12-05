@@ -5,6 +5,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,9 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,7 +69,8 @@ fun WorkoutScreen(
     // Opens the picker to swap the exercise of the entry with this id
     onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
-    onFinished: () -> Unit,
+    // Called with the id of the workout that was just finished
+    onFinished: (Long) -> Unit,
     viewModel: WorkoutViewModel,
     modifier: Modifier = Modifier
 ) {
@@ -89,10 +102,13 @@ fun WorkoutScreen(
         onDispose { view.keepScreenOn = false }
     }
 
+    // True when the page opened before its data arrived: then the workout fades in
+    val openedLoading = remember { state is WorkoutUiState.Loading }
+
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         when (val current = state) {
-            WorkoutUiState.Loading ->
-                EmptyNote(appString(R.string.loading), Modifier.padding(horizontal = ScreenPadding))
+            // Nothing to show: the data arrives in a blink and then fades in
+            WorkoutUiState.Loading -> Unit
             is WorkoutUiState.Error ->
                 EmptyNote(appString(R.string.error_prefix, current.message), Modifier.padding(horizontal = ScreenPadding))
             is WorkoutUiState.Ready -> {
@@ -100,19 +116,21 @@ fun WorkoutScreen(
                 if (workout == null) {
                     EmptyNote(appString(R.string.workout_none), Modifier.padding(horizontal = ScreenPadding))
                 } else {
-                    ActiveWorkout(
-                        workout = workout,
-                        message = current.message,
-                        deletedSet = current.deletedSet,
-                        restEndsAt = restEndsAt,
-                        restTotal = restTotal,
-                        weightStep = weightStep,
-                        viewModel = viewModel,
-                        onAddExercise = onAddExercise,
-                        onReplaceExercise = onReplaceExercise,
-                        onOpenExercise = onOpenExercise,
-                        onFinished = onFinished
-                    )
+                    Box(Modifier.fillMaxSize().fadeInIf(openedLoading)) {
+                        ActiveWorkout(
+                            workout = workout,
+                            message = current.message,
+                            deletedSet = current.deletedSet,
+                            restEndsAt = restEndsAt,
+                            restTotal = restTotal,
+                            weightStep = weightStep,
+                            viewModel = viewModel,
+                            onAddExercise = onAddExercise,
+                            onReplaceExercise = onReplaceExercise,
+                            onOpenExercise = onOpenExercise,
+                            onFinished = onFinished
+                        )
+                    }
                 }
             }
         }
@@ -121,33 +139,35 @@ fun WorkoutScreen(
 
 // The "New PR!" panel: which record, the new number and the old one
 @Composable
-private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
-    val (label, now, before) = when (record.kind) {
-        RecordKind.WEIGHT -> Triple(
-            R.string.pr_weight, formatWeight(record.value), formatWeight(record.previous)
-        )
-        RecordKind.ONE_REP_MAX -> Triple(
-            R.string.pr_1rm, formatWeight(record.value), formatWeight(record.previous)
-        )
-        RecordKind.REPS -> Triple(
-            R.string.pr_reps, record.value.toString(), record.previous.toString()
-        )
-        RecordKind.TIME -> Triple(
-            R.string.pr_time,
-            formatDuration(record.value.toInt()),
-            formatDuration(record.previous.toInt())
-        )
+private fun RecordNotice(record: BrokenRecord, celebrate: Boolean, onDismiss: () -> Unit) {
+    val (label, now, before) = recordParts(record)
+    // A rare, happy moment, so it gets the bouncy spring and a stronger haptic. The stickman
+    // of the logo lifts: it starts lower and smaller and springs up into place.
+    val haptic = LocalHapticFeedback.current
+    // When this notice was already celebrated (the page was rebuilt after a rest, or you came
+    // back to this exercise), it just sits there: no buzz and no bounce the second time.
+    val lift = remember { Animatable(if (celebrate) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (celebrate) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            lift.animateTo(1f, Motion.celebrate())
+        }
     }
     Panel(highlighted = true, onClick = onDismiss, padding = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                RiseIcons.Trophy,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
+            RiseLogo(
+                size = 40.dp,
+                // Reading `lift.value` inside graphicsLayer redraws only this layer, it does not
+                // compose the panel again on every frame
+                modifier = Modifier.graphicsLayer {
+                    val progress = lift.value
+                    translationY = (1f - progress) * Motion.RISE_DISTANCE_DP.dp.toPx()
+                    scaleX = 0.7f + 0.3f * progress
+                    scaleY = 0.7f + 0.3f * progress
+                }
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -166,6 +186,29 @@ private fun RecordNotice(record: BrokenRecord, onDismiss: () -> Unit) {
     }
 }
 
+// The pieces of a record, ready to show: the name of the kind of record (a string resource),
+// the new number and the old one, both already written with their unit
+private fun recordParts(record: BrokenRecord): Triple<Int, String, String> = when (record.kind) {
+    RecordKind.WEIGHT -> Triple(
+        R.string.pr_weight, formatWeight(record.value), formatWeight(record.previous)
+    )
+    RecordKind.ONE_REP_MAX -> Triple(
+        R.string.pr_1rm, formatWeight(record.value), formatWeight(record.previous)
+    )
+    RecordKind.REPS -> Triple(
+        R.string.pr_reps, record.value.toString(), record.previous.toString()
+    )
+    RecordKind.TIME -> Triple(
+        R.string.pr_time,
+        formatDuration(record.value.toInt()),
+        formatDuration(record.previous.toInt())
+    )
+}
+
+// One line for a record, for example "Heaviest weight: 80 kg" (used by the workout summary)
+fun recordText(record: BrokenRecord): String =
+    recordParts(record).let { (label, now) -> appString(label, now) }
+
 // Decides what to show: the countdown while resting, otherwise the current exercise
 @Composable
 private fun ActiveWorkout(
@@ -179,7 +222,7 @@ private fun ActiveWorkout(
     onAddExercise: () -> Unit,
     onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
-    onFinished: () -> Unit
+    onFinished: (Long) -> Unit
 ) {
     val exercises = workout.exercises
     if (exercises.isEmpty()) {
@@ -213,45 +256,79 @@ private fun ActiveWorkout(
         )
     }
     val position = index.coerceIn(0, exercises.lastIndex)
-    val item = exercises[position]
-    val isLast = position == exercises.lastIndex
 
+    // The last rest times that were running. When the rest ends, the rest screen is still on
+    // screen for a moment while it fades out; it must not flash "0:00, rest over" meanwhile.
+    val lastRest = remember { LongArray(2) }
     if (restEndsAt != 0L) {
-        // After the last set of an exercise, the next exercise is what comes up
-        val upNext = if (item.isDone()) {
-            exercises.getOrNull(position + 1)?.name?.let { appString(R.string.up_next, it) }
-        } else {
-            appString(R.string.up_next, setLabel(item))
-        }
-        RestView(
-            endsAtMs = restEndsAt,
-            totalMs = restTotal,
-            upNext = upNext,
-            onAddSeconds = viewModel::addRestSeconds,
-            onContinue = {
-                viewModel.skipRest()
-                if (item.isDone() && !isLast) index = position + 1
+        lastRest[0] = restEndsAt
+        lastRest[1] = restTotal
+    }
+
+    // One screen at a time: the rest, or the page of one exercise. AnimatedContent keeps the
+    // old screen drawn while it leaves, so what each screen shows must come from the state it
+    // was given (`screen`), not from the current `position`, or the leaving page would
+    // already show the new exercise.
+    AnimatedContent(
+        targetState = ActiveScreen(position, resting = restEndsAt != 0L),
+        transitionSpec = {
+            if (!initialState.resting && !targetState.resting) {
+                // Another exercise: slide in the direction you are going
+                val direction = if (targetState.position > initialState.position) 1 else -1
+                (slideInHorizontally(Motion.medium()) { it * direction / 4 } + fadeIn(Motion.medium())) togetherWith
+                    (slideOutHorizontally(Motion.medium()) { -it * direction / 4 } + fadeOut(Motion.short()))
+            } else {
+                // Rest <-> exercise: a plain fade
+                fadeIn(Motion.medium()) togetherWith fadeOut(Motion.short())
             }
-        )
-    } else {
-        ExercisePage(
-            item = item,
-            position = position,
-            count = exercises.size,
-            isLast = isLast,
-            message = message,
-            deletedSet = deletedSet,
-            weightStep = weightStep,
-            onPrevious = if (position > 0) ({ index = position - 1 }) else null,
-            onNext = if (!isLast) ({ index = position + 1 }) else null,
-            viewModel = viewModel,
-            onOpenExercise = { onOpenExercise(item.exerciseId) },
-            onAddExercise = onAddExercise,
-            onReplaceExercise = { onReplaceExercise(item.id) },
-            onFinish = { viewModel.finishWorkout(onFinished) }
-        )
+        },
+        label = "workoutScreen"
+    ) { screen ->
+        val shownPosition = screen.position.coerceIn(0, exercises.lastIndex)
+        val item = exercises[shownPosition]
+        val isLast = shownPosition == exercises.lastIndex
+
+        if (screen.resting) {
+            // After the last set of an exercise, the next exercise is what comes up
+            val upNext = if (item.isDone()) {
+                exercises.getOrNull(shownPosition + 1)?.name?.let { appString(R.string.up_next, it) }
+            } else {
+                appString(R.string.up_next, setLabel(item))
+            }
+            RestView(
+                endsAtMs = if (restEndsAt != 0L) restEndsAt else lastRest[0],
+                totalMs = if (restEndsAt != 0L) restTotal else lastRest[1],
+                upNext = upNext,
+                onAddSeconds = viewModel::addRestSeconds,
+                onContinue = {
+                    viewModel.skipRest()
+                    if (item.isDone() && !isLast) index = shownPosition + 1
+                }
+            )
+        } else {
+            ExercisePage(
+                item = item,
+                position = shownPosition,
+                count = exercises.size,
+                isLast = isLast,
+                message = message,
+                deletedSet = deletedSet,
+                weightStep = weightStep,
+                onPrevious = if (shownPosition > 0) ({ index = shownPosition - 1 }) else null,
+                onNext = if (!isLast) ({ index = shownPosition + 1 }) else null,
+                viewModel = viewModel,
+                onOpenExercise = { onOpenExercise(item.exerciseId) },
+                onAddExercise = onAddExercise,
+                onReplaceExercise = { onReplaceExercise(item.id) },
+                onFinish = { viewModel.finishWorkout(onFinished) }
+            )
+        }
     }
 }
+
+// What the workout screen is showing: the rest, or the page of the exercise at `position`.
+// Two equal values mean "nothing to animate", so a new set does not replay the transition.
+private data class ActiveScreen(val position: Int, val resting: Boolean)
 
 // "Set 2/3", or "Set 2" when the exercise has no planned number of sets
 @Composable
@@ -286,6 +363,7 @@ private fun ExercisePage(
     // The set being edited, or null when no editor is open
     var editing by remember { mutableStateOf<SetEntry?>(null) }
     val newRecord by viewModel.newRecord.collectAsState()
+    val haptic = LocalHapticFeedback.current
 
     val done = item.isDone()
     // A set copied from an old workout and not done yet: it is the one in front of you
@@ -384,30 +462,56 @@ private fun ExercisePage(
             // The sets already done: tap one to correct or delete it
             val finished = item.sets.filter { it.confirmed }
             if (finished.isNotEmpty()) {
-                Hairline()
-                finished.forEachIndexed { number, set ->
-                    SetRow(number = number + 1, set = set, onEdit = { editing = set }, onConfirm = {})
+                // animateContentSize makes the block glide to its new height when a set is
+                // deleted, instead of the rows below jumping up. (The sets are a plain Column,
+                // not a lazy list, so a deleted row cannot play its own exit animation.)
+                Column(
+                    modifier = Modifier.animateContentSize(Motion.medium()),
+                    // The same gap the outer column puts between its children
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Hairline()
+                    // The sets that were already there when the page opened just show; a set you
+                    // confirm now rises into place
+                    val shownAtOpen = remember(item.id) { finished.size }
+                    finished.forEachIndexed { number, set ->
+                        RiseIn(animate = number >= shownAtOpen) {
+                            SetRow(number = number + 1, set = set, onEdit = { editing = set }, onConfirm = {})
+                        }
+                    }
+                    Hairline()
                 }
-                Hairline()
             }
 
             if (message != null) {
                 Text(message, color = MaterialTheme.colorScheme.error)
             }
             // "New PR!", only on the exercise where it happened. Tap it to dismiss.
-            newRecord?.takeIf { it.workoutExerciseId == item.id }?.let {
-                RecordNotice(it.record, onDismiss = viewModel::dismissNewRecord)
+            newRecord?.takeIf { it.workoutExerciseId == item.id }?.let { notice ->
+                // Asked once per notice. The ViewModel remembers which notice already played,
+                // because this page is built again after every rest.
+                val celebrate = remember(notice) { !viewModel.hasCelebrated(notice) }
+                LaunchedEffect(notice) { viewModel.markCelebrated(notice) }
+                // `key` makes a second record on the same exercise play the entrance again
+                key(notice) {
+                    RiseIn(animate = celebrate) {
+                        RecordNotice(notice.record, celebrate, onDismiss = viewModel::dismissNewRecord)
+                    }
+                }
             }
             if (deletedSet != null) {
-                Panel(padding = 8.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            appString(R.string.set_deleted),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 8.dp)
-                        )
-                        TextAction(appString(R.string.undo), viewModel::undoDelete)
+                // The "Undo" notice rises into place
+                RiseIn {
+                    Panel(padding = 8.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                appString(R.string.set_deleted),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 8.dp)
+                            )
+                            TextAction(appString(R.string.undo), viewModel::undoDelete)
+                        }
                     }
                 }
             }
@@ -442,6 +546,7 @@ private fun ExercisePage(
                 !done -> AccentButton(
                     appString(R.string.finished_set),
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (planned != null && !warmUp) {
                             viewModel.completePlannedSet(planned.id, item.id, item.logType, weight, reps, seconds)
                         } else {
@@ -509,13 +614,18 @@ private fun RestView(
     onContinue: () -> Unit
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val haptic = LocalHapticFeedback.current
     // Restarts when a new end time arrives, and stops by itself when the rest is over
     LaunchedEffect(endsAtMs) {
+        // Only buzz if the rest was still running when we started watching, so reopening an
+        // old finished rest does not vibrate
+        val wasRunning = System.currentTimeMillis() < endsAtMs
         while (true) {
             now = System.currentTimeMillis()
             if (now >= endsAtMs) break
             delay(50)
         }
+        if (wasRunning) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     val remainingMs = (endsAtMs - now).coerceAtLeast(0)
     val seconds = (remainingMs + 999) / 1000

@@ -362,6 +362,11 @@ class RiseRepository(private val dbPath: String) {
             }
         }
 
+    // The workout row itself (name, start and finish time), without its exercises. Null if it
+    // does not exist.
+    suspend fun loadFinishedWorkout(id: Long): uniffi.rise_core.Workout? =
+        withContext(Dispatchers.IO) { store.getWorkout(id) }
+
     // One finished workout with everything that was done in it. Null if it does not exist.
     suspend fun loadWorkout(id: Long): WorkoutDetail? = withContext(Dispatchers.IO) {
         store.getWorkout(id)?.let { buildWorkoutDetail(it) }

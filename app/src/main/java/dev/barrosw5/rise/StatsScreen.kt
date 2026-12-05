@@ -138,7 +138,15 @@ fun StatsScreen(
         }
 
         when (val current = state) {
-            StatsUiState.Loading -> EmptyNote(appString(R.string.loading))
+            // Title and period choices are already there. The blocks have the shape of what is
+            // coming: the three tiles side by side, then two charts.
+            StatsUiState.Loading -> Skeleton {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(3) { SkeletonBlock(Modifier.weight(1f), height = 80.dp) }
+                }
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 180.dp)
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 180.dp)
+            }
             is StatsUiState.Error -> EmptyNote(appString(R.string.error_prefix, current.message))
             is StatsUiState.Ready -> StatsContent(current.data, onOpenExercise)
         }
@@ -149,13 +157,16 @@ fun StatsScreen(
 private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
     val overview = data.overview
 
-    // ---- The period in four numbers
+    // ---- The period in three numbers, side by side (the same three as on Home)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile(appString(R.string.stat_workouts), overview.workouts.toString(), Modifier.weight(1f), accent = true)
-        StatTile(appString(R.string.stat_sets), overview.sets.toString(), Modifier.weight(1f))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile(appString(R.string.stat_volume), formatVolume(overview.volumeKg.toLong()), Modifier.weight(1f))
+        StatTile(
+            appString(R.string.stat_workouts), overview.workouts.toString(), Modifier.weight(1f),
+            accent = true, countTo = overview.workouts.toInt()
+        )
+        StatTile(
+            appString(R.string.stat_sets), overview.sets.toString(), Modifier.weight(1f),
+            countTo = overview.sets.toInt()
+        )
         StatTile(appString(R.string.stat_time), formatTotalTime(overview.totalSeconds.toInt()), Modifier.weight(1f))
     }
 
@@ -163,7 +174,7 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
     StrengthSection(data.strength)
 
     if (overview.workouts == 0u) {
-        EmptyNote(appString(R.string.stats_empty))
+        EmptyState(appString(R.string.stats_empty))
     } else {
         // ---- Frequency: workouts per week
         SectionHeader(appString(R.string.stats_per_week))

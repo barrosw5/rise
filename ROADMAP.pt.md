@@ -541,6 +541,7 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Calendário de dias treinados e frequência por semana e por mês
 - [x] O que fizeste em cada tipo: séries e volume por grupo muscular e por modelo de treino (Push, Pull, Pernas...), por período
 - [x] A Home passa a mostrar só o resumo e abre o Stats ao tocar
+- [x] Stats: treinos, séries e tempo lado a lado em três cartões, como na Home. O cartão de volume sai porque era enganador e sem sentido
 - [x] Gráficos de progressão: 1RM estimado por exercício e peso corporal ao longo do tempo
 
 ### Regras e sugestões
@@ -582,13 +583,44 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Escolher o ícone da app (escuro ou claro) no Perfil
 - [x] Guardar uma cópia de segurança da chave de assinatura, fora do Git
 - [x] GitHub Actions: `fmt`, `clippy`, `test` e build do APK
-- [ ] Alguns testes de UI para o fluxo principal
 - [x] Unidades em lb (kg ou lb, à escolha no Perfil; a base de dados guarda sempre gramas)
-- [ ] Medir antes de otimizar: o tamanho do APK (APK Analyzer) e o tempo do Início e das Estatísticas com um histórico grande. Só se algo for grande ou lento demais, agir: voltar a ativar o R8 no release (regras para o JNA e o código do UniFFI, confirmando que a app arranca) ou corrigir a consulta lenta
+- [x] Medir antes de otimizar: o tamanho do APK (APK Analyzer) e o tempo do Início e das Estatísticas com um histórico grande. Só se algo for grande ou lento demais, agir: voltar a ativar o R8 no release (regras para o JNA e o código do UniFFI, confirmando que a app arranca) ou corrigir a consulta lenta
 - [x] Verificar a velocidade de leitura da base de dados: o separador Treinos e o catálogo de exercícios demoram um bocado a mostrar o conteúdo. Descobrir onde se perde o tempo (a consulta, carregar tudo de uma vez, traduções, imagens) antes de mudar o que quer que seja, e depois corrigir (por exemplo, uma consulta mais leve, carregar por partes, ou um estado de a carregar que apareça logo) (medido no PC com `cargo test --release perf -- --ignored --nocapture`: a abertura passou de ~22 ms para ~1 ms, porque os dados do catálogo só são copiados quando mudam, e a pesquisa deixou de levar as instruções; as imagens do catálogo vêm da Internet e podem pesar mais. Tempos no telemóvel: Logcat, etiqueta `RiseTiming`)
-- [ ] Animações para dar mais vida à app (transições entre ecrãs, um pequeno movimento ao confirmar uma série ou bater um recorde, listas que entram suavemente). Experimentar a apple-design-skill para ideias, sem tornar a app lenta
-- [ ] README: acrescentar capturas de ecrã
-
+- [x] Animações e UX para dar mais vida à app (branch `feat/ui`). Ideia: movimento curto (150–300 ms), que nunca bloqueia o toque, mais expressivo só nos momentos raros (recorde, fim de treino) e quase nulo no que se repete (séries). Assinatura: "subir", com o stickman do logo a levantar
+  - [x] `Motion.kt`: durações e molas num só sítio
+  - [x] Confirmar série: vibração, botão que "afunda" e visto que aparece
+  - [x] Recorde (PR): o aviso sobe com mola, o stickman levanta e vibração mais forte
+  - [x] Trocar de exercício com slide na direção certa
+  - [x] Exercício ↔ descanso com fade; anel suave e vibração no fim do descanso
+  - [x] Transições entre ecrãs (tabs com fade, páginas com slide)
+  - [x] Gesto de voltar com pré-visualização (predictive back)
+  - [x] O gesto de voltar "segue o dedo": a página inteira vai para a direita, rígida, atrás do dedo (sem fade nem escala) e a de trás volta da esquerda, um terço da largura, para dar profundidade; se largares antes do meio, cancela e a página volta ao sítio. Ao abrir é o inverso: a página nova entra inteira pela direita. Cada página tem um fundo opaco para a de baixo não aparecer pelos intervalos. As transições de `pop` são lineares e com a duração toda, porque o gesto faz scrub delas. A barra de baixo está sempre por baixo das páginas: as páginas cheias deslizam por cima dela e, ao voltar, descobrem-na pelo mesmo movimento (e o gesto), em vez de ela aparecer de repente
+  - [x] Barra inferior: o indicador desliza entre separadores
+  - [x] Barras e meta semanal crescem ao abrir o ecrã
+  - [x] Números dos cartões de estatísticas contam até ao valor
+  - [x] Gráficos desenham-se ao abrir
+  - [x] Dias da semana preenchem em cascata
+  - [x] Listas com `animateItem()` (reordenar, apagar, inserir): só o catálogo de exercícios é uma lista "lazy"; as outras são colunas normais, onde `animateItem()` não existe
+  - [x] Apagar série com saída suave e "Desfazer": o bloco das séries ajusta a altura devagar e o aviso "Desfazer" entra a subir (as séries estão numa coluna normal, por isso a linha apagada não tem animação de saída própria)
+  - [x] Entrada escalonada no Início e nos Treinos (só à primeira abertura; os cartões das rotinas ficam de fora porque se arrastam)
+  - [x] A carregar com esqueleto (shimmer) só se demorar
+  - [x] O esqueleto com brilho que varre os blocos (em vez de só pulsar) e a substituir o texto "A carregar" ao abrir um exercício, um treino, o perfil, uma rotina e a importação
+  - [x] Estados vazios com o stickman e uma ação clara
+  - [x] Micro-detalhes: cores animadas nos `Pill` e botões, estado de pressionado
+  - [x] Resumo do treino ao terminar (duração, exercícios, séries e recordes). O volume fica de fora: é uma regra do Rust (aquecimentos, halteres) e ainda não há uma função que o dê por treino. Os recordes vêm dos avisos "Novo PR!" dados durante o treino (o Rust compara cada série com todas as outras, por isso não dá para os recalcular depois); perdem-se se o Android fechar a app a meio do treino
+  - [x] Acessibilidade: separadores da barra inferior com `Role.Tab`
+  - [x] Elementos partilhados (cartão → detalhe): experimentados e **removidos**. O título e a imagem voavam do cartão para a página nova (`SharedTransitionLayout`), mas ao voltar a página que sai tapava a lista e o cabeçalho do exercício tinha um salto no fim. Ficou a página inteira a deslizar (e o gesto de voltar a seguir o dedo), que é mais simples e fica melhor
+  - [x] Verificar no telemóvel: fluidez, bateria e animações desligadas no sistema
+- [x] Capturas de ecrã automáticas no emulador (nunca no telemóvel): `.\screenshots.ps1` compila o Rust também para x86_64 (`build-rust.ps1 -Emulator`, só na pasta de debug), arranca o emulador, instala a app e corre o `ScreenshotsTest`, que importa dados de demonstração (`DemoData`, um backup gerado com datas relativas a hoje) e fotografa 8 ecrãs em claro e escuro, em português e inglês (32 imagens, com a barra de estado limpa). As imagens ficam em `screenshots/`, fora do Git
+- [x] README: acrescentar capturas de ecrã (e reorganizar como o do `gym-checkin`: imagem no topo com claro/escuro, ecrãs, porquê, o que faz, para quem programa com diagrama, instalar, desenvolvimento e documentação). As imagens saem de `readme-images.ps1` (chamado no fim do `screenshots.ps1`) para `docs/screenshots/`
+- [x] Trocar a mensagem de que há uma atualização disponível por um pop-up ao abrir a app, caso haja (só uma vez por abertura, só nos separadores e nunca a meio de um treino; "Ver atualização" abre o Perfil no botão de atualizar e "Mais tarde" fecha; se verificares à mão no Perfil, não aparece)
+- [x] Treinos (experiência, reverter se não ficar bem): só "Novo treino" fica como botão principal; "Ver últimos treinos" e "Catálogo" passam a duas ligações pequenas e "Importar rotina" vai para o menu ⋮ ao lado do título, para as rotinas subirem no ecrã
+- [x] Início (experiência, reverter se não ficar bem): "Começar treino vazio" fica fixo em baixo, por cima da barra, quando não há treino aberto (com treino aberto, o cartão "Continuar" é a ação principal)
+- [x] Perfil dividido em "Preferências" (aparência e treino) e "Dados" (sobre ti, peso, backup, atualizações e apagar tudo); enquanto carrega, mostra já o título e os dois separadores, com blocos só onde faltam dados
+- [x] A carregar sem texto, por ordem de preferência: 1) a estrutura real já no ecrã e blocos só onde faltam dados (Perfil, Treinos, Stats, Histórico); 2) nada e o conteúdo entra com um fade curto, `fadeInIf` (detalhe do exercício, treino, rotina, importação, resumo); 3) blocos com a forma e o tamanho reais, `Skeleton` e `SkeletonBlock` (cartões das rotinas, histórico, catálogo, os três cartões e os gráficos do Stats)
+- [x] Treinos: "Ver últimos treinos" e "Catálogo" em duas metades iguais com o texto centrado, alinhadas com o botão de cima
+- [x] Resumo do treino com a lista do que foi feito (cada exercício com as séries registadas), para a página não ficar vazia
+- [x] Alguns testes de UI para o fluxo principal (depois de fazer mudanças na ui): `MainFlowTest` tem 4 testes que correm no emulador com os dados de demonstração (treinar a partir de uma rotina e ver o resumo; abrir rotina → exercício → voltar, que cobre a navegação nos dois sentidos; Perfil em Preferências e Dados; começar um treino vazio no Início). Localmente: `.\ui-tests.ps1`. No GitHub: o job `ui-tests` do `ci.yml` corre em cada PR, mas não é obrigatório para fundir até provar que é estável (o emulador do Actions não foi testado ainda)
 ### Funcionalidades novas
 
 - [x] Gráfico de recordes (PRs) ao longo do tempo no detalhe do exercício

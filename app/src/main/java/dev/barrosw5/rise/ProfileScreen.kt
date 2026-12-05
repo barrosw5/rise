@@ -93,8 +93,26 @@ fun ProfileScreen(
     val restSeconds by viewModel.defaultRestSeconds.collectAsState()
     val weeklyGoal by viewModel.weeklyGoalDays.collectAsState()
 
+    // Which half of the Profile is open. It lives here (not in ProfileContent) so the loading
+    // state can already show the real title and the two choices, with blocks only where the
+    // data will be. The update pop-up asks for the Data half, where the update button is.
+    var section by rememberSaveable { mutableStateOf(SECTION_PREFERENCES) }
+    LaunchedEffect(scrollToUpdate) { if (scrollToUpdate) section = SECTION_DATA }
+
     when (val current = state) {
-        ProfileUiState.Loading -> Text(appString(R.string.loading), modifier = modifier.padding(16.dp))
+        ProfileUiState.Loading -> Column(
+            modifier = modifier.padding(horizontal = ScreenPadding, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ScreenTitle(appString(R.string.profile_title))
+            ProfileSections(section) { section = it }
+            // The title and the two choices are real; the blocks are the size of the first two
+            // panels of the Preferences half (appearance, then training)
+            Skeleton {
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 220.dp)
+                SkeletonBlock(Modifier.fillMaxWidth(), height = 280.dp)
+            }
+        }
         is ProfileUiState.Error -> Text(appString(R.string.error_prefix, current.message), modifier = modifier.padding(16.dp))
         is ProfileUiState.Ready -> ProfileContent(
             profile = current.profile,
@@ -127,8 +145,27 @@ fun ProfileScreen(
             onDownloadUpdate = onDownloadUpdate,
             scrollToUpdate = scrollToUpdate,
             onScrolledToUpdate = onScrolledToUpdate,
+            section = section,
+            onSectionChange = { section = it },
             modifier = modifier
         )
+    }
+}
+
+private const val SECTION_PREFERENCES = 0
+private const val SECTION_DATA = 1
+
+// The two halves of the Profile. "Preferences" is how the app looks and behaves; "Data" is
+// what is about you and your data (profile, weight, backup, updates, reset).
+@Composable
+private fun ProfileSections(section: Int, onChange: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill(
+            appString(R.string.profile_tab_preferences),
+            section == SECTION_PREFERENCES,
+            { onChange(SECTION_PREFERENCES) }
+        )
+        Pill(appString(R.string.profile_tab_data), section == SECTION_DATA, { onChange(SECTION_DATA) })
     }
 }
 
@@ -164,16 +201,30 @@ private fun ProfileContent(
     onDownloadUpdate: () -> Unit,
     scrollToUpdate: Boolean,
     onScrolledToUpdate: () -> Unit,
+    section: Int,
+    onSectionChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val preferences = section == SECTION_PREFERENCES
+    val scroll = rememberScrollState()
+    // Changing half starts at the top (but a page that is opened again keeps where it was)
+    var shownSection by remember { mutableStateOf(section) }
+    LaunchedEffect(section) {
+        if (section != shownSection) {
+            shownSection = section
+            scroll.scrollTo(0)
+        }
+    }
     val uriHandler = LocalUriHandler.current
 
     // Marks the update section, so we can ask the scroll area to bring it into view
     val updateRequester = remember { BringIntoViewRequester() }
     LaunchedEffect(scrollToUpdate) {
         if (scrollToUpdate) {
-            // Wait one frame so the section has been measured and placed
+            // Wait two frames: the first one switches to the Data half and builds it, the
+            // second one measures and places the update section
+            withFrameNanos { }
             withFrameNanos { }
             updateRequester.bringIntoView()
             onScrolledToUpdate()
@@ -233,11 +284,12 @@ private fun ProfileContent(
     // The page can be taller than the screen, so it scrolls
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenTitle(appString(R.string.profile_title))
+        ProfileSections(section, onSectionChange)
 
         // Feedback of the last action ("Profile saved", "Backup restored"...)
         if (message != null) {
@@ -247,8 +299,8 @@ private fun ProfileContent(
         }
 
         // ---- How the app looks. These apply at once, with no Save button.
-        SectionHeader(appString(R.string.appearance))
-        Panel {
+        if (preferences) SectionHeader(appString(R.string.appearance))
+        if (preferences) Panel {
             FieldLabel(appString(R.string.theme))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -275,8 +327,8 @@ private fun ProfileContent(
         }
 
         // ---- How a workout behaves
-        SectionHeader(appString(R.string.training_settings))
-        Panel {
+        if (preferences) SectionHeader(appString(R.string.training_settings))
+        if (preferences) Panel {
             // Weights are saved in grams, so changing this only changes how they are shown
             FieldLabel(appString(R.string.weight_unit_title))
             FlowRow(
@@ -343,8 +395,8 @@ private fun ProfileContent(
         }
 
         // ---- About you (used later for strength levels)
-        SectionHeader(appString(R.string.about_you))
-        Panel {
+        if (!preferences) SectionHeader(appString(R.string.about_you))
+        if (!preferences) Panel {
             FieldLabel(appString(R.string.sex_optional))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -389,8 +441,8 @@ private fun ProfileContent(
         }
 
         // ---- Body weight: add a weigh-in, see the latest ones
-        SectionHeader(appString(R.string.body_weight))
-        Panel {
+        if (!preferences) SectionHeader(appString(R.string.body_weight))
+        if (!preferences) Panel {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -439,8 +491,8 @@ private fun ProfileContent(
         }
 
         // ---- Your data: backup and reset
-        SectionHeader(appString(R.string.backup_title))
-        Panel {
+        if (!preferences) SectionHeader(appString(R.string.backup_title))
+        if (!preferences) Panel {
             Text(
                 appString(R.string.backup_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -464,8 +516,8 @@ private fun ProfileContent(
         }
 
         // ---- Updates: ask GitHub for the latest release. The version in use is shown below.
-        SectionHeader(appString(R.string.updates_title))
-        Panel(modifier = Modifier.bringIntoViewRequester(updateRequester)) {
+        if (!preferences) SectionHeader(appString(R.string.updates_title))
+        if (!preferences) Panel(modifier = Modifier.bringIntoViewRequester(updateRequester)) {
             // The button takes the free width; the GitHub icon sits next to it
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -573,8 +625,8 @@ private fun ProfileContent(
         }
 
         // Dangerous action, at the very end and behind a confirmation
-        SectionHeader(appString(R.string.reset_title))
-        Panel(modifier = Modifier.padding(bottom = 16.dp)) {
+        if (!preferences) SectionHeader(appString(R.string.reset_title))
+        if (!preferences) Panel(modifier = Modifier.padding(bottom = 16.dp)) {
             Text(
                 appString(R.string.reset_hint),
                 style = MaterialTheme.typography.bodySmall,

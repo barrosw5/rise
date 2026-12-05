@@ -31,6 +31,10 @@ sealed interface WorkoutUiState {
 // "New PR!": the record a set just broke, and the exercise of the workout it belongs to
 data class NewRecordNotice(val workoutExerciseId: Long, val record: BrokenRecord)
 
+// A record broken during this workout, with the set that broke it. The workout summary
+// shows these; it checks the set still exists, so a deleted set does not keep its record.
+data class SessionRecord(val setId: Long, val workoutExerciseId: Long, val record: BrokenRecord)
+
 // Holds the active workout for the Home and Workout screens
 class WorkoutViewModel(
     private val repository: RiseRepository,
@@ -67,10 +71,24 @@ class WorkoutViewModel(
         _newRecord.value = null
     }
 
+    // The notice whose celebration (haptic and bounce) already played. It lives here, and not
+    // in the screen, because the screen is built again after every rest. Compared by identity
+    // (===), so two notices with the same numbers are still different notices.
+    private var celebratedNotice: NewRecordNotice? = null
+
+    fun hasCelebrated(notice: NewRecordNotice): Boolean = celebratedNotice === notice
+
+    fun markCelebrated(notice: NewRecordNotice) {
+        celebratedNotice = notice
+    }
+
     // Asks Rust if this set broke a record; the most important one is shown
     private suspend fun announceRecords(setId: Long, workoutExerciseId: Long) {
-        _newRecord.value = repository.newRecords(setId).firstOrNull()
-            ?.let { NewRecordNotice(workoutExerciseId, it) }
+        val records = repository.newRecords(setId)
+        // All of them go to the summary shown when the workout ends; only the most important
+        // one is announced right now
+        WorkoutSummaryHandoff.records += records.map { SessionRecord(setId, workoutExerciseId, it) }
+        _newRecord.value = records.firstOrNull()?.let { NewRecordNotice(workoutExerciseId, it) }
     }
 
     // Reads the workout again from Rust. Screens call it every time they come back into view.
@@ -189,12 +207,13 @@ class WorkoutViewModel(
         write { repository.restoreSet(set) }
     }
 
-    fun finishWorkout(onFinished: () -> Unit) {
+    // `onFinished` receives the id of the workout, so the screen can open its summary
+    fun finishWorkout(onFinished: (Long) -> Unit) {
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
         write(onSuccess = {
             restTimer.cancel()
             clearNotices()
-            onFinished()
+            onFinished(workout.id)
         }) { repository.finishWorkout(workout.id) }
     }
 
