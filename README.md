@@ -56,7 +56,7 @@ It also started as a learning project (of Rust and Kotlin), built one small step
 - **Safe import:** the file is validated before a single row is written, and the write is one transaction: if anything fails, the database stays exactly as it was.
 - **A timer that does not lie:** it stores *when it ends*, not a counter, so it stays correct if the app is closed. An alarm sends the notification.
 - **Really offline:** no account, no server, no analytics. The Internet is only used for app updates, and the app works without it.
-- **Motion with a purpose:** the durations and springs live in one file (`Motion.kt`); pages slide, and the back gesture follows your finger (the page fades and shrinks as you drag, and goes back to normal if you cancel). Motion is short and never blocks a tap.
+- **Motion with a purpose:** the durations and springs live in one file (`Motion.kt`); pages come in whole from the right, and the back gesture carries the page along with your finger (and it goes back to its place if you cancel). Motion is short and never blocks a tap.
 - **Tested:** `cargo test` on the rules and the database; GitHub Actions runs `fmt`, `clippy`, the Rust tests, lint and the APK build; the UI tests run on an emulator (`.\ui-tests.ps1`).
 - **Pictures made by a robot:** the screenshots above come from `.\screenshots.ps1`, which opens each screen on an emulator with demo data, in light and dark, in English and Portuguese.
 

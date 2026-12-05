@@ -7,7 +7,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,11 +53,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import androidx.navigation.compose.composable as navComposable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -125,42 +126,63 @@ private val tabRoutes = tabs.map { it.route }.toSet()
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() =
     initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
 
-// How screens enter and leave. Tabs are siblings, so they only fade. A page opened from a tab
-// slides in from the right by a quarter of the width (short and light, not a full-screen
-// swipe) and slides back out when you return. The leaving screen fades quickly and the new one
-// fades in a moment later, so the two never overlap in a muddle.
+// Every page gets a solid background (the same colour as the app's). With the pages moving as
+// a whole, one on top of the other, a page without a background would let the one under it
+// show through the gaps between its cards.
+//
+// This replaces the `composable` of the navigation library in this file: it is imported under
+// another name above, so every `composable(...)` below is this one and none had to change.
+private fun NavGraphBuilder.composable(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit
+) {
+    navComposable(route, arguments) { entry ->
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            content(entry)
+        }
+    }
+}
+
+// How screens enter and leave. Tabs are siblings, so they only cross-fade. A page opened from
+// a tab (or from another page) is a whole page that PUSHES in: it slides in from the right,
+// straight, as wide as the screen, and the page under it slides a little to the left (a third
+// of the width, so it moves less than the one on top: that is what gives the feeling of
+// depth). Nothing fades, nothing scales: the page is one solid piece.
 private val screenEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    val fade = fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
-    if (isTabSwitch()) fade else fade + slideInHorizontally(Motion.medium()) { it / 4 }
+    if (isTabSwitch()) {
+        fadeIn(tween(Motion.MEDIUM, delayMillis = 60))
+    } else {
+        slideInHorizontally(Motion.medium()) { it }
+    }
 }
 private val screenExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    val fade = fadeOut(tween(100))
-    if (isTabSwitch()) fade else fade + slideOutHorizontally(Motion.medium()) { -it / 8 }
-}
-// The two "pop" transitions are also what the back GESTURE (swiping from the edge of the
-// screen) plays. While the finger is down, Compose does not run the animation: it SCRUBS it,
-// like dragging the handle of a video, so the page follows the finger: the page you are
-// leaving fades out and shrinks a little in step with how far you have dragged, and the page
-// behind it comes to life under it. Let go before the middle and the gesture is cancelled:
-// the animation runs back by itself and the page is as it was. Let go after it and it
-// finishes by itself. For that to feel right, these two are linear and use the whole
-// duration (a short fade here would be over after a thumb's width of dragging). With the
-// back button, the same animation simply plays by itself.
-private val screenPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    val fade = fadeIn(tween(Motion.MEDIUM, easing = LinearEasing), initialAlpha = 0.4f)
     if (isTabSwitch()) {
-        fade
+        fadeOut(tween(100))
     } else {
-        fade + slideInHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { -it / 8 }
+        slideOutHorizontally(Motion.medium()) { -it / 3 }
+    }
+}
+// Going back is the same movement in reverse: the page on top leaves to the right, the one
+// under it comes back from the left. These two are also what the back GESTURE (swiping from
+// the edge of the screen) plays. While the finger is down, Compose does not run the
+// animation: it SCRUBS it, like dragging the handle of a video, so the page follows the
+// finger straight across the screen. Let go before the middle and the gesture is cancelled:
+// the page goes back to where it was. Let go after it and it finishes by itself. For the page
+// to stay under the finger, these two are linear (a curve that starts fast would run ahead
+// of the finger).
+private val screenPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    if (isTabSwitch()) {
+        fadeIn(tween(Motion.MEDIUM, easing = LinearEasing))
+    } else {
+        slideInHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { -it / 3 }
     }
 }
 private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    val fade = fadeOut(tween(Motion.MEDIUM, easing = LinearEasing))
     if (isTabSwitch()) {
-        fade
+        fadeOut(tween(Motion.MEDIUM, easing = LinearEasing))
     } else {
-        fade + scaleOut(tween(Motion.MEDIUM, easing = LinearEasing), targetScale = 0.94f) +
-            slideOutHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { it / 4 }
+        slideOutHorizontally(tween(Motion.MEDIUM, easing = LinearEasing)) { it }
     }
 }
 

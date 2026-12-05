@@ -56,7 +56,7 @@ Nasceu também como projeto de aprendizagem (de Rust e de Kotlin), construído p
 - **Importação segura:** o ficheiro é validado antes de se escrever uma única linha, e a escrita é uma só transação: se algo falhar, a base de dados fica exatamente como estava.
 - **Um temporizador que não mente:** guarda *quando acaba*, não um contador, por isso continua certo se a app for fechada. Um alarme envia a notificação.
 - **Offline de verdade:** sem conta, sem servidor, sem análise de utilização. A internet só entra para as atualizações da app e a app funciona sem ela.
-- **Movimento com critério:** as durações e as molas estão num só ficheiro (`Motion.kt`); as páginas deslizam, e o gesto de voltar acompanha o dedo (a página desvanece e encolhe conforme arrastas, e volta ao normal se cancelares). O movimento é curto e nunca bloqueia o toque.
+- **Movimento com critério:** as durações e as molas estão num só ficheiro (`Motion.kt`); as páginas entram inteiras pela direita, e o gesto de voltar leva a página atrás do dedo (e ela volta ao sítio se cancelares). O movimento é curto e nunca bloqueia o toque.
 - **Testado:** `cargo test` nas regras e na base de dados; o GitHub Actions corre `fmt`, `clippy`, os testes Rust, o lint e a build do APK; os testes de UI correm num emulador (`.\ui-tests.ps1`).
 - **Imagens geradas por um robô:** as capturas acima saem de `.\screenshots.ps1`, que abre cada ecrã num emulador com dados de demonstração, em claro e escuro, em português e inglês.
 
