@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -177,7 +178,11 @@ private fun NavGraphBuilder.composable(
                 // Taps on a page must not go through it to the bar that is under it
                 .pointerInput(Unit) {}
         ) {
-            content(entry)
+            // Text without a colour of its own (the titles) uses LocalContentColor. The Scaffold
+            // used to set it; without one it falls back to black, unreadable in the dark theme
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                content(entry)
+            }
         }
     }
 }
