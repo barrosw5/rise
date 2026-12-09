@@ -240,6 +240,16 @@
     <string name="up_next">Next: %1$s</string>
     <string name="sets_done">Sets done</string>
     <string name="one_more_set">One more set</string>
+    <string name="set_timer_start">Start</string>
+    <string name="set_timer_add">+%1$d s</string>
+    <string name="set_timer_done">Time’s up</string>
+    <string name="set_timer_remaining">%1$s left</string>
+    <string name="set_timer_log_manual">Log without the timer</string>
+    <string name="timed_extra_title">Extra time on a timed set</string>
+    <string name="set_channel_name">Set timer</string>
+    <string name="set_channel_description">Tells you when the countdown of a timed set is over</string>
+    <string name="set_finished_title">Time’s up</string>
+    <string name="set_finished_text">Tap to log the set</string>
     <string name="workout_overview">Workout overview</string>
     <string name="overview_done_count">%1$d of %2$d exercises done</string>
     <string name="overview_not_started">Not started</string>

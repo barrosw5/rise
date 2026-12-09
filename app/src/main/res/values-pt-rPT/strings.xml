@@ -239,6 +239,16 @@
     <string name="up_next">A seguir: %1$s</string>
     <string name="sets_done">Séries feitas</string>
     <string name="one_more_set">Mais uma série</string>
+    <string name="set_timer_start">Começar</string>
+    <string name="set_timer_add">+%1$d s</string>
+    <string name="set_timer_done">Tempo terminado</string>
+    <string name="set_timer_remaining">Faltam %1$s</string>
+    <string name="set_timer_log_manual">Registar sem temporizador</string>
+    <string name="timed_extra_title">Tempo extra numa série por tempo</string>
+    <string name="set_channel_name">Temporizador da série</string>
+    <string name="set_channel_description">Avisa-te quando a contagem de uma série por tempo termina</string>
+    <string name="set_finished_title">Tempo terminado</string>
+    <string name="set_finished_text">Toca para registar a série</string>
     <string name="workout_overview">Vista do treino</string>
     <string name="overview_done_count">%1$d de %2$d exercícios feitos</string>
     <string name="overview_not_started">Por começar</string>

@@ -56,23 +56,7 @@ class RestTimer(private val context: Context) {
         schedule(endMs)
     }
 
-    // An exact alarm needs the user's permission on recent Android versions. Without it,
-    // the system still delivers the alarm, but it may be a little late.
-    private fun schedule(endMs: Long) {
-        val alarms = alarmManager()
-        val pending = pendingIntent()
-        val canBeExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-        try {
-            if (canBeExact) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
-            } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
-            }
-        } catch (_: SecurityException) {
-            // The permission was taken away meanwhile: use the inexact alarm
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
-        }
-    }
+    private fun schedule(endMs: Long) = scheduleWakeAlarm(context, pendingIntent(), endMs)
 
     private fun alarmManager(): AlarmManager = context.getSystemService(AlarmManager::class.java)
 
@@ -89,5 +73,23 @@ class RestTimer(private val context: Context) {
         const val KEY_END = "ends_at_ms"
         const val KEY_TOTAL = "total_ms"
         private const val REQUEST_CODE = 1
+    }
+}
+
+// Wakes the phone at `endMs` to run `pending` (used by the rest timer and the set timer).
+// An exact alarm needs the user's permission on recent Android versions. Without it, the
+// system still delivers the alarm, but it may be a little late.
+fun scheduleWakeAlarm(context: Context, pending: PendingIntent, endMs: Long) {
+    val alarms = context.getSystemService(AlarmManager::class.java)
+    val canBeExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+    try {
+        if (canBeExact) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
+        }
+    } catch (_: SecurityException) {
+        // The permission was taken away meanwhile: use the inexact alarm
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endMs, pending)
     }
 }

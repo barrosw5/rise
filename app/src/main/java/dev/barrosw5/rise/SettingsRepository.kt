@@ -60,6 +60,15 @@ class SettingsRepository(context: Context) {
         _defaultRestSeconds.value = seconds
     }
 
+    private val _timedExtraSeconds = MutableStateFlow(prefs.getInt(KEY_TIMED_EXTRA, 30))
+    // What the "+N s" button adds to the countdown of a timed set
+    val timedExtraSeconds: StateFlow<Int> = _timedExtraSeconds.asStateFlow()
+
+    fun setTimedExtraSeconds(seconds: Int) {
+        prefs.edit().putInt(KEY_TIMED_EXTRA, seconds).apply()
+        _timedExtraSeconds.value = seconds
+    }
+
     private val _weeklyGoalDays = MutableStateFlow(prefs.getInt(KEY_WEEKLY_GOAL, 3))
     // How many days a week the user wants to train (0 = no goal), for the streak on Home
     val weeklyGoalDays: StateFlow<Int> = _weeklyGoalDays.asStateFlow()
@@ -108,6 +117,7 @@ class SettingsRepository(context: Context) {
         const val KEY_WEIGHT_STEP_LB = "weight_step_lb"
         const val KEY_WEIGHT_UNIT = "weight_unit"
         const val KEY_REST = "default_rest_seconds"
+        const val KEY_TIMED_EXTRA = "timed_extra_seconds"
         const val KEY_WEEKLY_GOAL = "weekly_goal_days"
     }
 }

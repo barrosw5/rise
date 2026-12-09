@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
@@ -52,6 +53,38 @@ class MainFlowTest : AppUiTest() {
             tap(label(R.string.summary_done))
             compose.onAllNodes(hasText(label(R.string.tab_workouts)) and hasClickAction()).onFirst().assertIsDisplayed()
             assertFalse(hasTextNow(label(R.string.summary_title)))
+        }
+    }
+
+    // A timed exercise (the plank of Legs A): "Start" runs a countdown instead of asking for the
+    // time afterwards, and finishing it saves the set and goes on to the rest
+    @Test
+    fun countDownATimedSet() {
+        launchApp().use {
+            tab(R.string.tab_workouts)
+            tap("Legs A")
+            tap(label(R.string.workout_start_here))
+
+            // The plank is the fourth exercise of the routine
+            repeat(3) {
+                compose.onNodeWithContentDescription(label(R.string.next_exercise)).performClick()
+                settle()
+            }
+            waitForText("Plank", substring = true)
+
+            // Before it starts, the big button starts the countdown: nothing to finish yet
+            compose.onNodeWithText(label(R.string.set_timer_start)).assertIsDisplayed()
+            assertFalse(hasTextNow(label(R.string.finished_set)))
+
+            tap(label(R.string.set_timer_start))
+            // Counting: finish, or add time, and the start button is gone
+            waitForText(label(R.string.finished_set))
+            assertTrue(hasTextNow(label(R.string.set_timer_add, 30)))
+            assertFalse(hasTextNow(label(R.string.set_timer_start)))
+
+            // Finishing saves the set (with the time that was done) and the rest begins
+            tap(label(R.string.finished_set))
+            waitForText(label(R.string.skip))
         }
     }
 

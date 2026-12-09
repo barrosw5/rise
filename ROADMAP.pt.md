@@ -636,3 +636,12 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Página do calendário do mês (setas de mês, segunda-feira primeiro, um quadrado por dia) com os mesmos cartões do dia por baixo. Os quadrados e os cartões vêm da mesma lista de treinos, por isso um dia preenchido tem sempre um treino. Só Kotlin: não foi preciso nenhuma função nova em Rust
 - [x] O calendário estilo GitHub sai das Estatísticas, porque o calendário do mês o substitui
 - [x] Versão 1.1.0 (`versionCode` 9)
+
+### Versão 1.2.0 (a partir de feedback)
+
+- [x] Contagem decrescente nos exercícios por tempo: as duas rodas (minutos e segundos) ficam dentro de um anel e o botão grande diz "Começar" em vez de "Já acabei esta série". Depois de começar, as rodas dão lugar ao tempo a descer e o anel esvazia, como no ecrã de descanso. Uma vibração (e uma notificação, se a app estiver em segundo plano) avisa quando acaba
+- [x] Durante a contagem (e depois de acabar): "Já acabei esta série" guarda o tempo que foi mesmo feito (todo, se chegou ao fim, ou o que fizeste, se paras antes) e passa ao descanso; "+30 s" junta tempo; "Cancelar" larga a contagem sem guardar nada
+- [x] O valor do "+N s" escolhe-se no Perfil (15, 30, 45 ou 60 s). "Registar sem temporizador" mantém a forma antiga, para quando não tens o telemóvel à mão
+- [x] A contagem é uma hora de fim guardada em SharedPreferences, como o descanso (`SetTimer`, com o seu próprio alarme), por isso continua certa se a app for fechada ou o telemóvel adormecer. Só Kotlin: não foi preciso nenhuma função nova em Rust
+- [x] Teste de UI do fluxo (a prancha da rotina de demonstração): começar, contar, acabar, descanso
+- [x] Versão 1.2.0 (`versionCode` 10)

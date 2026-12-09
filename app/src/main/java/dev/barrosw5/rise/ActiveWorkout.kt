@@ -54,7 +54,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
@@ -79,15 +82,18 @@ fun WorkoutScreen(
     val weightStep by viewModel.weightStep.collectAsState()
     val restEndsAt by viewModel.restEndsAtMs.collectAsState()
     val restTotal by viewModel.restTotalMs.collectAsState()
+    val setRun by viewModel.setRun.collectAsState()
     RefreshOnResume(viewModel::refresh)
 
-    // Android 13+ asks before showing notifications. We ask when the first rest starts.
+    // Android 13+ asks before showing notifications. We ask when the first rest or the first
+    // countdown of a timed set starts.
     val context = LocalContext.current
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* if denied, the rest still shows on screen, only the alert is missing */ }
-    LaunchedEffect(restEndsAt != 0L) {
-        if (restEndsAt != 0L &&
+    ) { /* if denied, the countdown still shows on screen, only the alert is missing */ }
+    val counting = restEndsAt != 0L || setRun != null
+    LaunchedEffect(counting) {
+        if (counting &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -137,6 +143,7 @@ fun WorkoutScreen(
                             deletedSet = current.deletedSet,
                             restEndsAt = restEndsAt,
                             restTotal = restTotal,
+                            setRun = setRun,
                             weightStep = weightStep,
                             viewModel = viewModel,
                             onAddExercise = onAddExercise,
@@ -233,6 +240,8 @@ private fun ActiveWorkout(
     deletedSet: SetEntry?,
     restEndsAt: Long,
     restTotal: Long,
+    // The countdown of a timed set that is being done, if any
+    setRun: SetRun?,
     weightStep: Double,
     viewModel: WorkoutViewModel,
     onAddExercise: () -> Unit,
@@ -290,6 +299,15 @@ private fun ActiveWorkout(
     if (restEndsAt != 0L) {
         lastRest[0] = restEndsAt
         lastRest[1] = restTotal
+    }
+
+    // The same for the countdown of a timed set. Saving the set clears it at the same moment the
+    // rest starts, and the exercise page that is fading out must not flash its wheels meanwhile.
+    val lastRun = remember { arrayOfNulls<SetRun>(1) }
+    if (setRun != null) {
+        lastRun[0] = setRun
+    } else if (restEndsAt == 0L) {
+        lastRun[0] = null
     }
 
     // One screen at a time: the rest, or the page of one exercise. AnimatedContent keeps the
@@ -351,6 +369,7 @@ private fun ActiveWorkout(
                 message = message,
                 deletedSet = deletedSet,
                 weightStep = weightStep,
+                setRun = setRun ?: lastRun[0]?.takeIf { restEndsAt != 0L },
                 addingSet = extraFor == item.id,
                 onAddingSetChange = { extraFor = if (it) item.id else -1L },
                 onPrevious = if (shownPosition > 0) ({ goTo(shownPosition - 1) }) else null,
@@ -410,6 +429,8 @@ private fun ExercisePage(
     message: String?,
     deletedSet: SetEntry?,
     weightStep: Double,
+    // The countdown of a timed set that is being done (it may belong to another exercise)
+    setRun: SetRun?,
     // True while the exercise is complete and the user asked for one more set
     addingSet: Boolean,
     onAddingSetChange: (Boolean) -> Unit,
@@ -441,6 +462,25 @@ private fun ExercisePage(
     var reps by remember(last?.id) { mutableStateOf(if (last == null) target else initialReps(last)) }
     var seconds by remember(last?.id) { mutableStateOf(if (last == null) target else initialSeconds(last)) }
     var warmUp by remember(last?.id) { mutableStateOf(false) }
+
+    // A timed exercise is counted down: the wheels set the time, "Start" runs it, and the set
+    // is saved with the time that was really done. `run` is that countdown, if it is this exercise's.
+    val timed = item.logType == LogType.TIME
+    val run = if (timed) setRun?.takeIf { it.workoutExerciseId == item.id } else null
+    val extraSeconds by viewModel.timedExtraSeconds.collectAsState()
+
+    // Saves the set in front of you: the planned one when there is one, otherwise a new set
+    val saveSet: (String, String, String) -> Unit = { w, r, s ->
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (planned != null && !warmUp) {
+            viewModel.completePlannedSet(planned.id, item.id, item.logType, w, r, s)
+        } else {
+            // `done` here means it is a set on top of a complete exercise
+            viewModel.addSet(item.id, item.logType, w, r, s, warmUp, extra = done)
+        }
+        // Back to the complete state: another extra set is one more tap
+        if (addingSet) onAddingSetChange(false)
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Previous and next exercise, with "Exercise 2 of 4" between them
@@ -590,12 +630,22 @@ private fun ExercisePage(
                     }
                     LogType.REPS_ONLY ->
                         NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
-                    // Time is picked with two wheels (minutes and seconds), not typed
+                    // Time is picked with two wheels (minutes and seconds) inside a ring. Once
+                    // it starts, the wheels give way to the countdown and the ring empties.
                     LogType.TIME ->
-                        DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            SetTimerRing(
+                                run = run,
+                                seconds = seconds.toIntOrNull() ?: 0,
+                                onSecondsChange = { seconds = it.toString() }
+                            )
+                        }
                 }
-                Row {
-                    Pill(appString(R.string.warm_up), warmUp, { warmUp = !warmUp })
+                // While the countdown runs, nothing else asks for attention
+                if (run == null) {
+                    Row {
+                        Pill(appString(R.string.warm_up), warmUp, { warmUp = !warmUp })
+                    }
                 }
             }
         }
@@ -606,18 +656,27 @@ private fun ExercisePage(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             when {
+                // A timed set that was not started yet: the big button starts the countdown
+                showFields && timed && run == null -> AccentButton(
+                    appString(R.string.set_timer_start),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        viewModel.startSetTimer(item.id, seconds.toIntOrNull() ?: 0)
+                    },
+                    icon = RiseIcons.Play,
+                    // 0:00 is not a set
+                    enabled = (seconds.toIntOrNull() ?: 0) > 0,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 showFields -> AccentButton(
                     appString(R.string.finished_set),
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        if (planned != null && !warmUp) {
-                            viewModel.completePlannedSet(planned.id, item.id, item.logType, weight, reps, seconds)
+                        // With a countdown, the time to save is what was done on it
+                        if (run != null) {
+                            saveSet("", "", viewModel.setTimerSecondsDone().toString())
                         } else {
-                            // `done` here means it is a set on top of a complete exercise
-                            viewModel.addSet(item.id, item.logType, weight, reps, seconds, warmUp, extra = done)
+                            saveSet(weight, reps, seconds)
                         }
-                        // Back to the complete state: another extra set is one more tap
-                        if (addingSet) onAddingSetChange(false)
                     },
                     icon = RiseIcons.Check,
                     modifier = Modifier.fillMaxWidth()
@@ -639,8 +698,18 @@ private fun ExercisePage(
             // The smaller actions, two per row. "One more set" is only offered when the exercise
             // is complete (and its fields are not already open).
             val actions = buildList<Pair<String, () -> Unit>> {
+                if (run != null) {
+                    // While counting, only what belongs to the countdown: more time, or give up
+                    add(appString(R.string.set_timer_add, extraSeconds) to viewModel::addSetTimerSeconds)
+                    add(appString(R.string.cancel) to viewModel::cancelSetTimer)
+                    return@buildList
+                }
                 if (done && !addingSet) {
                     add(appString(R.string.one_more_set) to { onAddingSetChange(true) })
+                }
+                // The old way, for when the phone is not at hand: type in the time that was done
+                if (showFields && timed) {
+                    add(appString(R.string.set_timer_log_manual) to { saveSet(weight, reps, seconds) })
                 }
                 add(appString(R.string.add_exercise) to onAddExercise)
                 // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
@@ -681,6 +750,109 @@ private fun ExercisePage(
     }
 }
 
+// A ring that empties: `fraction` 1 is a full ring and 0 an empty one. Whatever goes inside
+// (the time, or the wheels that pick it) is drawn in the middle. Shared by the rest and by the
+// countdown of a timed set, so both look and move the same.
+@Composable
+private fun CountdownRing(
+    fraction: Float,
+    size: Dp,
+    stroke: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val fill = MaterialTheme.colorScheme.primary
+    Box(contentAlignment = Alignment.Center, modifier = modifier.size(size)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val width = stroke.toPx()
+            val inset = width / 2
+            val arcSize = Size(this.size.width - width, this.size.height - width)
+            val topLeft = Offset(inset, inset)
+            drawArc(
+                color = track, startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                topLeft = topLeft, size = arcSize, style = Stroke(width)
+            )
+            // Starts at the top and shrinks clockwise, like the timer of a clock
+            drawArc(
+                color = fill, startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
+                topLeft = topLeft, size = arcSize, style = Stroke(width, cap = StrokeCap.Round)
+            )
+        }
+        content()
+    }
+}
+
+// The ring of a timed set. Before it starts, the ring is full and the two wheels sit inside it
+// (they set the time). When `run` is not null, the wheels give way to the countdown and the
+// ring empties, like on the rest screen. When it reaches zero it stays at 0:00 until the set
+// is saved, or more time is added.
+@Composable
+private fun SetTimerRing(
+    run: SetRun?,
+    seconds: Int,
+    onSecondsChange: (Int) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Restarts when a new end time arrives ("+30 s"), and stops by itself at the end
+    LaunchedEffect(run?.endsAtMs) {
+        val endsAt = run?.endsAtMs ?: return@LaunchedEffect
+        // Only buzz if the countdown was still running when we started watching, so coming
+        // back to a countdown that already ended does not vibrate
+        val wasRunning = System.currentTimeMillis() < endsAt
+        while (true) {
+            now = System.currentTimeMillis()
+            if (now >= endsAt) break
+            delay(50)
+        }
+        if (wasRunning) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    val remainingMs = if (run == null) 0L else (run.endsAtMs - now).coerceAtLeast(0L)
+    val shown = ((remainingMs + 999) / 1000).toInt()
+    // Full while choosing the time, so the ring starts emptying from where it already was
+    val fraction = if (run == null) 1f else (remainingMs.toFloat() / run.ringMs).coerceIn(0f, 1f)
+
+    CountdownRing(
+        fraction = fraction,
+        size = 256.dp,
+        stroke = 14.dp,
+        // A screen reader says the time left, not the ring. It changes once per second.
+        modifier = if (run != null) {
+            val spoken = appString(R.string.set_timer_remaining, formatDuration(shown))
+            Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }
+        } else {
+            Modifier
+        }
+    ) {
+        AnimatedContent(
+            targetState = run != null,
+            transitionSpec = { fadeIn(Motion.medium()) togetherWith fadeOut(Motion.short()) },
+            label = "setTimerFace"
+        ) { counting ->
+            if (counting) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "%d:%02d".format(shown / 60, shown % 60),
+                        style = MaterialTheme.typography.displayMedium
+                    )
+                    if (remainingMs == 0L) {
+                        Text(
+                            appString(R.string.set_timer_done),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            } else {
+                // Narrower than usual so the wheels and their labels fit inside the ring
+                DurationPicker(seconds, onSecondsChange, wheelWidth = 72.dp)
+            }
+        }
+    }
+}
+
 // The rest between sets: a ring that empties in real time, the time in the middle, "+30 s" and
 // a button to go on. It only reads the end time and subtracts "now" many times per second, so
 // it is always right, even after the app was closed and reopened.
@@ -714,9 +886,6 @@ private fun RestView(
     // Never more than full, even if the total was not known
     val fraction = if (totalMs > 0) (remainingMs.toFloat() / totalMs).coerceIn(0f, 1f) else 0f
 
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val fill = MaterialTheme.colorScheme.primary
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -736,22 +905,7 @@ private fun RestView(
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(280.dp)) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 16.dp.toPx()
-                    val inset = stroke / 2
-                    val arcSize = Size(size.width - stroke, size.height - stroke)
-                    val topLeft = Offset(inset, inset)
-                    drawArc(
-                        color = track, startAngle = 0f, sweepAngle = 360f, useCenter = false,
-                        topLeft = topLeft, size = arcSize, style = Stroke(stroke)
-                    )
-                    // Starts at the top and shrinks clockwise, like the timer of a clock
-                    drawArc(
-                        color = fill, startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
-                        topLeft = topLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round)
-                    )
-                }
+            CountdownRing(fraction = fraction, size = 280.dp, stroke = 16.dp) {
                 Text(
                     "%d:%02d".format(seconds / 60, seconds % 60),
                     style = MaterialTheme.typography.displayLarge
