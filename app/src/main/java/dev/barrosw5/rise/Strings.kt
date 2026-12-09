@@ -1,5 +1,6 @@
 package dev.barrosw5.rise
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import uniffi.rise_core.StoreException
 
@@ -8,10 +9,16 @@ import uniffi.rise_core.StoreException
 fun appString(@StringRes id: Int, vararg args: Any): String =
     RiseApplication.instance.localized().getString(id, *args)
 
+// A plural text ("1 set", "3 sets"): `quantity` picks the form, `args` fill the placeholders
+fun appPlural(@PluralsRes id: Int, quantity: Int, vararg args: Any): String =
+    RiseApplication.instance.localized().resources.getQuantityString(id, quantity, *args)
+
 // "1 exercise", "3 exercises" (and the Portuguese forms)
 fun exerciseCountText(count: Int): String =
-    RiseApplication.instance.localized().resources
-        .getQuantityString(R.plurals.exercise_count, count, count)
+    appPlural(R.plurals.exercise_count, count, count)
+
+// "1 set", "3 sets" (and the Portuguese forms)
+fun setCountText(count: Int): String = appPlural(R.plurals.set_count, count, count)
 
 // Rust writes its validation errors in English. They are matched by their text and shown
 // in the user's language; anything unknown is shown as it came.

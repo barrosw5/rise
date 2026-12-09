@@ -229,23 +229,6 @@ private fun StatsContent(data: StatsData, onOpenExercise: (String) -> Unit) {
             }
         }
 
-        // ---- The days you trained
-        SectionHeader(appString(R.string.stats_calendar))
-        Panel {
-            val weeks = overview.weeks.takeLast(16)
-            CalendarGrid(
-                activeDays = overview.activeDays.toSet(),
-                firstWeekStart = weeks.first().weekStartDay,
-                weeks = weeks.size,
-                today = data.todayDay
-            )
-            Text(
-                appString(R.string.stats_days_trained, overview.activeDays.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
         // ---- Your main exercises and their records
         if (overview.topLifts.isNotEmpty()) {
             SectionHeader(appString(R.string.stats_records))

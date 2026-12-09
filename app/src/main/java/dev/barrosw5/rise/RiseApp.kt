@@ -102,6 +102,9 @@ object Routes {
 
     fun workoutSummary(id: Long) = "summary/$id"
 
+    // The month calendar, opened from the week on Home
+    const val CALENDAR = "calendar"
+
     // The list of past workouts, and one of them with what was done
     const val HISTORY = "history"
     const val HISTORY_DETAIL = "history/{id}"
@@ -318,7 +321,9 @@ private fun RiseAppContent(incomingFile: Uri?, onIncomingHandled: () -> Unit) {
                 HomeScreen(
                     onOpenWorkout = { navController.navigate(Routes.WORKOUT) },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                    onOpenStats = { openTab(Routes.STATS) }
+                    onOpenStats = { openTab(Routes.STATS) },
+                    onOpenCalendar = { navController.navigate(Routes.CALENDAR) },
+                    onOpenPastWorkout = { navController.navigate(Routes.historyDetail(it)) }
                 )
             }
             composable(Routes.WORKOUTS) {
@@ -383,28 +388,35 @@ private fun RiseAppContent(incomingFile: Uri?, onIncomingHandled: () -> Unit) {
                 }
             }
             composable(Routes.WORKOUT) {
-                Column {
-                    BackButton(onBack = { navController.popBackStack() })
-                    WorkoutScreen(
-                        onAddExercise = { navController.navigate(Routes.PICK_EXERCISE) },
-                        onReplaceExercise = { navController.navigate(Routes.replaceExercise(it)) },
-                        onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
-                        // Finishing opens the summary. It replaces the workout page, so going back
-                        // from the summary does not return to a finished workout.
-                        onFinished = { id ->
-                            navController.navigate(Routes.workoutSummary(id)) {
-                                popUpTo(Routes.WORKOUT) { inclusive = true }
-                            }
-                        },
-                        viewModel = viewModel(factory = WorkoutViewModel.Factory)
-                    )
-                }
+                // The workout screen draws its own top bar: the three dots (the overview of the
+                // workout) live there, next to the back arrow
+                WorkoutScreen(
+                    onBack = { navController.popBackStack() },
+                    onAddExercise = { navController.navigate(Routes.PICK_EXERCISE) },
+                    onReplaceExercise = { navController.navigate(Routes.replaceExercise(it)) },
+                    onOpenExercise = { navController.navigate(Routes.exerciseDetail(it)) },
+                    // Finishing opens the summary. It replaces the workout page, so going back
+                    // from the summary does not return to a finished workout.
+                    onFinished = { id ->
+                        navController.navigate(Routes.workoutSummary(id)) {
+                            popUpTo(Routes.WORKOUT) { inclusive = true }
+                        }
+                    },
+                    viewModel = viewModel(factory = WorkoutViewModel.Factory)
+                )
             }
             composable(
                 route = Routes.WORKOUT_SUMMARY,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) {
                 WorkoutSummaryScreen(onDone = { navController.popBackStack() })
+            }
+            composable(Routes.CALENDAR) {
+                CalendarScreen(
+                    onBack = { navController.popBackStack() },
+                    // The same page as the history list opens: what was done, and "Repeat"
+                    onOpenWorkout = { navController.navigate(Routes.historyDetail(it)) }
+                )
             }
             composable(Routes.HISTORY) {
                 HistoryScreen(

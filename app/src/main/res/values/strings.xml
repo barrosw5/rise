@@ -239,6 +239,14 @@
     <string name="rest_continue">Continue</string>
     <string name="up_next">Next: %1$s</string>
     <string name="sets_done">Sets done</string>
+    <string name="one_more_set">One more set</string>
+    <string name="workout_overview">Workout overview</string>
+    <string name="overview_done_count">%1$d of %2$d exercises done</string>
+    <string name="overview_not_started">Not started</string>
+    <plurals name="overview_sets_of">
+        <item quantity="one">%1$d of %2$d set</item>
+        <item quantity="other">%1$d of %2$d sets</item>
+    </plurals>
     <string name="workout_start_here">Start workout</string>
     <string name="home_in_progress_title">Workout in progress</string>
     <string name="home_continue">Continue</string>
@@ -281,8 +289,16 @@
     <string name="stats_per_week">Workouts per week</string>
     <string name="stats_this_week">this week</string>
     <string name="stats_avg_week">On average %1$s workouts per week</string>
-    <string name="stats_calendar">Calendar</string>
-    <string name="stats_days_trained">%1$d days with a workout</string>
+    <string name="home_expand_calendar">Expand calendar</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_day_trained">workout done</string>
+    <string name="calendar_no_workout">No workout on this day.</string>
+    <plurals name="set_count">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
     <string name="stats_records">Your main exercises</string>
     <string name="stats_records_hint">Tap one to see its history and records. Warm-ups never count.</string>
     <string name="stats_sessions">%1$d workouts in this period</string>

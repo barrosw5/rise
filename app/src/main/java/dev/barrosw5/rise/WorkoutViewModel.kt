@@ -120,7 +120,10 @@ class WorkoutViewModel(
         weightText: String,
         repsText: String,
         secondsText: String,
-        warmUp: Boolean
+        warmUp: Boolean,
+        // True for a set added after the exercise was already complete ("One more set"): it
+        // rests even on the last exercise, because more work may follow
+        extra: Boolean = false
     ) {
         val value = buildSetValue(logType, weightText, repsText, secondsText)
         if (value == null) {
@@ -130,17 +133,17 @@ class WorkoutViewModel(
         val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
         // Rest after a real set (not after a warm-up), as long as the routine says
         _newRecord.value = null
-        write(onSuccess = { if (!warmUp) startRest(workoutExerciseId) }) {
+        write(onSuccess = { if (!warmUp) startRest(workoutExerciseId, force = extra) }) {
             val setId = repository.addSet(workoutExerciseId, setType, value)
             if (!warmUp) announceRecords(setId, workoutExerciseId)
         }
     }
 
-    private fun startRest(workoutExerciseId: Long) {
+    private fun startRest(workoutExerciseId: Long, force: Boolean = false) {
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout
         val exercise = workout?.exercises?.firstOrNull { it.id == workoutExerciseId }
-        // Nothing to rest for after the very last set of the workout
-        if (exercise != null && exercise.id == workout.exercises.last().id && exercise.isDone()) return
+        // Nothing to rest for after the very last set of the workout (unless it is an extra set)
+        if (!force && exercise != null && exercise.id == workout.exercises.last().id && exercise.isDone()) return
         restTimer.start(exercise?.restSeconds ?: settings.defaultRestSeconds.value)
     }
 

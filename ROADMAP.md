@@ -627,3 +627,12 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Replace an exercise in a running workout, without losing the sets already done
 - [x] Catalogue images (1746) included in the app, in `app/src/main/assets/exercises`: they show at once and work offline (the APK is now about 115 MB)
 - [x] Reorder the routines by dragging the card by its six dots (favourites stay on top and reorder among themselves); the order is saved and goes in the backup
+
+### Version 1.1.0 (from feedback)
+
+- [x] "One more set": when an exercise is complete, the big button offers one more set (the fields come ready with the last set) and "Next exercise" / "Finish workout" moves under it; the rest screen offers it too. The label goes on as "Set 4" past the plan, and an extra set on the last exercise also starts a rest
+- [x] Workout overview: three dots at the top right of the workout open a sheet with every exercise, its sets done ("2 of 3 sets"), what was logged, and the one you are on highlighted; tap one to jump to it
+- [x] Home: the week is tappable. Tap a day to see the workout done on it (name, time, exercises, sets); tap the card to see the details with "Repeat this workout". "See stats" becomes "Expand calendar"
+- [x] Month calendar page (month arrows, Monday first, a day per square) with the same day cards underneath. Squares and cards come from the same list of workouts, so a filled day always has a workout. Kotlin only: no new Rust function was needed
+- [x] The GitHub-style calendar is removed from Stats, because the month calendar replaces it
+- [x] Version 1.1.0 (`versionCode` 9)

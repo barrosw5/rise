@@ -627,3 +627,12 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Substituir um exercício num treino a decorrer, sem perder as séries já feitas
 - [x] Imagens do catálogo (1746) incluídas na app, em `app/src/main/assets/exercises`: aparecem logo e funcionam offline (a APK passa a ter cerca de 115 MB)
 - [x] Reordenar os treinos arrastando o cartão pelos seis pontos (os favoritos ficam em cima e reordenam-se entre si); a ordem fica guardada e vai no backup
+
+### Versão 1.1.0 (a partir de feedback)
+
+- [x] "Mais uma série": quando um exercício está completo, o botão grande oferece mais uma série (os campos vêm prontos com a última série) e "Próximo exercício" / "Terminar treino" passa para baixo dele; o ecrã de descanso também a oferece. A etiqueta continua como "Série 4" depois do plano, e uma série extra no último exercício também começa um descanso
+- [x] Vista geral do treino: os três pontos no canto superior direito do treino abrem uma folha com todos os exercícios, as séries feitas ("2 de 3 séries"), o que foi registado e o exercício onde estás destacado; toca num para saltar para ele
+- [x] Home: a semana é tocável. Toca num dia para ver o treino feito nele (nome, hora, exercícios, séries); toca no cartão para ver os detalhes com "Repetir este treino". "Ver estatísticas" passa a "Expandir calendário"
+- [x] Página do calendário do mês (setas de mês, segunda-feira primeiro, um quadrado por dia) com os mesmos cartões do dia por baixo. Os quadrados e os cartões vêm da mesma lista de treinos, por isso um dia preenchido tem sempre um treino. Só Kotlin: não foi preciso nenhuma função nova em Rust
+- [x] O calendário estilo GitHub sai das Estatísticas, porque o calendário do mês o substitui
+- [x] Versão 1.1.0 (`versionCode` 9)
