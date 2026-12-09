@@ -653,8 +653,9 @@ private fun ExercisePage(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 TextAction(appString(R.string.add_exercise), onClick = onAddExercise)
-                // When the big button already finishes the workout, this would only repeat it
-                if (!(done && isLast)) {
+                // When the finish button is already shown under "One more set", this would only
+                // repeat it. While the fields of an extra set are open it is the way out.
+                if (showFields || !isLast) {
                     TextAction(appString(R.string.finish_workout), onClick = onFinish)
                 }
             }

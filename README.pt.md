@@ -39,12 +39,13 @@ Nasceu também como projeto de aprendizagem (de Rust e de Kotlin), construído p
 
 - **Catálogo de exercícios**: mais de 870 exercícios com pesquisa e filtros (músculo, equipamento, força, nível, mecânica, categoria). Arrasta para ver as imagens, lê as instruções e cria os teus próprios exercícios com as tuas fotos.
 - **Treinos**: cria os teus, marca favoritos, reordena arrastando e abre um para ver o que tem (séries, repetições e último peso) antes de começar. Podes partilhar um treino num ficheiro `.workout`.
-- **Um exercício de cada vez**: o treino mostra a série em que estás (2/3) e um só botão grande para a acabar, e passa depois ao exercício seguinte.
+- **Um exercício de cada vez**: o treino mostra a série em que estás (2/3) e um só botão grande para a acabar, e passa depois ao exercício seguinte. Queres mais do que o planeado? "Mais uma série" acrescenta uma, e os três pontos mostram o treino todo para saltares entre exercícios.
 - **Temporizador de descanso**: um anel que desce em tempo real com um botão +30 s, e uma notificação quando o descanso acaba, mesmo com o telemóvel bloqueado.
 - **Valores inteligentes**: cada série começa com o que fizeste da última vez; uma sugestão de progressão diz quando subir o peso; as séries de aquecimento ficam fora dos recordes.
 - **Resumo do treino**: ao terminar, vês o tempo, os exercícios, as séries, os recordes batidos e o que fizeste em cada exercício.
+- **Calendário**: toca num dia da semana na Home para ver o treino que fizeste, ou expande o calendário do mês e vai para trás no tempo.
 - **Últimos treinos**: revê todas as séries que fizeste e repete um treino com um toque.
-- **Estatísticas**: recordes pessoais, 1RM estimado, nível de força, progresso por exercício, calendário de dias treinados, volume semanal, séries por grupo muscular e peso corporal ao longo do tempo.
+- **Estatísticas**: recordes pessoais, 1RM estimado, nível de força, progresso por exercício, volume semanal, séries por grupo muscular e peso corporal ao longo do tempo.
 - **Os teus dados são teus**: exporta tudo para um ficheiro JSON e importa de volta. A importação é validada antes de substituir seja o que for.
 - **Temas**: claro, escuro ou do sistema, cinco cores de destaque incluindo um modo preto e branco.
 - **Dois idiomas**: português europeu e inglês, incluindo os nomes e as instruções dos exercícios.

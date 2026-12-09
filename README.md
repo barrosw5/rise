@@ -39,12 +39,13 @@ It also started as a learning project (of Rust and Kotlin), built one small step
 
 - **Exercise catalogue**: 870+ exercises with search and filters (muscle, equipment, force, level, mechanic, category). Swipe through the pictures, read the instructions, and add your own exercises with your own photos.
 - **Routines**: build your own, mark favourites, drag to reorder, and open one to see what is in it (sets, reps and last weight) before you start. You can share a routine as a `.workout` file.
-- **One exercise at a time**: the workout shows the set you are on (2/3) and a single big button to finish it, then moves to the next exercise.
+- **One exercise at a time**: the workout shows the set you are on (2/3) and a single big button to finish it, then moves to the next exercise. Want more than planned? "One more set" adds one, and the three dots show the whole workout so you can jump between exercises.
 - **Rest timer**: a countdown ring in real time with a +30 s button, plus a notification when the rest ends, even with the phone locked.
 - **Smart defaults**: each set starts with what you did last time; a progression hint suggests when to add weight; warm-up sets are kept out of your records.
 - **Workout summary**: when you finish, you see the time, the exercises, the sets, the records you broke and what you did in each exercise.
+- **Calendar**: tap a day of the week on Home to see the workout you did, or expand the month calendar and browse back in time.
 - **Last workouts**: look back at every set you did and repeat a workout with one tap.
-- **Stats**: personal records, estimated 1RM, strength level, progress per exercise, a calendar of trained days, weekly volume, sets per muscle group and body weight over time.
+- **Stats**: personal records, estimated 1RM, strength level, progress per exercise, weekly volume, sets per muscle group and body weight over time.
 - **Your data is yours**: export everything to a JSON file and import it back. The import is checked before anything is replaced.
 - **Themes**: light, dark or system, five accent colours including a black and white mode.
 - **Two languages**: English and European Portuguese, including the exercise names and instructions.
