@@ -622,45 +622,44 @@ private fun ExercisePage(
                     icon = RiseIcons.Check,
                     modifier = Modifier.fillMaxWidth()
                 )
-                // The exercise is complete. More work is the first thing offered, and moving on
-                // is right under it.
-                else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AccentButton(
-                        appString(R.string.one_more_set),
-                        onClick = { onAddingSetChange(true) },
-                        icon = RiseIcons.Plus,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (isLast) {
-                        GhostButton(
-                            appString(R.string.finish_workout),
-                            onClick = onFinish,
-                            icon = RiseIcons.Check,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else {
-                        GhostButton(
-                            appString(R.string.next_exercise),
-                            onClick = { onNext?.invoke() },
-                            icon = RiseIcons.ChevronRight,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
+                isLast -> AccentButton(
+                    appString(R.string.finish_workout),
+                    onClick = onFinish,
+                    icon = RiseIcons.Check,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                else -> AccentButton(
+                    appString(R.string.next_exercise),
+                    onClick = { onNext?.invoke() },
+                    icon = RiseIcons.ChevronRight,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TextAction(appString(R.string.add_exercise), onClick = onAddExercise)
-                // When the finish button is already shown under "One more set", this would only
-                // repeat it. While the fields of an extra set are open it is the way out.
+
+            // The smaller actions, two per row. "One more set" is only offered when the exercise
+            // is complete (and its fields are not already open).
+            val actions = buildList<Pair<String, () -> Unit>> {
+                if (done && !addingSet) {
+                    add(appString(R.string.one_more_set) to { onAddingSetChange(true) })
+                }
+                add(appString(R.string.add_exercise) to onAddExercise)
+                // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
+                add(appString(R.string.replace_exercise) to onReplaceExercise)
+                // When the big button already finishes the workout, this would only repeat it.
+                // While the fields of an extra set are open it is the way out.
                 if (showFields || !isLast) {
-                    TextAction(appString(R.string.finish_workout), onClick = onFinish)
+                    add(appString(R.string.finish_workout) to onFinish)
                 }
             }
-            // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
-            TextAction(appString(R.string.replace_exercise), onClick = onReplaceExercise)
+            actions.chunked(2).forEach { pair ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    pair.forEach { (label, action) ->
+                        TextAction(label, onClick = action, modifier = Modifier.weight(1f), centered = true)
+                    }
+                    // An odd action out keeps the width of a half, so the columns line up
+                    if (pair.size == 1) Box(Modifier.weight(1f))
+                }
+            }
         }
     }
 
