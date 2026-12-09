@@ -74,20 +74,27 @@ fun HomeScreen(
     onOpenWorkout: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenHistory: () -> Unit,
+    // The month calendar, and a finished workout seen from a day of the week
+    onOpenCalendar: () -> Unit,
+    onOpenPastWorkout: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = viewModel(factory = WorkoutViewModel.Factory),
     templatesViewModel: TemplatesViewModel = viewModel(factory = TemplatesViewModel.Factory),
-    statsViewModel: HomeStatsViewModel = viewModel(factory = HomeStatsViewModel.Factory)
+    statsViewModel: HomeStatsViewModel = viewModel(factory = HomeStatsViewModel.Factory),
+    daysViewModel: WorkoutDaysViewModel = viewModel(factory = WorkoutDaysViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
     val resumable by viewModel.resumable.collectAsState()
     val templatesState by templatesViewModel.state.collectAsState()
     val statsState by statsViewModel.state.collectAsState()
+    val days by daysViewModel.state.collectAsState()
     // True only the first time Home opens in this run of the app: then its items enter one by one
     val firstVisit = rememberFirstVisit("home")
     RefreshOnResume(viewModel::refresh)
     RefreshOnResume(templatesViewModel::refresh)
     RefreshOnResume(statsViewModel::refresh)
+    // The week only shows the last 7 days: a day picked before that window goes back to today
+    RefreshOnResume { daysViewModel.refresh(notBefore = todayDay() - 6) }
 
     // With no workout open, "start a workout" is the one main action, so it is pinned at the
     // bottom, just above the bar, where the thumb reaches. With a workout open, the card
@@ -197,6 +204,10 @@ fun HomeScreen(
                 StaggerIn(firstVisit, 2) {
                     HomeStatsSection(
                         stats = (statsState as HomeStatsUiState.Ready).stats,
+                        days = days,
+                        onSelectDay = daysViewModel::select,
+                        onOpenWorkout = onOpenPastWorkout,
+                        onOpenCalendar = onOpenCalendar,
                         onOpenStats = onOpenStats
                     )
                 }

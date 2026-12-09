@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +25,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,7 +42,6 @@ import kotlinx.coroutines.launch
 import uniffi.rise_core.HomeSummary
 import uniffi.rise_core.StreakInfo
 import uniffi.rise_core.StoreException
-import java.text.DateFormatSymbols
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -91,23 +96,44 @@ class HomeStatsViewModel(
 // ---------------------------------------------------------------------------
 
 @Composable
-fun HomeStatsSection(stats: HomeStats, onOpenStats: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeStatsSection(
+    stats: HomeStats,
+    // The workouts of the day picked on the week (null until they are loaded)
+    days: WorkoutDays?,
+    onSelectDay: (Long) -> Unit,
+    onOpenWorkout: (Long) -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenStats: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val summary = stats.summary
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(
             appString(R.string.home_this_week),
-            action = appString(R.string.home_see_stats),
-            onAction = onOpenStats
+            action = appString(R.string.home_expand_calendar),
+            onAction = onOpenCalendar
         )
         Panel {
-            WeekStrip(activeDays = summary.activeDays.toSet(), today = stats.todayDay)
-            val trained = summary.activeDays.count { it in stats.todayDay - 6..stats.todayDay }
+            // Once the workouts are loaded, the squares come from them, the same list the cards
+            // below are made from, so a filled square always has a workout under it
+            val fallbackDays = remember(summary) { summary.activeDays.toSet() }
+            val trainedDays = days?.trainedDays ?: fallbackDays
+            WeekStrip(
+                trainedDays = trainedDays,
+                today = stats.todayDay,
+                selected = days?.selectedDay ?: stats.todayDay,
+                onSelect = onSelectDay
+            )
+            val trained = (stats.todayDay - 6..stats.todayDay).count { it in trainedDays }
             Text(
                 appString(R.string.home_days_trained, trained),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        if (days != null) {
+            DayWorkouts(day = days.selectedDay, briefs = days.briefs, onOpenWorkout = onOpenWorkout)
         }
         GoalPanel(stats.streak)
 
@@ -187,28 +213,26 @@ private fun GoalPanel(streak: StreakInfo) {
     }
 }
 
-// Seven squares, one per day, today on the right. A filled square is a day you trained.
+// Seven squares, one per day, today on the right. A filled square is a day you trained. Tap a
+// day to see what was done on it.
 @Composable
-private fun WeekStrip(activeDays: Set<Long>, today: Long) {
+private fun WeekStrip(trainedDays: Set<Long>, today: Long, selected: Long, onSelect: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val locale = LocalConfiguration.current.locales[0]
     // False for the first frame, then true: the trained days start grey and fill with the
     // accent one after the other (see `delayMillis` below)
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+    Row(modifier = Modifier.fillMaxWidth()) {
         for ((index, day) in (today - 6..today).withIndex()) {
             // The day number is already in the user's time zone, so a UTC calendar reads it right
             val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
                 timeInMillis = day * 86_400_000L
             }
-            val weekdayName = DateFormatSymbols.getInstance().shortWeekdays[
-                calendar.get(Calendar.DAY_OF_WEEK)
-            ].removeSuffix(".").take(1).uppercase()
-            val trained = day in activeDays
+            val weekdayName = weekdayInitial(calendar.get(Calendar.DAY_OF_WEEK))
+            val trained = day in trainedDays
             val isToday = day == today
+            val isSelected = day == selected
             val fillSpec = tween<Color>(Motion.MEDIUM, delayMillis = index * 50)
             val fill by animateColorAsState(
                 if (trained && appeared) colors.primary else colors.surfaceVariant, fillSpec, label = "dayFill"
@@ -217,28 +241,45 @@ private fun WeekStrip(activeDays: Set<Long>, today: Long) {
                 if (trained && appeared) colors.onPrimary else colors.onSurfaceVariant, fillSpec, label = "dayNumber"
             )
 
+            // The whole column is the target (a seventh of the width, so it is wide enough to
+            // hit), and it says its full date to a screen reader instead of two loose texts
             Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(day) })
+                    .semantics { contentDescription = dayDescription(day, trained, locale) }
+                    .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     weekdayName,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isToday) colors.onSurface else colors.onSurfaceVariant
+                    color = if (isToday) colors.onSurface else colors.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {}
                 )
                 Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(fill)
-                        // Today gets a frame, so you know where the week ends
-                        .let { if (isToday) it.border(2.dp, colors.onSurface, RoundedCornerShape(8.dp)) else it },
+                        // The chosen day has the strong frame (it starts on today); today has a
+                        // thin one when another day is chosen, so you still know where the week ends
+                        .let {
+                            when {
+                                isSelected -> it.border(2.dp, colors.onSurface, RoundedCornerShape(8.dp))
+                                isToday -> it.border(1.dp, colors.outline, RoundedCornerShape(8.dp))
+                                else -> it
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         calendar.get(Calendar.DAY_OF_MONTH).toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = numberColor
+                        color = numberColor,
+                        modifier = Modifier.clearAndSetSemantics {}
                     )
                 }
             }

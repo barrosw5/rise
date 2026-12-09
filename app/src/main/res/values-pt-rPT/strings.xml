@@ -238,6 +238,14 @@
     <string name="rest_continue">Continuar</string>
     <string name="up_next">A seguir: %1$s</string>
     <string name="sets_done">Séries feitas</string>
+    <string name="one_more_set">Mais uma série</string>
+    <string name="workout_overview">Vista do treino</string>
+    <string name="overview_done_count">%1$d de %2$d exercícios feitos</string>
+    <string name="overview_not_started">Por começar</string>
+    <plurals name="overview_sets_of">
+        <item quantity="one">%1$d de %2$d série</item>
+        <item quantity="other">%1$d de %2$d séries</item>
+    </plurals>
     <string name="workout_start_here">Começar treino</string>
     <string name="home_in_progress_title">Treino em curso</string>
     <string name="home_continue">Continuar</string>
@@ -280,8 +288,16 @@
     <string name="stats_per_week">Treinos por semana</string>
     <string name="stats_this_week">esta semana</string>
     <string name="stats_avg_week">Em média %1$s treinos por semana</string>
-    <string name="stats_calendar">Calendário</string>
-    <string name="stats_days_trained">%1$d dias com treino</string>
+    <string name="home_expand_calendar">Expandir calendário</string>
+    <string name="calendar_title">Calendário</string>
+    <string name="calendar_previous_month">Mês anterior</string>
+    <string name="calendar_next_month">Mês seguinte</string>
+    <string name="calendar_day_trained">com treino</string>
+    <string name="calendar_no_workout">Sem treino neste dia.</string>
+    <plurals name="set_count">
+        <item quantity="one">%d série</item>
+        <item quantity="other">%d séries</item>
+    </plurals>
     <string name="stats_records">Os teus exercícios principais</string>
     <string name="stats_records_hint">Toca num para ver o histórico e os recordes. Os aquecimentos nunca contam.</string>
     <string name="stats_sessions">%1$d treinos neste período</string>

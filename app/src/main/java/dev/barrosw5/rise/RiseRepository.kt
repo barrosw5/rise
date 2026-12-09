@@ -82,6 +82,14 @@ fun WorkoutExerciseItem.isDone(): Boolean = totalSets()?.let { doneCount() >= it
 // A finished workout in the list of past workouts
 data class FinishedWorkoutSummary(val workout: uniffi.rise_core.Workout, val exerciseCount: Int)
 
+// What a calendar day shows about one workout: its name and time, the exercises that really
+// had sets, and how many working sets were done
+data class WorkoutBrief(
+    val workout: uniffi.rise_core.Workout,
+    val exerciseNames: List<String>,
+    val setCount: Int
+)
+
 // What the workout screen needs: the unfinished workout and its exercises
 data class WorkoutDetail(
     val id: Long,
@@ -360,6 +368,26 @@ class RiseRepository(private val dbPath: String) {
             store.listFinishedWorkouts(limit.toUInt()).map { workout ->
                 FinishedWorkoutSummary(workout, store.listWorkoutExercises(workout.id).size)
             }
+        }
+
+    // Every finished workout with at least one confirmed set, newest first. These are the same
+    // workouts that the stats count as trained days (Rust applies the same rule to both).
+    suspend fun loadAllFinishedWorkouts(): List<uniffi.rise_core.Workout> =
+        withContext(Dispatchers.IO) { store.listFinishedWorkouts(UInt.MAX_VALUE) }
+
+    // The short description of one workout for a calendar day
+    suspend fun loadWorkoutBrief(workout: uniffi.rise_core.Workout): WorkoutBrief =
+        withContext(Dispatchers.IO) {
+            val names = mutableListOf<String>()
+            var workingSets = 0
+            for (entry in store.listWorkoutExercises(workout.id)) {
+                val done = store.listSets(entry.id).filter { it.confirmed }
+                // An exercise that was added but never trained is not part of what happened
+                if (done.isEmpty()) continue
+                names += store.getExercise(entry.exerciseId, language()).name
+                workingSets += done.count { it.setType == SetType.NORMAL }
+            }
+            WorkoutBrief(workout, names, workingSets)
         }
 
     // The workout row itself (name, start and finish time), without its exercises. Null if it

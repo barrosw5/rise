@@ -65,6 +65,7 @@ import uniffi.rise_core.SetEntry
 // picker can share it.
 @Composable
 fun WorkoutScreen(
+    onBack: () -> Unit,
     onAddExercise: () -> Unit,
     // Opens the picker to swap the exercise of the entry with this id
     onReplaceExercise: (Long) -> Unit,
@@ -105,7 +106,20 @@ fun WorkoutScreen(
     // True when the page opened before its data arrived: then the workout fades in
     val openedLoading = remember { state is WorkoutUiState.Loading }
 
+    // The overview of the whole workout, opened by the three dots at the top right
+    var showOverview by rememberSaveable { mutableStateOf(false) }
+    val hasExercises = (state as? WorkoutUiState.Ready)?.workout?.exercises?.isNotEmpty() == true
+
     Column(modifier = modifier.fillMaxSize().imePadding()) {
+        TopBar(onBack = onBack, actions = {
+            if (hasExercises) {
+                IconAction(
+                    RiseIcons.MoreVertical,
+                    appString(R.string.workout_overview),
+                    onClick = { showOverview = true }
+                )
+            }
+        })
         when (val current = state) {
             // Nothing to show: the data arrives in a blink and then fades in
             WorkoutUiState.Loading -> Unit
@@ -128,7 +142,9 @@ fun WorkoutScreen(
                             onAddExercise = onAddExercise,
                             onReplaceExercise = onReplaceExercise,
                             onOpenExercise = onOpenExercise,
-                            onFinished = onFinished
+                            onFinished = onFinished,
+                            showOverview = showOverview,
+                            onOverviewChange = { showOverview = it }
                         )
                     }
                 }
@@ -222,7 +238,9 @@ private fun ActiveWorkout(
     onAddExercise: () -> Unit,
     onReplaceExercise: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
-    onFinished: (Long) -> Unit
+    onFinished: (Long) -> Unit,
+    showOverview: Boolean,
+    onOverviewChange: (Boolean) -> Unit
 ) {
     val exercises = workout.exercises
     if (exercises.isEmpty()) {
@@ -256,6 +274,15 @@ private fun ActiveWorkout(
         )
     }
     val position = index.coerceIn(0, exercises.lastIndex)
+
+    // "One more set": the entry that was already complete and is getting an extra set (-1: none)
+    var extraFor by rememberSaveable(workout.id) { mutableStateOf(-1L) }
+    // Every way of changing the exercise goes through here, so an open "extra set" never
+    // follows you to another exercise
+    val goTo: (Int) -> Unit = { target ->
+        index = target
+        extraFor = -1L
+    }
 
     // The last rest times that were running. When the rest ends, the rest screen is still on
     // screen for a moment while it fades out; it must not flash "0:00, rest over" meanwhile.
@@ -302,7 +329,17 @@ private fun ActiveWorkout(
                 onAddSeconds = viewModel::addRestSeconds,
                 onContinue = {
                     viewModel.skipRest()
-                    if (item.isDone() && !isLast) index = shownPosition + 1
+                    if (item.isDone() && !isLast) goTo(shownPosition + 1)
+                },
+                // Only when the exercise is complete: the rest is over for now and the page
+                // opens with the fields ready for one more set
+                onMoreSets = if (item.isDone()) {
+                    {
+                        extraFor = item.id
+                        viewModel.skipRest()
+                    }
+                } else {
+                    null
                 }
             )
         } else {
@@ -314,8 +351,10 @@ private fun ActiveWorkout(
                 message = message,
                 deletedSet = deletedSet,
                 weightStep = weightStep,
-                onPrevious = if (shownPosition > 0) ({ index = shownPosition - 1 }) else null,
-                onNext = if (!isLast) ({ index = shownPosition + 1 }) else null,
+                addingSet = extraFor == item.id,
+                onAddingSetChange = { extraFor = if (it) item.id else -1L },
+                onPrevious = if (shownPosition > 0) ({ goTo(shownPosition - 1) }) else null,
+                onNext = if (!isLast) ({ goTo(shownPosition + 1) }) else null,
                 viewModel = viewModel,
                 onOpenExercise = { onOpenExercise(item.exerciseId) },
                 onAddExercise = onAddExercise,
@@ -324,18 +363,37 @@ private fun ActiveWorkout(
             )
         }
     }
+
+    if (showOverview) {
+        WorkoutOverviewSheet(
+            workoutName = workout.name,
+            exercises = exercises,
+            current = position,
+            onPick = { target ->
+                onOverviewChange(false)
+                if (target != position) {
+                    // Going to another exercise ends the rest on purpose: the rest screen
+                    // belongs to the exercise you were on
+                    if (restEndsAt != 0L) viewModel.skipRest()
+                    goTo(target)
+                }
+            },
+            onDismiss = { onOverviewChange(false) }
+        )
+    }
 }
 
 // What the workout screen is showing: the rest, or the page of the exercise at `position`.
 // Two equal values mean "nothing to animate", so a new set does not replay the transition.
 private data class ActiveScreen(val position: Int, val resting: Boolean)
 
-// "Set 2/3", or "Set 2" when the exercise has no planned number of sets
+// "Set 2/3", or "Set 2" when the exercise has no planned number of sets (or when you are
+// past the plan, on an extra set: "Set 4" after a plan of 3)
 @Composable
 private fun setLabel(item: WorkoutExerciseItem): String {
     val number = item.doneCount() + 1
     val total = item.totalSets()
-    return if (total != null) {
+    return if (total != null && number <= total) {
         appString(R.string.set_progress, minOf(number, total), total)
     } else {
         appString(R.string.set_progress_free, number)
@@ -352,6 +410,9 @@ private fun ExercisePage(
     message: String?,
     deletedSet: SetEntry?,
     weightStep: Double,
+    // True while the exercise is complete and the user asked for one more set
+    addingSet: Boolean,
+    onAddingSetChange: (Boolean) -> Unit,
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
     viewModel: WorkoutViewModel,
@@ -366,6 +427,8 @@ private fun ExercisePage(
     val haptic = LocalHapticFeedback.current
 
     val done = item.isDone()
+    // The fields are shown while sets are missing, or when asked for an extra one
+    val showFields = !done || addingSet
     // A set copied from an old workout and not done yet: it is the one in front of you
     val planned = item.sets.firstOrNull { !it.confirmed }
 
@@ -413,7 +476,7 @@ private fun ExercisePage(
         ) {
             // The big counter: which set you are on
             Text(
-                if (done) appString(R.string.sets_done) else setLabel(item),
+                if (showFields) setLabel(item) else appString(R.string.sets_done),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -517,7 +580,7 @@ private fun ExercisePage(
             }
 
             // The numbers of the set in front of you. Only the fields this exercise needs.
-            if (!done) {
+            if (showFields) {
                 when (item.logType) {
                     LogType.WEIGHT_REPS -> {
                         NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
@@ -543,15 +606,18 @@ private fun ExercisePage(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             when {
-                !done -> AccentButton(
+                showFields -> AccentButton(
                     appString(R.string.finished_set),
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (planned != null && !warmUp) {
                             viewModel.completePlannedSet(planned.id, item.id, item.logType, weight, reps, seconds)
                         } else {
-                            viewModel.addSet(item.id, item.logType, weight, reps, seconds, warmUp)
+                            // `done` here means it is a set on top of a complete exercise
+                            viewModel.addSet(item.id, item.logType, weight, reps, seconds, warmUp, extra = done)
                         }
+                        // Back to the complete state: another extra set is one more tap
+                        if (addingSet) onAddingSetChange(false)
                     },
                     icon = RiseIcons.Check,
                     modifier = Modifier.fillMaxWidth()
@@ -569,18 +635,31 @@ private fun ExercisePage(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TextAction(appString(R.string.add_exercise), onClick = onAddExercise)
-                // When the big button already finishes the workout, this would only repeat it
-                if (!(done && isLast)) {
-                    TextAction(appString(R.string.finish_workout), onClick = onFinish)
+
+            // The smaller actions, two per row. "One more set" is only offered when the exercise
+            // is complete (and its fields are not already open).
+            val actions = buildList<Pair<String, () -> Unit>> {
+                if (done && !addingSet) {
+                    add(appString(R.string.one_more_set) to { onAddingSetChange(true) })
+                }
+                add(appString(R.string.add_exercise) to onAddExercise)
+                // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
+                add(appString(R.string.replace_exercise) to onReplaceExercise)
+                // When the big button already finishes the workout, this would only repeat it.
+                // While the fields of an extra set are open it is the way out.
+                if (showFields || !isLast) {
+                    add(appString(R.string.finish_workout) to onFinish)
                 }
             }
-            // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
-            TextAction(appString(R.string.replace_exercise), onClick = onReplaceExercise)
+            actions.chunked(2).forEach { pair ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    pair.forEach { (label, action) ->
+                        TextAction(label, onClick = action, modifier = Modifier.weight(1f), centered = true)
+                    }
+                    // An odd action out keeps the width of a half, so the columns line up
+                    if (pair.size == 1) Box(Modifier.weight(1f))
+                }
+            }
         }
     }
 
@@ -611,7 +690,9 @@ private fun RestView(
     totalMs: Long,
     upNext: String?,
     onAddSeconds: (Int) -> Unit,
-    onContinue: () -> Unit
+    onContinue: () -> Unit,
+    // Null unless the exercise is complete: then "One more set" is offered
+    onMoreSets: (() -> Unit)? = null
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val haptic = LocalHapticFeedback.current
@@ -695,18 +776,28 @@ private fun RestView(
             )
         }
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            GhostButton("+30 s", onClick = { onAddSeconds(30) }, modifier = Modifier.weight(1f))
-            AccentButton(
-                if (running) appString(R.string.skip) else appString(R.string.rest_continue),
-                onClick = onContinue,
-                modifier = Modifier.weight(1f)
-            )
+            if (onMoreSets != null) {
+                GhostButton(
+                    appString(R.string.one_more_set),
+                    onClick = onMoreSets,
+                    icon = RiseIcons.Plus,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton("+30 s", onClick = { onAddSeconds(30) }, modifier = Modifier.weight(1f))
+                AccentButton(
+                    if (running) appString(R.string.skip) else appString(R.string.rest_continue),
+                    onClick = onContinue,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
