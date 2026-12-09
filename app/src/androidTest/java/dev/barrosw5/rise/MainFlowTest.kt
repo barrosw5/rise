@@ -40,7 +40,8 @@ class MainFlowTest : AppUiTest() {
             tap(label(R.string.finished_set))
             // The rest timer starts (the routine asks for 2 minutes): skip it
             tap(label(R.string.skip))
-            // The workout can be finished at any moment
+            // The workout can be finished at any moment, from the three-dot menu
+            openWorkoutMenu()
             tap(label(R.string.finish_workout))
 
             // The summary says what was done: one set, of the exercise that was started with
@@ -54,6 +55,12 @@ class MainFlowTest : AppUiTest() {
             compose.onAllNodes(hasText(label(R.string.tab_workouts)) and hasClickAction()).onFirst().assertIsDisplayed()
             assertFalse(hasTextNow(label(R.string.summary_title)))
         }
+    }
+
+    // Opens the three-dot menu of the workout page (it has no text: it is found by its description)
+    private fun openWorkoutMenu() {
+        compose.onNodeWithContentDescription(label(R.string.more_options)).performClick()
+        settle()
     }
 
     // A timed exercise (the plank of Legs A): "Start" runs a countdown instead of asking for the
@@ -75,6 +82,18 @@ class MainFlowTest : AppUiTest() {
             // Before it starts, the big button starts the countdown: nothing to finish yet
             compose.onNodeWithText(label(R.string.set_timer_start)).assertIsDisplayed()
             assertFalse(hasTextNow(label(R.string.finished_set)))
+
+            // Under the big button there is only what is about this set; what is about the whole
+            // workout lives in the three-dot menu
+            compose.onNodeWithText(label(R.string.set_timer_log_manual)).assertIsDisplayed()
+            assertFalse(hasTextNow(label(R.string.add_exercise)))
+            assertFalse(hasTextNow(label(R.string.replace_exercise)))
+            openWorkoutMenu()
+            assertTrue(hasTextNow(label(R.string.add_exercise)))
+            assertTrue(hasTextNow(label(R.string.replace_exercise)))
+            assertTrue(hasTextNow(label(R.string.finish_workout)))
+            Espresso.pressBack()
+            settle()
 
             tap(label(R.string.set_timer_start))
             // Counting: finish, or add time, and the start button is gone

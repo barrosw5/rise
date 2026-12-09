@@ -643,5 +643,6 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Durante a contagem (e depois de acabar): "Já acabei esta série" guarda o tempo que foi mesmo feito (todo, se chegou ao fim, ou o que fizeste, se paras antes) e passa ao descanso; "+30 s" junta tempo; "Cancelar" larga a contagem sem guardar nada
 - [x] O valor do "+N s" escolhe-se no Perfil (15, 30, 45 ou 60 s). "Registar sem temporizador" mantém a forma antiga, para quando não tens o telemóvel à mão
 - [x] A contagem é uma hora de fim guardada em SharedPreferences, como o descanso (`SetTimer`, com o seu próprio alarme), por isso continua certa se a app for fechada ou o telemóvel adormecer. Só Kotlin: não foi preciso nenhuma função nova em Rust
-- [x] Teste de UI do fluxo (a prancha da rotina de demonstração): começar, contar, acabar, descanso
+- [x] A página do treino tem uma ação principal: por baixo do botão grande fica só o que é sobre a série que tens à frente (mais uma série, registar sem temporizador, +N s, cancelar). Adicionar exercício, Substituir exercício e Terminar treino passaram para o menu de três pontos no canto superior direito, junto à vista do treino. A linha por baixo do botão mantém a altura, para o botão não saltar entre estados
+- [x] Teste de UI do fluxo (a prancha da rotina de demonstração): começar, contar, acabar, descanso, e o menu
 - [x] Versão 1.2.0 (`versionCode` 10)

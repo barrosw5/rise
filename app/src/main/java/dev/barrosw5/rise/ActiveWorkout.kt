@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +50,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -112,18 +117,27 @@ fun WorkoutScreen(
     // True when the page opened before its data arrived: then the workout fades in
     val openedLoading = remember { state is WorkoutUiState.Loading }
 
-    // The overview of the whole workout, opened by the three dots at the top right
+    // The overview of the whole workout, opened from the three-dot menu at the top right
     var showOverview by rememberSaveable { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val hasExercises = (state as? WorkoutUiState.Ready)?.workout?.exercises?.isNotEmpty() == true
+    // The exercise that is open (reported by ActiveWorkout), for "Replace exercise" in the menu
+    var currentExerciseId by remember { mutableLongStateOf(0L) }
 
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         TopBar(onBack = onBack, actions = {
             if (hasExercises) {
-                IconAction(
-                    RiseIcons.MoreVertical,
-                    appString(R.string.workout_overview),
-                    onClick = { showOverview = true }
-                )
+                Box {
+                    IconAction(RiseIcons.MoreVertical, appString(R.string.more_options), { menuOpen = true })
+                    WorkoutMenu(
+                        expanded = menuOpen,
+                        onDismiss = { menuOpen = false },
+                        onOverview = { showOverview = true },
+                        onAddExercise = onAddExercise,
+                        onReplaceExercise = { if (currentExerciseId != 0L) onReplaceExercise(currentExerciseId) },
+                        onFinish = { viewModel.finishWorkout(onFinished) }
+                    )
+                }
             }
         })
         when (val current = state) {
@@ -147,7 +161,7 @@ fun WorkoutScreen(
                             weightStep = weightStep,
                             viewModel = viewModel,
                             onAddExercise = onAddExercise,
-                            onReplaceExercise = onReplaceExercise,
+                            onCurrentExerciseChange = { currentExerciseId = it },
                             onOpenExercise = onOpenExercise,
                             onFinished = onFinished,
                             showOverview = showOverview,
@@ -157,6 +171,39 @@ fun WorkoutScreen(
                 }
             }
         }
+    }
+}
+
+// The three-dot menu of the workout: everything that is about the whole workout and not about
+// the set in front of you. Kept out of the page so the page has one main action.
+@Composable
+private fun WorkoutMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onOverview: () -> Unit,
+    onAddExercise: () -> Unit,
+    onReplaceExercise: () -> Unit,
+    onFinish: () -> Unit
+) {
+    // Closes the menu first, then does what was chosen
+    @Composable
+    fun Item(label: Int, icon: ImageVector, tint: Color, action: () -> Unit) {
+        DropdownMenuItem(
+            text = { Text(appString(label)) },
+            leadingIcon = { Icon(icon, contentDescription = null, tint = tint) },
+            onClick = {
+                onDismiss()
+                action()
+            }
+        )
+    }
+    val neutral = MaterialTheme.colorScheme.onSurfaceVariant
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        Item(R.string.workout_overview, RiseIcons.List, neutral, onOverview)
+        Item(R.string.add_exercise, RiseIcons.Plus, neutral, onAddExercise)
+        // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
+        Item(R.string.replace_exercise, RiseIcons.Repeat, neutral, onReplaceExercise)
+        Item(R.string.finish_workout, RiseIcons.Check, MaterialTheme.colorScheme.primary, onFinish)
     }
 }
 
@@ -245,7 +292,8 @@ private fun ActiveWorkout(
     weightStep: Double,
     viewModel: WorkoutViewModel,
     onAddExercise: () -> Unit,
-    onReplaceExercise: (Long) -> Unit,
+    // Tells the screen which exercise is open, for the actions of the menu at the top
+    onCurrentExerciseChange: (Long) -> Unit,
     onOpenExercise: (String) -> Unit,
     onFinished: (Long) -> Unit,
     showOverview: Boolean,
@@ -283,6 +331,8 @@ private fun ActiveWorkout(
         )
     }
     val position = index.coerceIn(0, exercises.lastIndex)
+    val currentId = exercises[position].id
+    LaunchedEffect(currentId) { onCurrentExerciseChange(currentId) }
 
     // "One more set": the entry that was already complete and is getting an extra set (-1: none)
     var extraFor by rememberSaveable(workout.id) { mutableStateOf(-1L) }
@@ -376,8 +426,6 @@ private fun ActiveWorkout(
                 onNext = if (!isLast) ({ goTo(shownPosition + 1) }) else null,
                 viewModel = viewModel,
                 onOpenExercise = { onOpenExercise(item.exerciseId) },
-                onAddExercise = onAddExercise,
-                onReplaceExercise = { onReplaceExercise(item.id) },
                 onFinish = { viewModel.finishWorkout(onFinished) }
             )
         }
@@ -441,8 +489,6 @@ private fun ExercisePage(
     onNext: (() -> Unit)?,
     viewModel: WorkoutViewModel,
     onOpenExercise: () -> Unit,
-    onAddExercise: () -> Unit,
-    onReplaceExercise: () -> Unit,
     onFinish: () -> Unit
 ) {
     // The set being edited, or null when no editor is open
@@ -653,7 +699,8 @@ private fun ExercisePage(
             }
         }
 
-        // The one big button, always in the same place
+        // The one big button, always in the same place. Under it only what is about THIS set;
+        // what is about the whole workout (add, replace, finish) is in the menu at the top.
         Column(
             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -698,8 +745,8 @@ private fun ExercisePage(
                 )
             }
 
-            // The smaller actions, two per row. "One more set" is only offered when the exercise
-            // is complete (and its fields are not already open).
+            // The smaller actions of this set, at most two. "One more set" is only offered when
+            // the exercise is complete (and its fields are not already open).
             val actions = buildList<SmallAction> {
                 if (run != null) {
                     // While counting, only what belongs to the countdown: more time, or give up
@@ -715,28 +762,21 @@ private fun ExercisePage(
                 if (showFields && timed) {
                     add(SmallAction(appString(R.string.set_timer_log_manual), { saveSet(weight, reps, seconds) }))
                 }
-                add(SmallAction(appString(R.string.add_exercise), onAddExercise))
-                // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
-                add(SmallAction(appString(R.string.replace_exercise), onReplaceExercise))
-                // When the big button already finishes the workout, this would only repeat it.
-                // While the fields of an extra set are open it is the way out.
-                if (showFields || !isLast) {
-                    add(SmallAction(appString(R.string.finish_workout), onFinish))
-                }
             }
-            actions.chunked(2).forEach { pair ->
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { action ->
-                        TextAction(
-                            action.label,
-                            onClick = action.onClick,
-                            modifier = Modifier.weight(1f),
-                            danger = action.danger,
-                            centered = true
-                        )
-                    }
-                    // An odd action out keeps the width of a half, so the columns line up
-                    if (pair.size == 1) Box(Modifier.weight(1f))
+            // The row keeps its height even when it is empty, so the big button does not jump
+            // up and down between states
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                actions.forEach { action ->
+                    TextAction(
+                        action.label,
+                        onClick = action.onClick,
+                        modifier = Modifier.weight(1f),
+                        danger = action.danger,
+                        centered = true
+                    )
                 }
             }
         }
