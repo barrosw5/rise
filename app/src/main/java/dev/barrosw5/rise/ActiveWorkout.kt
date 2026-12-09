@@ -406,6 +406,9 @@ private fun ActiveWorkout(
 // Two equal values mean "nothing to animate", so a new set does not replay the transition.
 private data class ActiveScreen(val position: Int, val resting: Boolean)
 
+// One of the small text actions under the big button of an exercise page
+private class SmallAction(val label: String, val onClick: () -> Unit, val danger: Boolean = false)
+
 // "Set 2/3", or "Set 2" when the exercise has no planned number of sets (or when you are
 // past the plan, on an extra set: "Set 4" after a plan of 3)
 @Composable
@@ -697,33 +700,40 @@ private fun ExercisePage(
 
             // The smaller actions, two per row. "One more set" is only offered when the exercise
             // is complete (and its fields are not already open).
-            val actions = buildList<Pair<String, () -> Unit>> {
+            val actions = buildList<SmallAction> {
                 if (run != null) {
                     // While counting, only what belongs to the countdown: more time, or give up
-                    add(appString(R.string.set_timer_add, extraSeconds) to viewModel::addSetTimerSeconds)
-                    add(appString(R.string.cancel) to viewModel::cancelSetTimer)
+                    add(SmallAction(appString(R.string.set_timer_add, extraSeconds), viewModel::addSetTimerSeconds))
+                    // Throws the countdown away with nothing saved, so it is drawn as a destructive action
+                    add(SmallAction(appString(R.string.cancel), viewModel::cancelSetTimer, danger = true))
                     return@buildList
                 }
                 if (done && !addingSet) {
-                    add(appString(R.string.one_more_set) to { onAddingSetChange(true) })
+                    add(SmallAction(appString(R.string.one_more_set), { onAddingSetChange(true) }))
                 }
                 // The old way, for when the phone is not at hand: type in the time that was done
                 if (showFields && timed) {
-                    add(appString(R.string.set_timer_log_manual) to { saveSet(weight, reps, seconds) })
+                    add(SmallAction(appString(R.string.set_timer_log_manual), { saveSet(weight, reps, seconds) }))
                 }
-                add(appString(R.string.add_exercise) to onAddExercise)
+                add(SmallAction(appString(R.string.add_exercise), onAddExercise))
                 // Wrong machine, or it is taken: another exercise takes its place and keeps the sets
-                add(appString(R.string.replace_exercise) to onReplaceExercise)
+                add(SmallAction(appString(R.string.replace_exercise), onReplaceExercise))
                 // When the big button already finishes the workout, this would only repeat it.
                 // While the fields of an extra set are open it is the way out.
                 if (showFields || !isLast) {
-                    add(appString(R.string.finish_workout) to onFinish)
+                    add(SmallAction(appString(R.string.finish_workout), onFinish))
                 }
             }
             actions.chunked(2).forEach { pair ->
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { (label, action) ->
-                        TextAction(label, onClick = action, modifier = Modifier.weight(1f), centered = true)
+                    pair.forEach { action ->
+                        TextAction(
+                            action.label,
+                            onClick = action.onClick,
+                            modifier = Modifier.weight(1f),
+                            danger = action.danger,
+                            centered = true
+                        )
                     }
                     // An odd action out keeps the width of a half, so the columns line up
                     if (pair.size == 1) Box(Modifier.weight(1f))
