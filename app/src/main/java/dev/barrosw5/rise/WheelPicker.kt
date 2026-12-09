@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.filter
 
@@ -108,7 +109,9 @@ fun DurationPicker(
     totalSeconds: Int,
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    maxMinutes: Int = 59
+    maxMinutes: Int = 59,
+    // Narrower wheels fit inside the ring of the set timer
+    wheelWidth: Dp = 88.dp
 ) {
     val minutes = (totalSeconds / 60).coerceIn(0, maxMinutes)
     val seconds = totalSeconds % 60
@@ -125,7 +128,7 @@ fun DurationPicker(
                 value = minutes,
                 range = 0..maxMinutes,
                 onValueChange = { onChange(it * 60 + seconds) },
-                modifier = Modifier.width(88.dp)
+                modifier = Modifier.width(wheelWidth)
             )
         }
         Text(":", style = MaterialTheme.typography.headlineMedium)
@@ -135,7 +138,7 @@ fun DurationPicker(
                 value = seconds,
                 range = 0..59,
                 onValueChange = { onChange(minutes * 60 + it) },
-                modifier = Modifier.width(88.dp),
+                modifier = Modifier.width(wheelWidth),
                 // 05 instead of 5, like a clock
                 format = { "%02d".format(it) }
             )

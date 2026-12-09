@@ -39,7 +39,8 @@ data class SessionRecord(val setId: Long, val workoutExerciseId: Long, val recor
 class WorkoutViewModel(
     private val repository: RiseRepository,
     private val settings: SettingsRepository,
-    private val restTimer: RestTimer
+    private val restTimer: RestTimer,
+    private val setTimer: SetTimer
 ) : ViewModel() {
 
     // When the current rest ends (clock time in ms), or 0 when no rest is running
@@ -51,6 +52,24 @@ class WorkoutViewModel(
     fun addRestSeconds(seconds: Int) = restTimer.addSeconds(seconds)
 
     fun skipRest() = restTimer.cancel()
+
+    // The countdown of a timed set that is being done (null when none)
+    val setRun: StateFlow<SetRun?> = setTimer.run
+
+    // What "+N s" adds to that countdown (chosen in the Profile)
+    val timedExtraSeconds: StateFlow<Int> = settings.timedExtraSeconds
+
+    fun startSetTimer(workoutExerciseId: Long, seconds: Int) {
+        if (seconds > 0) setTimer.start(workoutExerciseId, seconds)
+    }
+
+    fun addSetTimerSeconds() = setTimer.addSeconds(settings.timedExtraSeconds.value)
+
+    fun cancelSetTimer() = setTimer.cancel()
+
+    // The seconds to log for the countdown that is running: all of it if it ran out, or what
+    // was done if it is stopped early. The countdown itself goes away when the set is saved.
+    fun setTimerSecondsDone(): Int = setTimer.doneSeconds()
 
 
     // Step of the + and - buttons for the weight (chosen in the Profile)
@@ -133,7 +152,11 @@ class WorkoutViewModel(
         val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
         // Rest after a real set (not after a warm-up), as long as the routine says
         _newRecord.value = null
-        write(onSuccess = { if (!warmUp) startRest(workoutExerciseId, force = extra) }) {
+        write(onSuccess = {
+            // The set is saved: its countdown (if it had one) is over
+            setTimer.cancelFor(workoutExerciseId)
+            if (!warmUp) startRest(workoutExerciseId, force = extra)
+        }) {
             val setId = repository.addSet(workoutExerciseId, setType, value)
             if (!warmUp) announceRecords(setId, workoutExerciseId)
         }
@@ -163,7 +186,10 @@ class WorkoutViewModel(
             return
         }
         _newRecord.value = null
-        write(onSuccess = { startRest(workoutExerciseId) }) {
+        write(onSuccess = {
+            setTimer.cancelFor(workoutExerciseId)
+            startRest(workoutExerciseId)
+        }) {
             repository.updateSet(setId, SetType.NORMAL, value)
             repository.confirmSet(setId)
             announceRecords(setId, workoutExerciseId)
@@ -215,6 +241,7 @@ class WorkoutViewModel(
         val workout = (_state.value as? WorkoutUiState.Ready)?.workout ?: return
         write(onSuccess = {
             restTimer.cancel()
+            setTimer.cancel()
             clearNotices()
             onFinished(workout.id)
         }) { repository.finishWorkout(workout.id) }
@@ -297,7 +324,7 @@ class WorkoutViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = riseApplication()
-                WorkoutViewModel(app.repository, app.settings, app.restTimer)
+                WorkoutViewModel(app.repository, app.settings, app.restTimer, app.setTimer)
             }
         }
     }

@@ -91,6 +91,7 @@ fun ProfileScreen(
     val weightUnit by viewModel.weightUnit.collectAsState()
     val language by viewModel.language.collectAsState()
     val restSeconds by viewModel.defaultRestSeconds.collectAsState()
+    val timedExtra by viewModel.timedExtraSeconds.collectAsState()
     val weeklyGoal by viewModel.weeklyGoalDays.collectAsState()
 
     // Which half of the Profile is open. It lives here (not in ProfileContent) so the loading
@@ -135,6 +136,8 @@ fun ProfileScreen(
             onWeightUnitChange = viewModel::setWeightUnit,
             restSeconds = restSeconds,
             onRestSecondsChange = viewModel::setDefaultRestSeconds,
+            timedExtraSeconds = timedExtra,
+            onTimedExtraChange = viewModel::setTimedExtraSeconds,
             weeklyGoal = weeklyGoal,
             onWeeklyGoalChange = viewModel::setWeeklyGoalDays,
             updateState = updateState,
@@ -191,6 +194,8 @@ private fun ProfileContent(
     onWeightUnitChange: (WeightUnit) -> Unit,
     restSeconds: Int,
     onRestSecondsChange: (Int) -> Unit,
+    timedExtraSeconds: Int,
+    onTimedExtraChange: (Int) -> Unit,
     weeklyGoal: Int,
     onWeeklyGoalChange: (Int) -> Unit,
     updateState: UpdateUiState,
@@ -357,6 +362,16 @@ private fun ProfileContent(
             ) {
                 listOf(60, 90, 120, 180).forEach { seconds ->
                     Pill(formatDuration(seconds), restSeconds == seconds, { onRestSecondsChange(seconds) })
+                }
+            }
+            // The "+N s" button of the countdown of a timed set
+            FieldLabel(appString(R.string.timed_extra_title))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(15, 30, 45, 60).forEach { seconds ->
+                    Pill(formatDuration(seconds), timedExtraSeconds == seconds, { onTimedExtraChange(seconds) })
                 }
             }
             // Days per week: Home shows your progress and the streak of weeks that met it

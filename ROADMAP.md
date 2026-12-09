@@ -636,3 +636,13 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Month calendar page (month arrows, Monday first, a day per square) with the same day cards underneath. Squares and cards come from the same list of workouts, so a filled day always has a workout. Kotlin only: no new Rust function was needed
 - [x] The GitHub-style calendar is removed from Stats, because the month calendar replaces it
 - [x] Version 1.1.0 (`versionCode` 9)
+
+### Version 1.2.0 (from feedback)
+
+- [x] Countdown for timed exercises: the two wheels (minutes and seconds) now sit inside a ring, and the big button says "Start" instead of "I finished this set". Once it starts, the wheels give way to the time going down and the ring empties, like on the rest screen. A haptic buzz (and a notification, if the app is in the background) tells you when it ends
+- [x] While counting (and after it ends): "I finished this set" saves the time that was really done (all of it if it ran out, or what was done if you stop early) and goes on to the rest; "+30 s" adds time; "Cancel" drops the countdown without saving anything
+- [x] The "+N s" amount is chosen in the Profile (15, 30, 45 or 60 s). "Log without the timer" keeps the old way for when the phone is not at hand
+- [x] The countdown is a clock time kept in SharedPreferences, like the rest (`SetTimer`, with its own alarm), so it stays right if the app is closed or the phone sleeps. Kotlin only: no new Rust function was needed
+- [x] The workout page has one main action: under the big button there is only what is about the set in front of you (one more set, log without the timer, +N s, cancel). Add exercise, Replace exercise and Finish workout moved into the three-dot menu at the top right, next to the workout overview. The row under the button keeps its height, so the button does not jump between states
+- [x] UI test for the flow (the plank of the demo routine): start, count, finish, rest, and the menu
+- [x] Version 1.2.0 (`versionCode` 10)

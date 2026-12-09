@@ -29,6 +29,8 @@ class RiseApplication : Application() {
 
     val restTimer: RestTimer by lazy { RestTimer(this) }
 
+    val setTimer: SetTimer by lazy { SetTimer(this) }
+
     val updates: UpdateRepository by lazy { UpdateRepository() }
 
     val repository: RiseRepository by lazy {

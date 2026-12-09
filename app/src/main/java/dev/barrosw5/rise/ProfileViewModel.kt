@@ -33,7 +33,8 @@ sealed interface ProfileUiState {
 class ProfileViewModel(
     private val repository: RiseRepository,
     private val settings: SettingsRepository,
-    private val restTimer: RestTimer
+    private val restTimer: RestTimer,
+    private val setTimer: SetTimer
 ) : ViewModel() {
 
     // The theme is not in Rust, so it does not go through the loading/saving states above
@@ -60,6 +61,10 @@ class ProfileViewModel(
     val defaultRestSeconds: StateFlow<Int> = settings.defaultRestSeconds
 
     fun setDefaultRestSeconds(seconds: Int) = settings.setDefaultRestSeconds(seconds)
+
+    val timedExtraSeconds: StateFlow<Int> = settings.timedExtraSeconds
+
+    fun setTimedExtraSeconds(seconds: Int) = settings.setTimedExtraSeconds(seconds)
 
     val weeklyGoalDays: StateFlow<Int> = settings.weeklyGoalDays
 
@@ -106,8 +111,9 @@ class ProfileViewModel(
     fun resetAllData() {
         write(appString(R.string.reset_done)) {
             repository.resetAllData()
-            // A rest that was running belongs to a workout that no longer exists
+            // A rest or a timed set that was running belongs to a workout that no longer exists
             restTimer.cancel()
+            setTimer.cancel()
         }
     }
 
@@ -117,8 +123,9 @@ class ProfileViewModel(
 
     fun importBackup(uri: Uri) = backupWrite(appString(R.string.backup_restored)) {
         repository.importBackupFrom(uri)
-        // The running rest (if any) belonged to the old data
+        // The running rest or timed set (if any) belonged to the old data
         restTimer.cancel()
+        setTimer.cancel()
     }
 
     // Like write(), but a bad file is explained, and a file that cannot be read is an IOException
@@ -175,7 +182,7 @@ class ProfileViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = riseApplication()
-                ProfileViewModel(app.repository, app.settings, app.restTimer)
+                ProfileViewModel(app.repository, app.settings, app.restTimer, app.setTimer)
             }
         }
     }
