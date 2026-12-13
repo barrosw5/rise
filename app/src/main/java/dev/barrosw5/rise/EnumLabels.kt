@@ -60,6 +60,9 @@ fun Enum<*>.pretty(): String {
         LogType.WEIGHT_REPS -> R.string.log_weight_reps
         LogType.REPS_ONLY -> R.string.log_reps_only
         LogType.TIME -> R.string.log_time
+        LogType.WEIGHT_TIME -> R.string.log_weight_time
+        LogType.REPS_TIME -> R.string.log_reps_time
+        LogType.WEIGHT_REPS_TIME -> R.string.log_weight_reps_time
         ThemeMode.SYSTEM -> R.string.theme_system
         ThemeMode.LIGHT -> R.string.theme_light
         ThemeMode.DARK -> R.string.theme_dark

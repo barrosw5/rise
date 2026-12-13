@@ -383,16 +383,23 @@ fun RiseMark(modifier: Modifier = Modifier, size: Dp = 28.dp) {
     }
 }
 
-// The bar at the top of pages opened from a tab: back arrow and the page name
+// The bar at the top of pages opened from a tab: back arrow and the page name. A page that is
+// left rather than gone back from (the workout) passes the X and its own label instead.
 @Composable
-fun TopBar(onBack: () -> Unit, title: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun TopBar(
+    onBack: () -> Unit,
+    title: String? = null,
+    backIcon: ImageVector = RiseIcons.Back,
+    backLabel: String = appString(R.string.back_label),
+    actions: @Composable RowScope.() -> Unit = {}
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 8.dp, end = 8.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconAction(RiseIcons.Back, appString(R.string.back_label), onBack)
+        IconAction(backIcon, backLabel, onBack)
         if (title != null) {
             Text(
                 title,

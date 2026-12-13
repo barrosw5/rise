@@ -95,15 +95,17 @@ class HomeStatsViewModel(
 // UI
 // ---------------------------------------------------------------------------
 
+// The week at the top of Home: seven days, and what was done on the one that is picked (today
+// at first). Tapping a workout opens it, with "Repeat" (and "Continue" for a while after it
+// ended, see PastWorkoutScreen).
 @Composable
-fun HomeStatsSection(
+fun HomeWeekSection(
     stats: HomeStats,
     // The workouts of the day picked on the week (null until they are loaded)
     days: WorkoutDays?,
     onSelectDay: (Long) -> Unit,
     onOpenWorkout: (Long) -> Unit,
     onOpenCalendar: () -> Unit,
-    onOpenStats: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val summary = stats.summary
@@ -135,6 +137,20 @@ fun HomeStatsSection(
         if (days != null) {
             DayWorkouts(day = days.selectedDay, briefs = days.briefs, onOpenWorkout = onOpenWorkout)
         }
+    }
+}
+
+// The rest of the short version of the Stats tab, under the favourites: the weekly goal, the
+// strength levels, the last 30 days and the muscles trained
+@Composable
+fun HomeStatsSection(
+    stats: HomeStats,
+    onOpenStats: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val summary = stats.summary
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GoalPanel(stats.streak)
 
         StrengthHomeCard(stats.strength, onOpenStats)

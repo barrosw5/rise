@@ -425,4 +425,20 @@
     <string name="summary_log">What you did</string>
     <string name="summary_records">New records</string>
     <string name="summary_done">Done</string>
+    <string name="leave_workout_screen">Leave the workout screen (the workout keeps going)</string>
+    <string name="log_weight_time">Weight + time</string>
+    <string name="log_reps_time">Reps + time</string>
+    <string name="log_weight_reps_time">Weight + reps + time</string>
+    <string name="log_what">What to log</string>
+    <string name="log_part_weight">Weight</string>
+    <string name="log_needs_reps_or_time">A set needs reps or time.</string>
+    <string name="rest_default">Default (%1$s)</string>
+    <string name="routine_rest">Rest between sets</string>
+    <string name="routine_rest_hint">For every exercise of this routine without a rest of its own. Default: the one in your Profile.</string>
+    <string name="rest_use_default">Use the default</string>
+    <string name="reorder">Reorder</string>
+    <string name="reorder_done">Done</string>
+    <string name="move_up_named">Move %1$s up</string>
+    <string name="move_down_named">Move %1$s down</string>
+    <string name="same_muscle_as_before">%1$s · same as the previous one</string>
 </resources>

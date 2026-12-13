@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +44,9 @@ class RestTimer(private val context: Context) {
         _endsAtMs.value = 0L
         _totalMs.value = 0L
         alarmManager().cancel(pendingIntent())
+        // The rest was ended in the app (Continue, Skip, another exercise): a "rest is over"
+        // left in the notification shade would only point at a moment that is gone
+        cancelNotification(context, RestAlarmReceiver.REST_NOTIFICATION_ID)
     }
 
     private fun setTotal(totalMs: Long) {
@@ -53,6 +57,8 @@ class RestTimer(private val context: Context) {
     private fun setEnd(endMs: Long) {
         prefs.edit().putLong(KEY_END, endMs).apply()
         _endsAtMs.value = endMs
+        // A new rest (or more time on this one): the notice of the previous rest is old
+        cancelNotification(context, RestAlarmReceiver.REST_NOTIFICATION_ID)
         schedule(endMs)
     }
 
@@ -74,6 +80,11 @@ class RestTimer(private val context: Context) {
         const val KEY_TOTAL = "total_ms"
         private const val REQUEST_CODE = 1
     }
+}
+
+// Removes one of the app's notifications, if it is showing
+fun cancelNotification(context: Context, id: Int) {
+    NotificationManagerCompat.from(context).cancel(id)
 }
 
 // Wakes the phone at `endMs` to run `pending` (used by the rest timer and the set timer).

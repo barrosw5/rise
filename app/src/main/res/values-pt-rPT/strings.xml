@@ -424,4 +424,20 @@
     <string name="summary_log">O que fizeste</string>
     <string name="summary_records">Novos recordes</string>
     <string name="summary_done">Concluir</string>
+    <string name="leave_workout_screen">Sair do ecrã do treino (o treino continua)</string>
+    <string name="log_weight_time">Peso + tempo</string>
+    <string name="log_reps_time">Repetições + tempo</string>
+    <string name="log_weight_reps_time">Peso + repetições + tempo</string>
+    <string name="log_what">O que registar</string>
+    <string name="log_part_weight">Peso</string>
+    <string name="log_needs_reps_or_time">Uma série precisa de repetições ou de tempo.</string>
+    <string name="rest_default">Padrão (%1$s)</string>
+    <string name="routine_rest">Descanso entre séries</string>
+    <string name="routine_rest_hint">Para todos os exercícios desta rotina sem descanso próprio. Padrão: o do teu Perfil.</string>
+    <string name="rest_use_default">Usar o padrão</string>
+    <string name="reorder">Reordenar</string>
+    <string name="reorder_done">Concluído</string>
+    <string name="move_up_named">Subir %1$s</string>
+    <string name="move_down_named">Descer %1$s</string>
+    <string name="same_muscle_as_before">%1$s · igual ao anterior</string>
 </resources>

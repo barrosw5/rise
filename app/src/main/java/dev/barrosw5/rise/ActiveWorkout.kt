@@ -40,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,7 +124,9 @@ fun WorkoutScreen(
     var currentExerciseId by remember { mutableLongStateOf(0L) }
 
     Column(modifier = modifier.fillMaxSize().imePadding()) {
-        TopBar(onBack = onBack, actions = {
+        // An X, not an arrow: the arrow below it changes exercise, and this one leaves the page
+        // (the workout keeps running)
+        TopBar(onBack = onBack, backIcon = RiseIcons.Close, backLabel = appString(R.string.leave_workout_screen), actions = {
             if (hasExercises) {
                 Box {
                     IconAction(RiseIcons.MoreVertical, appString(R.string.more_options), { menuOpen = true })
@@ -323,24 +324,34 @@ private fun ActiveWorkout(
         return
     }
 
-    // Which exercise is open. It starts at the first one that is not finished yet, and
-    // survives rotating the phone.
-    var index by rememberSaveable(workout.id) {
-        mutableIntStateOf(
-            exercises.indexOfFirst { !it.isDone() }.let { if (it < 0) exercises.lastIndex else it }
-        )
-    }
-    val position = index.coerceIn(0, exercises.lastIndex)
+    // Which exercise is open, by the id of its entry (not by its place, which changes when the
+    // exercises are reordered). It is saved outside this page, so leaving the workout (the X,
+    // the Home screen, the notification of the rest) and coming back opens the same exercise,
+    // not the first one that is not finished.
+    var openId by rememberSaveable(workout.id) { mutableLongStateOf(viewModel.openExercise(workout.id)) }
+    val position = exercises.indexOfFirst { it.id == openId }.takeIf { it >= 0 }
+        // Nothing saved (or that exercise is gone): the first one that is not finished yet
+        ?: exercises.indexOfFirst { !it.isDone() }.let { if (it < 0) exercises.lastIndex else it }
     val currentId = exercises[position].id
-    LaunchedEffect(currentId) { onCurrentExerciseChange(currentId) }
+    LaunchedEffect(currentId) {
+        onCurrentExerciseChange(currentId)
+        viewModel.rememberOpenExercise(workout.id, currentId)
+    }
 
     // "One more set": the entry that was already complete and is getting an extra set (-1: none)
     var extraFor by rememberSaveable(workout.id) { mutableStateOf(-1L) }
     // Every way of changing the exercise goes through here, so an open "extra set" never
     // follows you to another exercise
     val goTo: (Int) -> Unit = { target ->
-        index = target
+        openId = exercises[target.coerceIn(0, exercises.lastIndex)].id
         extraFor = -1L
+    }
+    // After the last set of an exercise: the next one that still has sets to do. The ones
+    // after it first; then, if those are all done, one that was skipped earlier. Null when
+    // every exercise is complete.
+    val nextToDo: (Int) -> Int? = { from ->
+        ((from + 1)..exercises.lastIndex).firstOrNull { !exercises[it].isDone() }
+            ?: (0 until from).firstOrNull { !exercises[it].isDone() }
     }
 
     // The last rest times that were running. When the rest ends, the rest screen is still on
@@ -365,11 +376,13 @@ private fun ActiveWorkout(
     // was given (`screen`), not from the current `position`, or the leaving page would
     // already show the new exercise.
     AnimatedContent(
-        targetState = ActiveScreen(position, resting = restEndsAt != 0L),
+        targetState = ActiveScreen(currentId, resting = restEndsAt != 0L),
         transitionSpec = {
             if (!initialState.resting && !targetState.resting) {
                 // Another exercise: slide in the direction you are going
-                val direction = if (targetState.position > initialState.position) 1 else -1
+                val from = exercises.indexOfFirst { it.id == initialState.exerciseId }
+                val to = exercises.indexOfFirst { it.id == targetState.exerciseId }
+                val direction = if (to > from) 1 else -1
                 (slideInHorizontally(Motion.medium()) { it * direction / 4 } + fadeIn(Motion.medium())) togetherWith
                     (slideOutHorizontally(Motion.medium()) { -it * direction / 4 } + fadeOut(Motion.short()))
             } else {
@@ -379,14 +392,18 @@ private fun ActiveWorkout(
         },
         label = "workoutScreen"
     ) { screen ->
-        val shownPosition = screen.position.coerceIn(0, exercises.lastIndex)
+        // The page that is leaving keeps showing its own exercise (found by id); an exercise
+        // that no longer exists falls back to the one that is open
+        val shownPosition = exercises.indexOfFirst { it.id == screen.exerciseId }
+            .takeIf { it >= 0 } ?: position
         val item = exercises[shownPosition]
         val isLast = shownPosition == exercises.lastIndex
 
         if (screen.resting) {
-            // After the last set of an exercise, the next exercise is what comes up
+            // After the last set of an exercise, the next one to do is what comes up; before
+            // that, the next set of this same exercise (the page stays on it)
             val upNext = if (item.isDone()) {
-                exercises.getOrNull(shownPosition + 1)?.name?.let { appString(R.string.up_next, it) }
+                nextToDo(shownPosition)?.let { appString(R.string.up_next, exercises[it].name) }
             } else {
                 appString(R.string.up_next, setLabel(item))
             }
@@ -397,7 +414,7 @@ private fun ActiveWorkout(
                 onAddSeconds = viewModel::addRestSeconds,
                 onContinue = {
                     viewModel.skipRest()
-                    if (item.isDone() && !isLast) goTo(shownPosition + 1)
+                    if (item.isDone()) nextToDo(shownPosition)?.let(goTo)
                 },
                 // Only when the exercise is complete: the rest is over for now and the page
                 // opens with the fields ready for one more set
@@ -436,6 +453,8 @@ private fun ActiveWorkout(
             workoutName = workout.name,
             exercises = exercises,
             current = position,
+            // The open exercise is kept by id, so it stays open wherever it moves to
+            onMove = viewModel::moveExercise,
             onPick = { target ->
                 onOverviewChange(false)
                 if (target != position) {
@@ -450,9 +469,10 @@ private fun ActiveWorkout(
     }
 }
 
-// What the workout screen is showing: the rest, or the page of the exercise at `position`.
-// Two equal values mean "nothing to animate", so a new set does not replay the transition.
-private data class ActiveScreen(val position: Int, val resting: Boolean)
+// What the workout screen is showing: the rest, or the page of one exercise (the id of its
+// entry). Two equal values mean "nothing to animate", so a new set does not replay the
+// transition, and neither does moving the open exercise to another place in the list.
+private data class ActiveScreen(val exerciseId: Long, val resting: Boolean)
 
 // One of the small text actions under the big button of an exercise page
 private class SmallAction(val label: String, val onClick: () -> Unit, val danger: Boolean = false)
@@ -505,16 +525,25 @@ private fun ExercisePage(
     // The fields start with the planned set, or the last set of this workout, or what you did
     // last time, so repeating a set is one tap. `remember(key)` resets them when that set changes.
     val last = planned ?: item.sets.lastOrNull { it.confirmed } ?: item.lastTime.lastOrNull()
-    // With no history at all, the routine's target is the starting point
+    // With no history at all, the routine's target is the starting point: reps, or a time when
+    // only the time counts. A time next to reps starts at 30 s.
+    val logType = item.logType
     val target = item.targetValue?.toString() ?: ""
+    val firstReps = if (logType.targetIsSeconds) "" else target
+    val firstSeconds = if (logType.targetIsSeconds) target else if (logType.hasTime) "30" else ""
     var weight by remember(last?.id) { mutableStateOf(initialWeight(last)) }
-    var reps by remember(last?.id) { mutableStateOf(if (last == null) target else initialReps(last)) }
-    var seconds by remember(last?.id) { mutableStateOf(if (last == null) target else initialSeconds(last)) }
+    var reps by remember(last?.id) {
+        mutableStateOf(initialReps(last).ifEmpty { firstReps })
+    }
+    var seconds by remember(last?.id) {
+        mutableStateOf(initialSeconds(last).ifEmpty { firstSeconds })
+    }
     var warmUp by remember(last?.id) { mutableStateOf(false) }
 
-    // A timed exercise is counted down: the wheels set the time, "Start" runs it, and the set
-    // is saved with the time that was really done. `run` is that countdown, if it is this exercise's.
-    val timed = item.logType == LogType.TIME
+    // An exercise with a time is counted down: the wheels set the time, "Start" runs it, and the
+    // set is saved with the time that was really done (plus its weight and reps, if it has them).
+    // `run` is that countdown, if it is this exercise's.
+    val timed = logType.hasTime
     val run = if (timed) setRun?.takeIf { it.workoutExerciseId == item.id } else null
     val extraSeconds by viewModel.timedExtraSeconds.collectAsState()
 
@@ -581,9 +610,16 @@ private fun ExercisePage(
                 ExerciseThumb(item.imagePath, size = 56.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(item.name, style = MaterialTheme.typography.titleLarge)
+                    item.primaryMuscle?.let {
+                        Text(
+                            it.pretty(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     // What the routine asks for, for example "Target: 3 x 10"
                     if (item.targetSets != null && item.targetValue != null) {
-                        val goal = if (item.logType == LogType.TIME) {
+                        val goal = if (logType.targetIsSeconds) {
                             formatDuration(item.targetValue)
                         } else {
                             item.targetValue.toString()
@@ -670,25 +706,26 @@ private fun ExercisePage(
 
             // The numbers of the set in front of you. Only the fields this exercise needs.
             if (showFields) {
-                when (item.logType) {
-                    LogType.WEIGHT_REPS -> {
-                        NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
-                            weight = it
-                        }
-                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                // Only the values this exercise is logged with (chosen in the routine), always
+                // in the same order: weight, reps, time
+                if (logType.hasWeight) {
+                    NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
+                        weight = it
                     }
-                    LogType.REPS_ONLY ->
-                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
-                    // Time is picked with two wheels (minutes and seconds) inside a ring. Once
-                    // it starts, the wheels give way to the countdown and the ring empties.
-                    LogType.TIME ->
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            SetTimerRing(
-                                run = run,
-                                seconds = seconds.toIntOrNull() ?: 0,
-                                onSecondsChange = { seconds = it.toString() }
-                            )
-                        }
+                }
+                if (logType.hasReps) {
+                    NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                }
+                // Time is picked with two wheels (minutes and seconds) inside a ring. Once it
+                // starts, the wheels give way to the countdown and the ring empties.
+                if (logType.hasTime) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        SetTimerRing(
+                            run = run,
+                            seconds = seconds.toIntOrNull() ?: 0,
+                            onSecondsChange = { seconds = it.toString() }
+                        )
+                    }
                 }
                 // While the countdown runs, nothing else asks for attention
                 if (run == null) {
@@ -721,9 +758,10 @@ private fun ExercisePage(
                 showFields -> AccentButton(
                     appString(R.string.finished_set),
                     onClick = {
-                        // With a countdown, the time to save is what was done on it
+                        // With a countdown, the time to save is what was done on it (the weight
+                        // and reps, if the exercise has them, are the ones in the fields)
                         if (run != null) {
-                            saveSet("", "", viewModel.setTimerSecondsDone().toString())
+                            saveSet(weight, reps, viewModel.setTimerSecondsDone().toString())
                         } else {
                             saveSet(weight, reps, seconds)
                         }

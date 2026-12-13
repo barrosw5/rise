@@ -39,10 +39,14 @@ data class TemplateItem(
     val name: String,
     // First picture of the exercise, to recognise it at a glance
     val imagePath: String?,
+    // How the sets are logged in this routine (chosen by the user, or the exercise's own kind)
     val logType: LogType,
+    // The main muscle, to see at a glance whether two exercises in a row hit the same one
+    val primaryMuscle: Muscle?,
     val targetSets: Int?,
-    // Reps, or seconds for timed exercises
+    // Reps, or seconds when the exercise is logged by time only
     val targetValue: Int?,
+    // The exercise's own rest. Null: the routine's rest, or the one in the settings.
     val restSeconds: Int?,
     // Heaviest weight of the last finished workout with this exercise, in grams (null: none)
     val lastWeightGrams: Int?
@@ -57,12 +61,14 @@ data class WorkoutExerciseItem(
     val name: String,
     val imagePath: String?,
     val logType: LogType,
+    val primaryMuscle: Muscle?,
     val sets: List<SetEntry>,
     // The sets of the last finished workout that had this exercise (empty: first time)
     val lastTime: List<SetEntry>,
     // What the routine this workout came from asks for (null for a free workout)
     val targetSets: Int?,
     val targetValue: Int?,
+    // The rest the routine asks for (the exercise's own, or the routine's). Null: the settings.
     val restSeconds: Int?
 )
 
@@ -188,14 +194,14 @@ class RiseRepository(private val dbPath: String) {
                 exerciseId = item.exerciseId,
                 name = exercise.name,
                 imagePath = exercise.images.firstOrNull(),
-                logType = store.exerciseLogType(item.exerciseId),
+                logType = item.logType,
+                primaryMuscle = exercise.primaryMuscles.firstOrNull(),
                 targetSets = item.targetSets?.toInt(),
                 targetValue = item.targetValue?.toInt(),
                 restSeconds = item.restSeconds?.toInt(),
                 lastWeightGrams = store.lastPerformance(item.exerciseId)
                     .filter { it.setType == SetType.NORMAL }
-                    .mapNotNull { (it.value as? SetValue.WeightReps)?.weightGrams?.toInt() }
-                    .maxOrNull()
+                    .maxWeightGrams()
             )
         }
         TemplateDetail(template, items)
@@ -237,16 +243,25 @@ class RiseRepository(private val dbPath: String) {
         store.moveTemplateExercise(itemId, up)
     }
 
+    // `restSeconds` null: the exercise follows the routine's rest (or the settings')
     suspend fun updateTemplateExercise(
         itemId: Long,
         targetSets: Int,
         targetValue: Int,
-        restSeconds: Int
+        restSeconds: Int?
     ) = withContext(Dispatchers.IO) {
         store.updateTemplateExercise(
-            itemId, targetSets.toUInt(), targetValue.toUInt(), restSeconds.toUInt()
+            itemId, targetSets.toUInt(), targetValue.toUInt(), restSeconds?.toUInt()
         )
     }
+
+    // How this exercise of the routine is logged (Rust resets the target if it changes meaning)
+    suspend fun setTemplateExerciseLogType(itemId: Long, logType: LogType) =
+        withContext(Dispatchers.IO) { store.setTemplateExerciseLogType(itemId, logType) }
+
+    // The rest of the whole routine; null goes back to the one in the settings
+    suspend fun setTemplateRest(templateId: Long, restSeconds: Int?) =
+        withContext(Dispatchers.IO) { store.setTemplateRest(templateId, restSeconds?.toUInt()) }
 
     // Returns the id of the new workout
     suspend fun startWorkoutFromTemplate(templateId: Long): Long = withContext(Dispatchers.IO) {
@@ -412,6 +427,8 @@ class RiseRepository(private val dbPath: String) {
             ?.let { store.listTemplateExercises(it) }
             ?.associateBy { it.exerciseId }
             ?: emptyMap()
+        // The rest of the whole routine, for the exercises without one of their own
+        val routineRest = workout.templateId?.let { store.getTemplate(it) }?.restSeconds?.toInt()
 
         val exercises = store.listWorkoutExercises(workout.id).map { entry ->
             val exercise = store.getExercise(entry.exerciseId, language())
@@ -420,12 +437,13 @@ class RiseRepository(private val dbPath: String) {
                 exerciseId = entry.exerciseId,
                 name = exercise.name,
                 imagePath = exercise.images.firstOrNull(),
-                logType = store.exerciseLogType(entry.exerciseId),
+                logType = entry.logType,
+                primaryMuscle = exercise.primaryMuscles.firstOrNull(),
                 sets = store.listSets(entry.id),
                 lastTime = store.lastPerformance(entry.exerciseId),
                 targetSets = targets[entry.exerciseId]?.targetSets?.toInt(),
                 targetValue = targets[entry.exerciseId]?.targetValue?.toInt(),
-                restSeconds = targets[entry.exerciseId]?.restSeconds?.toInt()
+                restSeconds = targets[entry.exerciseId]?.restSeconds?.toInt() ?: routineRest
             )
         }
         return WorkoutDetail(workout.id, workout.name, workout.startedAt, exercises)
@@ -439,6 +457,10 @@ class RiseRepository(private val dbPath: String) {
         withContext(Dispatchers.IO) {
             store.addWorkoutExercise(workoutId, exerciseId)
         }
+
+    // Moves one exercise of the running workout one place up or down (only this workout changes)
+    suspend fun moveWorkoutExercise(workoutExerciseId: Long, up: Boolean) =
+        withContext(Dispatchers.IO) { store.moveWorkoutExercise(workoutExerciseId, up) }
 
     // Swaps the exercise of one entry of the running workout; its sets stay (Rust checks the rules)
     suspend fun replaceWorkoutExercise(workoutExerciseId: Long, exerciseId: String) =

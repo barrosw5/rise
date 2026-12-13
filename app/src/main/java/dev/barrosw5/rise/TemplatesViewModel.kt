@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import uniffi.rise_core.LogParts
 import uniffi.rise_core.StoreException
+import uniffi.rise_core.logTypeFromParts
 import java.io.File
 import java.io.IOException
 
@@ -110,8 +112,12 @@ sealed interface TemplateEditorUiState {
 class TemplateEditorViewModel(
     private val repository: RiseRepository,
     private val routineShare: RoutineShare,
+    settings: SettingsRepository,
     private val templateId: Long
 ) : ViewModel() {
+
+    // The rest chosen in the Profile: what "Default" means for a routine without its own rest
+    val defaultRestSeconds: StateFlow<Int> = settings.defaultRestSeconds
 
     private val _state = MutableStateFlow<TemplateEditorUiState>(TemplateEditorUiState.Loading)
     val state: StateFlow<TemplateEditorUiState> = _state.asStateFlow()
@@ -134,13 +140,31 @@ class TemplateEditorViewModel(
 
     fun move(itemId: Long, up: Boolean) = write { repository.moveTemplateExercise(itemId, up) }
 
-    fun updateTargets(item: TemplateItem, targetSets: Int, targetValue: Int, restSeconds: Int) {
+    // `restSeconds` null: the exercise follows the rest of the routine
+    fun updateTargets(item: TemplateItem, targetSets: Int, targetValue: Int, restSeconds: Int?) {
         // Never below 1 set, 1 rep (or second), or 0 seconds of rest
         write {
             repository.updateTemplateExercise(
-                item.id, maxOf(1, targetSets), maxOf(1, targetValue), maxOf(0, restSeconds)
+                item.id, maxOf(1, targetSets), maxOf(1, targetValue), restSeconds?.let { maxOf(0, it) }
             )
         }
+    }
+
+    // Turns weight, reps or time on or off for this exercise of the routine. Rust says which
+    // mixes exist: one without reps and without time is refused with a message.
+    fun setLogParts(item: TemplateItem, parts: LogParts) {
+        val logType = logTypeFromParts(parts)
+        if (logType == null) {
+            val detail = (_state.value as? TemplateEditorUiState.Ready)?.detail
+            _state.value = TemplateEditorUiState.Ready(detail, appString(R.string.log_needs_reps_or_time))
+            return
+        }
+        if (logType != item.logType) write { repository.setTemplateExerciseLogType(item.id, logType) }
+    }
+
+    // The rest of the whole routine; null goes back to the one in the Profile
+    fun setRoutineRest(seconds: Int?) {
+        write { repository.setTemplateRest(templateId, seconds?.let { maxOf(0, it) }) }
     }
 
     fun delete(onDeleted: () -> Unit) {
@@ -197,7 +221,7 @@ class TemplateEditorViewModel(
                 // The route argument "id" arrives in a SavedStateHandle
                 val id = createSavedStateHandle().get<Long>("id") ?: 0L
                 val app = riseApplication()
-                TemplateEditorViewModel(app.repository, app.routineShare, id)
+                TemplateEditorViewModel(app.repository, app.routineShare, app.settings, id)
             }
         }
     }

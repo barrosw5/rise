@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -147,6 +148,11 @@ class PastWorkoutViewModel(
     private val _state = MutableStateFlow<PastWorkoutUiState>(PastWorkoutUiState.Loading)
     val state: StateFlow<PastWorkoutUiState> = _state.asStateFlow()
 
+    // When THIS workout ended, if it can still be continued (it is the last one, and it ended
+    // less than an hour ago: Rust decides). Null otherwise.
+    private val _resumableSince = MutableStateFlow<Long?>(null)
+    val resumableSince: StateFlow<Long?> = _resumableSince.asStateFlow()
+
     fun refresh() {
         viewModelScope.launch {
             _state.value = try {
@@ -154,6 +160,31 @@ class PastWorkoutViewModel(
             } catch (e: StoreException) {
                 PastWorkoutUiState.Error(storeMessage(e, R.string.load_workout_failed))
             }
+            // Not being able to read it only hides "Continue", so the error is not shown
+            _resumableSince.value = try {
+                repository.resumableWorkout()?.takeIf { it.id == workoutId }?.finishedAt
+            } catch (e: StoreException) {
+                null
+            }
+        }
+    }
+
+    // Opens this workout again (finished by mistake); `onResumed` opens the workout page
+    fun resume(onResumed: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                repository.resumeWorkout(workoutId)
+            } catch (e: StoreException.Validation) {
+                // For example, the hour is over, or another workout was started meanwhile
+                val workout = (_state.value as? PastWorkoutUiState.Ready)?.workout
+                _state.value = PastWorkoutUiState.Ready(workout, storeMessage(e, R.string.invalid_action))
+                _resumableSince.value = null
+                return@launch
+            } catch (e: StoreException) {
+                _state.value = PastWorkoutUiState.Error(storeMessage(e, R.string.db_error))
+                return@launch
+            }
+            onResumed()
         }
     }
 
@@ -196,6 +227,7 @@ fun PastWorkoutScreen(
     viewModel: PastWorkoutViewModel = viewModel(factory = PastWorkoutViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
+    val resumableSince by viewModel.resumableSince.collectAsState()
     RefreshOnResume(viewModel::refresh)
 
     val workout = (state as? PastWorkoutUiState.Ready)?.workout
@@ -239,14 +271,47 @@ fun PastWorkoutScreen(
                             modifier = Modifier.padding(horizontal = ScreenPadding)
                         )
                     }
+                    // Finished by mistake? For an hour, this workout can be opened again. It is
+                    // the smaller action, under the explanation; "Repeat" stays the main one.
+                    resumableSince?.let { finishedAt ->
+                        val minutesAgo = ((System.currentTimeMillis() / 1000 - finishedAt) / 60)
+                            .toInt().coerceAtLeast(0)
+                        Column(
+                            modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                appString(R.string.home_finished_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                appString(R.string.home_finished_text, workout.name, minutesAgo),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     AccentButton(
                         appString(R.string.repeat_workout),
                         onClick = { viewModel.repeat(onStarted) },
                         icon = RiseIcons.Repeat,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = ScreenPadding, vertical = 12.dp)
+                            .padding(horizontal = ScreenPadding)
+                            .padding(top = 12.dp, bottom = if (resumableSince != null) 0.dp else 12.dp)
                     )
+                    if (resumableSince != null) {
+                        TextAction(
+                            appString(R.string.home_resume_finished),
+                            onClick = { viewModel.resume(onStarted) },
+                            centered = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = ScreenPadding, vertical = 4.dp)
+                                .heightIn(min = 44.dp)
+                        )
+                    }
                 }
             }
         }

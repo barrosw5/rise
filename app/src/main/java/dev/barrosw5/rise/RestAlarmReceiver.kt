@@ -36,10 +36,19 @@ class RestAlarmReceiver : BroadcastReceiver() {
         // False when the user did not allow notifications
         if (!manager.areNotificationsEnabled()) return
 
+        // Opens the workout itself (the "rest is over" screen), not Home. CLEAR_TOP + SINGLE_TOP
+        // reuse the app that is already open (it gets the intent in onNewIntent) instead of
+        // starting a second copy of it on top.
+        val openWorkout = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_OPEN_WORKOUT, true)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
         val openApp = PendingIntent.getActivity(
             context,
             0,
-            Intent(context, MainActivity::class.java),
+            openWorkout,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, channelId)
@@ -75,9 +84,12 @@ class RestAlarmReceiver : BroadcastReceiver() {
     companion object {
         // Set on the intent of the alarm of a timed set
         const val EXTRA_SET = "for_set"
+        // Set on the intent that opens the app from a notification: go straight to the workout
+        const val EXTRA_OPEN_WORKOUT = "open_workout"
         private const val REST_CHANNEL_ID = "rest_timer"
         private const val SET_CHANNEL_ID = "set_timer"
-        private const val REST_NOTIFICATION_ID = 1
-        private const val SET_NOTIFICATION_ID = 2
+        // Public so the timers can take their notification away when it is no longer true
+        const val REST_NOTIFICATION_ID = 1
+        const val SET_NOTIFICATION_ID = 2
     }
 }

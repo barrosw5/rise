@@ -97,6 +97,19 @@ class SettingsRepository(context: Context) {
         _accent.value = accent
     }
 
+    // The exercise that was open in the running workout (the id of its entry), so leaving the
+    // workout page (or the app, or tapping the notification) and coming back opens the same
+    // exercise. 0 when nothing is saved for this workout.
+    fun openExercise(workoutId: Long): Long =
+        if (prefs.getLong(KEY_OPEN_WORKOUT, 0L) == workoutId) prefs.getLong(KEY_OPEN_EXERCISE, 0L) else 0L
+
+    fun setOpenExercise(workoutId: Long, workoutExerciseId: Long) {
+        prefs.edit()
+            .putLong(KEY_OPEN_WORKOUT, workoutId)
+            .putLong(KEY_OPEN_EXERCISE, workoutExerciseId)
+            .apply()
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         // apply() writes to disk in the background
         prefs.edit().putString(KEY_THEME, mode.name).apply()
@@ -119,5 +132,7 @@ class SettingsRepository(context: Context) {
         const val KEY_REST = "default_rest_seconds"
         const val KEY_TIMED_EXTRA = "timed_extra_seconds"
         const val KEY_WEEKLY_GOAL = "weekly_goal_days"
+        const val KEY_OPEN_WORKOUT = "open_workout_id"
+        const val KEY_OPEN_EXERCISE = "open_workout_exercise_id"
     }
 }

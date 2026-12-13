@@ -33,6 +33,12 @@ class MainActivity : ComponentActivity() {
     // A routine file that another app asked to open with this one (null: nothing waiting)
     private val incomingFile = mutableStateOf<Uri?>(null)
 
+    // True when a notification (end of a rest or of a timed set) asked to open the workout
+    private val openWorkout = mutableStateOf(false)
+
+    private fun wantsWorkout(intent: Intent?): Boolean =
+        intent?.getBooleanExtra(RestAlarmReceiver.EXTRA_OPEN_WORKOUT, false) == true
+
     // The file an intent brings: "open with" (VIEW) puts it in `data`, "share" (SEND) in
     // EXTRA_STREAM. Null when the app was started normally.
     private fun fileFrom(intent: Intent?): Uri? = when (intent?.action) {
@@ -57,6 +63,13 @@ class MainActivity : ComponentActivity() {
         // the same file must not be opened again
         if (savedInstanceState == null) {
             incomingFile.value = fileFrom(intent)
+            openWorkout.value = wantsWorkout(intent)
+        }
+
+        // The app was already open and a notification was tapped: the same activity receives
+        // the new intent here (see the flags in RestAlarmReceiver)
+        addOnNewIntentListener { newIntent ->
+            if (wantsWorkout(newIntent)) openWorkout.value = true
         }
 
         // When the language changes, rebuild the screen so every text is read again.
@@ -90,6 +103,11 @@ class MainActivity : ComponentActivity() {
                     onIncomingHandled = {
                         incomingFile.value = null
                         // Forget the file in the intent, so a rebuild does not reopen it
+                        intent = Intent()
+                    },
+                    openWorkout = openWorkout.value,
+                    onOpenWorkoutHandled = {
+                        openWorkout.value = false
                         intent = Intent()
                     }
                 )
