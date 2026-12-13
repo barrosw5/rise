@@ -221,7 +221,7 @@ private fun SuggestionPanel(s: ProgressionSuggestion) {
 @Composable
 private fun RecordTiles(progress: ExerciseProgress, logType: LogType) {
     val r = progress.records
-    val tiles: List<Pair<String, String>> = when (logType) {
+    val tiles: List<Pair<String, String>> = when (logType.recordKind) {
         LogType.WEIGHT_REPS -> listOf(
             appString(R.string.record_heaviest) to (r.heaviest?.let { formatWeight(it.value) } ?: "-"),
             appString(R.string.record_1rm) to (r.bestEstimated1rm?.let { formatWeight(it.value) } ?: "-")
@@ -230,7 +230,7 @@ private fun RecordTiles(progress: ExerciseProgress, logType: LogType) {
             appString(R.string.record_reps) to (r.mostReps?.value?.toString() ?: "-"),
             appString(R.string.progress_workouts) to progress.sessions.size.toString()
         )
-        LogType.TIME -> listOf(
+        else -> listOf(
             appString(R.string.record_longest) to (r.longest?.let { formatDuration(it.value.toInt()) } ?: "-"),
             appString(R.string.progress_workouts) to progress.sessions.size.toString()
         )
@@ -242,7 +242,7 @@ private fun RecordTiles(progress: ExerciseProgress, logType: LogType) {
     }
 
     // "Best reps at each weight", the rep PRs
-    if (logType == LogType.WEIGHT_REPS && r.repsAtWeight.isNotEmpty()) {
+    if (logType.recordKind == LogType.WEIGHT_REPS && r.repsAtWeight.isNotEmpty()) {
         Panel {
             Text(
                 appString(R.string.record_reps_at_weight),
@@ -306,24 +306,24 @@ private fun setText(set: PerformedSet): String {
 }
 
 // The number the chart follows for each workout
-private fun trendValue(session: SessionSummary, logType: LogType): Float? = when (logType) {
+private fun trendValue(session: SessionSummary, logType: LogType): Float? = when (logType.recordKind) {
     LogType.WEIGHT_REPS ->
         (session.bestEstimated1rmGrams ?: session.topWeightGrams)?.let { gramsToUnit(it.toDouble()).toFloat() }
     LogType.REPS_ONLY -> session.totalReps.toFloat().takeIf { it > 0f }
-    LogType.TIME -> session.bestSeconds?.toFloat()
+    else -> session.bestSeconds?.toFloat()
 }
 
 // The unit written after the numbers under the chart
-private fun trendUnit(logType: LogType): String = when (logType) {
+private fun trendUnit(logType: LogType): String = when (logType.recordKind) {
     LogType.WEIGHT_REPS -> " " + Units.weight.code
     LogType.REPS_ONLY -> ""
-    LogType.TIME -> " s"
+    else -> " s"
 }
 
-private fun trendLabel(logType: LogType): Int = when (logType) {
+private fun trendLabel(logType: LogType): Int = when (logType.recordKind) {
     LogType.WEIGHT_REPS -> R.string.trend_1rm
     LogType.REPS_ONLY -> R.string.trend_reps
-    LogType.TIME -> R.string.trend_time
+    else -> R.string.trend_time
 }
 
 // Unix seconds -> a short date in the phone's language and time zone

@@ -55,7 +55,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import uniffi.rise_core.LogParts
 import uniffi.rise_core.LogType
+import uniffi.rise_core.logTypeParts
 
 // The star: filled in the accent colour for a favourite, an outline otherwise
 @Composable
@@ -448,6 +450,9 @@ private fun TemplateEditorContent(
     // The text being typed; it resets when the saved name changes
     var name by remember(detail.template.name) { mutableStateOf(detail.template.name) }
     var confirmDelete by remember { mutableStateOf(false) }
+    // The rest of the Profile, and the one of this routine (null: it follows the Profile)
+    val profileRest by viewModel.defaultRestSeconds.collectAsState()
+    val routineRest = detail.template.restSeconds?.toInt()
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
@@ -473,6 +478,22 @@ private fun TemplateEditorContent(
         Text(message, color = MaterialTheme.colorScheme.error)
     }
 
+    // One rest for the whole routine. Until it is changed it is the one of the Profile, and
+    // says so; a change starts from that value.
+    Panel(padding = 12.dp) {
+        RestStepper(
+            label = appString(R.string.routine_rest),
+            own = routineRest,
+            fallback = profileRest,
+            onChange = viewModel::setRoutineRest
+        )
+        Text(
+            appString(R.string.routine_rest_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
     SectionHeader(exerciseCountText(detail.items.size))
     if (detail.items.isEmpty()) {
         EmptyNote(appString(R.string.workout_no_exercises))
@@ -492,12 +513,18 @@ private fun TemplateEditorContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ExerciseThumb(item.imagePath, size = 48.dp)
-                    Text(
-                        item.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column {
+                        Text(
+                            item.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val previous = detail.items.getOrNull(index - 1)?.primaryMuscle
+                        item.primaryMuscle?.let {
+                            MuscleLine(it, sameAsPrevious = it == previous)
+                        }
+                    }
                 }
                 // The arrows at the ends of the list do nothing, so they are disabled
                 IconAction(
@@ -519,11 +546,16 @@ private fun TemplateEditorContent(
 
             Hairline()
 
-            // Timed exercises (stretches, plank) have a target in seconds, not in reps
-            val timed = item.logType == LogType.TIME
+            // How this exercise is logged in this routine: any mix of weight, reps and time
+            // (with reps or time). Starts as the exercise's own kind.
+            LogPartsPicker(item.logType) { parts -> viewModel.setLogParts(item, parts) }
+
+            // Exercises logged by time only (stretches, plank) have a target in seconds
+            val timed = item.logType.targetIsSeconds
             val sets = item.targetSets ?: 3
             val value = item.targetValue ?: if (timed) 30 else 10
-            val rest = item.restSeconds ?: 90
+            // Null: the routine's rest (or the Profile's)
+            val rest = item.restSeconds
             val valueStep = if (timed) 5 else 1
             Stepper(appString(R.string.sets), "$sets",
                 onMinus = { viewModel.updateTargets(item, sets - 1, value, rest) },
@@ -541,9 +573,12 @@ private fun TemplateEditorContent(
                     onMinus = { viewModel.updateTargets(item, sets, value - valueStep, rest) },
                     onPlus = { viewModel.updateTargets(item, sets, value + valueStep, rest) })
             }
-            Stepper(appString(R.string.rest), formatDuration(rest),
-                onMinus = { viewModel.updateTargets(item, sets, value, rest - 15) },
-                onPlus = { viewModel.updateTargets(item, sets, value, rest + 15) })
+            RestStepper(
+                label = appString(R.string.rest),
+                own = rest,
+                fallback = routineRest ?: profileRest,
+                onChange = { viewModel.updateTargets(item, sets, value, it) }
+            )
         }
     }
 
@@ -576,6 +611,41 @@ private fun TemplateEditorContent(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(appString(R.string.cancel)) } }
         )
+    }
+}
+
+// A rest that can follow a default. While `own` is null it shows "Default (1:30)" with the
+// value it falls back to; - and + start from that value and make it the item's own. "Use the
+// default" gives it back (null).
+@Composable
+private fun RestStepper(label: String, own: Int?, fallback: Int, onChange: (Int?) -> Unit) {
+    val shown = own ?: fallback
+    Stepper(
+        label,
+        if (own == null) appString(R.string.rest_default, formatDuration(fallback)) else formatDuration(own),
+        onMinus = { onChange(maxOf(0, shown - 15)) },
+        onPlus = { onChange(shown + 15) }
+    )
+    if (own != null) {
+        TextAction(appString(R.string.rest_use_default), onClick = { onChange(null) })
+    }
+}
+
+// Three switches, weight, reps and time: what a set of this exercise records. The user picks
+// the mix they train with (a weighted plank, reps against the clock...). Which mixes are
+// allowed is Rust's call; a refused one shows a message and changes nothing.
+@Composable
+private fun LogPartsPicker(logType: LogType, onChange: (LogParts) -> Unit) {
+    val parts = logTypeParts(logType)
+    Text(
+        appString(R.string.log_what),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill(appString(R.string.log_part_weight), parts.weight, { onChange(parts.copy(weight = !parts.weight)) })
+        Pill(appString(R.string.reps), parts.reps, { onChange(parts.copy(reps = !parts.reps)) })
+        Pill(appString(R.string.time), parts.time, { onChange(parts.copy(time = !parts.time)) })
     }
 }
 

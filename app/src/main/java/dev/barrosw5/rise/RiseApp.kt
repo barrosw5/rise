@@ -235,16 +235,27 @@ private val screenPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() 
 // The root of the app. All it does is hand over the place where the height of the bottom bar
 // is kept; the app itself is RiseAppContent.
 @Composable
-fun RiseApp(incomingFile: Uri? = null, onIncomingHandled: () -> Unit = {}) {
+fun RiseApp(
+    incomingFile: Uri? = null,
+    onIncomingHandled: () -> Unit = {},
+    // A notification asked to open the workout that is running
+    openWorkout: Boolean = false,
+    onOpenWorkoutHandled: () -> Unit = {}
+) {
     CompositionLocalProvider(LocalTabBarHeight provides remember { mutableStateOf(0.dp) }) {
-        RiseAppContent(incomingFile, onIncomingHandled)
+        RiseAppContent(incomingFile, onIncomingHandled, openWorkout, onOpenWorkoutHandled)
     }
 }
 
 // The bottom bar + the screen of the current route.
 // `incomingFile` is a routine file that another app asked to open with this one.
 @Composable
-private fun RiseAppContent(incomingFile: Uri?, onIncomingHandled: () -> Unit) {
+private fun RiseAppContent(
+    incomingFile: Uri?,
+    onIncomingHandled: () -> Unit,
+    openWorkout: Boolean,
+    onOpenWorkoutHandled: () -> Unit
+) {
     // Remembers the stack of screens the user has visited (for the back button)
     val navController = rememberNavController()
 
@@ -257,6 +268,18 @@ private fun RiseAppContent(incomingFile: Uri?, onIncomingHandled: () -> Unit) {
         if (incomingFile != null) {
             openRoutineFile(incomingFile)
             onIncomingHandled()
+        }
+    }
+
+    // From the notification of a rest (or of a timed set): straight to the workout page, which
+    // shows the rest that just ended. If the page is already in the stack (under the exercise
+    // picker, for example), go back to it instead of opening a second one.
+    LaunchedEffect(openWorkout) {
+        if (openWorkout) {
+            if (!navController.popBackStack(Routes.WORKOUT, inclusive = false)) {
+                navController.navigate(Routes.WORKOUT) { launchSingleTop = true }
+            }
+            onOpenWorkoutHandled()
         }
     }
 

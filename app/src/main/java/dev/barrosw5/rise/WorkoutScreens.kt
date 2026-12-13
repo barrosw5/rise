@@ -84,7 +84,6 @@ fun HomeScreen(
     daysViewModel: WorkoutDaysViewModel = viewModel(factory = WorkoutDaysViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsState()
-    val resumable by viewModel.resumable.collectAsState()
     val templatesState by templatesViewModel.state.collectAsState()
     val statsState by statsViewModel.state.collectAsState()
     val days by daysViewModel.state.collectAsState()
@@ -142,44 +141,32 @@ fun HomeScreen(
                                 )
                             }
                         }
-                    } else {
-                        // Finished by mistake? For a while, the last workout can be opened again
-                        resumable?.let { last ->
-                            val minutesAgo = ((System.currentTimeMillis() / 1000 - (last.finishedAt ?: 0L)) / 60)
-                                .toInt().coerceAtLeast(0)
-                            Panel(highlighted = true) {
-                                Text(
-                                    appString(R.string.home_finished_title),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    appString(R.string.home_finished_text, last.name, minutesAgo),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                // Ghost, not accent: the screen already has one main action
-                                GhostButton(
-                                    appString(R.string.home_resume_finished),
-                                    onClick = { viewModel.resumeWorkout(onResumed = onOpenWorkout) },
-                                    icon = RiseIcons.Play,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
+                    }
+                }
+            }
 
-                        StaggerIn(firstVisit, 1) {
-                            GhostButton(
-                                appString(R.string.see_history),
-                                onClick = onOpenHistory,
-                                icon = RiseIcons.Calendar,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
+            // The week comes first: what you did today (and the days before) is the first thing
+            // to see. A workout that ended by mistake is continued from its page, opened here.
+            val stats = (statsState as? HomeStatsUiState.Ready)?.stats
+            if (stats != null) {
+                StaggerIn(firstVisit, 2) {
+                    HomeWeekSection(
+                        stats = stats,
+                        days = days,
+                        onSelectDay = daysViewModel::select,
+                        onOpenWorkout = onOpenPastWorkout,
+                        onOpenCalendar = onOpenCalendar
+                    )
+                }
+            }
 
-                        // Favourite routines: one tap to start
-                        val favorites = (templatesState as? TemplatesUiState.Ready)
-                            ?.templates?.filter { it.template.isFavorite } ?: emptyList()
-                        if (favorites.isNotEmpty()) {
+            // With no workout open: the favourite routines (one tap to start) and the history
+            if (canStart) {
+                val favorites = (templatesState as? TemplatesUiState.Ready)
+                    ?.templates?.filter { it.template.isFavorite } ?: emptyList()
+                if (favorites.isNotEmpty()) {
+                    StaggerIn(firstVisit, 3) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             SectionHeader(appString(R.string.home_favourites))
                             favorites.forEach { summary ->
                                 FavouriteRow(
@@ -191,25 +178,26 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        val message = (templatesState as? TemplatesUiState.Ready)?.message
-                        if (message != null) {
-                            Text(message, color = MaterialTheme.colorScheme.error)
-                        }
                     }
+                }
+                val message = (templatesState as? TemplatesUiState.Ready)?.message
+                if (message != null) {
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+                StaggerIn(firstVisit, 3) {
+                    GhostButton(
+                        appString(R.string.see_history),
+                        onClick = onOpenHistory,
+                        icon = RiseIcons.Calendar,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
-            // The short version of the Stats tab: your last days and what you trained
-            if (statsState is HomeStatsUiState.Ready) {
-                StaggerIn(firstVisit, 2) {
-                    HomeStatsSection(
-                        stats = (statsState as HomeStatsUiState.Ready).stats,
-                        days = days,
-                        onSelectDay = daysViewModel::select,
-                        onOpenWorkout = onOpenPastWorkout,
-                        onOpenCalendar = onOpenCalendar,
-                        onOpenStats = onOpenStats
-                    )
+            // The rest of the short version of the Stats tab
+            if (stats != null) {
+                StaggerIn(firstVisit, 4) {
+                    HomeStatsSection(stats = stats, onOpenStats = onOpenStats)
                 }
             }
         }
@@ -345,17 +333,17 @@ fun EditSetDialog(
         title = { Text(appString(R.string.edit_set)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                when (logType) {
-                    LogType.WEIGHT_REPS -> {
-                        NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
-                            weight = it
-                        }
-                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                // Only the values this kind of set has, always in the same order
+                if (logType.hasWeight) {
+                    NumberField(appString(R.string.weight_unit_label, Units.weight.code), weight, step = weightStep, decimal = true) {
+                        weight = it
                     }
-                    LogType.REPS_ONLY ->
-                        NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
-                    LogType.TIME ->
-                        DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
+                }
+                if (logType.hasReps) {
+                    NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                }
+                if (logType.hasTime) {
+                    DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
                 }
                 Pill(appString(R.string.warm_up), warmUp, { warmUp = !warmUp })
                 GhostButton(
@@ -426,41 +414,35 @@ private fun StepSquare(icon: ImageVector, onClick: () -> Unit) {
 
 // Starting values for the fields, taken from the previous set (if any)
 fun initialWeight(last: SetEntry?): String =
-    when (val v = last?.value) {
-        is SetValue.WeightReps -> weightFieldText(v.weightGrams)
-        else -> ""
-    }
+    last?.value?.weightGrams?.let { weightFieldText(it) } ?: ""
 
-fun initialReps(last: SetEntry?): String =
-    when (val v = last?.value) {
-        is SetValue.WeightReps -> v.reps.toString()
-        is SetValue.RepsOnly -> v.reps.toString()
-        else -> ""
-    }
+fun initialReps(last: SetEntry?): String = last?.value?.repsOrNull?.toString() ?: ""
 
-fun initialSeconds(last: SetEntry?): String =
-    when (val v = last?.value) {
-        is SetValue.Time -> v.durationSeconds.toString()
-        else -> ""
-    }
+fun initialSeconds(last: SetEntry?): String = last?.value?.secondsOrNull?.toString() ?: ""
 
-// Just the numbers of a set: "20 kg x 10", "12 reps", "45 s"
-private fun describeValue(set: SetEntry): String =
-    when (val v = set.value) {
-        is SetValue.WeightReps -> "${weightFieldText(v.weightGrams)} ${Units.weight.code} × ${v.reps}"
-        is SetValue.RepsOnly -> appString(R.string.reps_count, v.reps.toInt())
-        is SetValue.Time -> formatDuration(v.durationSeconds.toInt())
+// Just the numbers of a set: "20 kg × 10", "12 reps", "45 s", "20 kg · 45 s"
+private fun describeValue(set: SetEntry): String = describeNumbers(set.value, times = "×")
+
+// The numbers of a set in one short text. Weight and reps read "20 kg x 10" as always; a time
+// is added after a dot. Reps without a weight read "12 reps".
+private fun describeNumbers(value: SetValue, times: String): String {
+    val weight = value.weightGrams
+    val reps = value.repsOrNull
+    val seconds = value.secondsOrNull
+    val main = when {
+        weight != null && reps != null -> "${weightFieldText(weight)} ${Units.weight.code} $times $reps"
+        weight != null -> "${weightFieldText(weight)} ${Units.weight.code}"
+        reps != null -> appString(R.string.reps_count, reps.toInt())
+        else -> null
     }
+    val time = seconds?.let { formatDuration(it.toInt()) }
+    return listOfNotNull(main, time).joinToString(" · ")
+}
 
 // One line of text for a saved set, for example "W  20 kg x 10"
 fun describeSet(set: SetEntry): String {
     val warm = if (set.setType == SetType.WARM_UP) appString(R.string.warm_up_paren) + " " else ""
-    val text = when (val v = set.value) {
-        is SetValue.WeightReps -> "${weightFieldText(v.weightGrams)} ${Units.weight.code} x ${v.reps}"
-        is SetValue.RepsOnly -> appString(R.string.reps_count, v.reps.toInt())
-        is SetValue.Time -> formatDuration(v.durationSeconds.toInt())
-    }
-    return warm + text
+    return warm + describeNumbers(set.value, times = "x")
 }
 
 

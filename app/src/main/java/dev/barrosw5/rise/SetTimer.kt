@@ -53,6 +53,8 @@ class SetTimer(private val context: Context) {
             .putLong(KEY_RING, run.ringMs)
             .apply()
         _run.value = run
+        // A "time is up" from an earlier countdown is old news now
+        cancelNotification(context, RestAlarmReceiver.SET_NOTIFICATION_ID)
         scheduleWakeAlarm(context, pendingIntent(), run.endsAtMs)
     }
 
@@ -91,6 +93,8 @@ class SetTimer(private val context: Context) {
         prefs.edit().clear().apply()
         _run.value = null
         context.getSystemService(AlarmManager::class.java).cancel(pendingIntent())
+        // The set was saved or given up in the app: its notification no longer says anything
+        cancelNotification(context, RestAlarmReceiver.SET_NOTIFICATION_ID)
     }
 
     // Cancels only if the countdown belongs to this exercise (logging a set of another exercise

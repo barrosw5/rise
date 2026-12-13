@@ -428,7 +428,7 @@ private fun TopLiftRow(lift: TopLift, onClick: () -> Unit) {
 // The number that best describes an exercise, and a second line to explain it
 private fun mainRecord(lift: TopLift): Pair<String, String?> {
     val r = lift.records
-    return when (lift.logType) {
+    return when (lift.logType.recordKind) {
         LogType.WEIGHT_REPS -> {
             val heaviest = r.heaviest
             val estimate = r.bestEstimated1rm
@@ -439,7 +439,7 @@ private fun mainRecord(lift: TopLift): Pair<String, String?> {
             }
         }
         LogType.REPS_ONLY -> (r.mostReps?.value?.toString() ?: "-") to appString(R.string.record_reps)
-        LogType.TIME -> (r.longest?.value?.let { formatDuration(it.toInt()) } ?: "-") to appString(R.string.record_longest)
+        else -> (r.longest?.value?.let { formatDuration(it.toInt()) } ?: "-") to appString(R.string.record_longest)
     }
 }
 

@@ -78,10 +78,6 @@ class WorkoutViewModel(
     private val _state = MutableStateFlow<WorkoutUiState>(WorkoutUiState.Loading)
     val state: StateFlow<WorkoutUiState> = _state.asStateFlow()
 
-    // The workout finished less than an hour ago, which can still be continued (or null)
-    private val _resumable = MutableStateFlow<uniffi.rise_core.Workout?>(null)
-    val resumable: StateFlow<uniffi.rise_core.Workout?> = _resumable.asStateFlow()
-
     // Kept apart from `state`, because every write reads the workout again and would erase it
     private val _newRecord = MutableStateFlow<NewRecordNotice?>(null)
     val newRecord: StateFlow<NewRecordNotice?> = _newRecord.asStateFlow()
@@ -118,6 +114,17 @@ class WorkoutViewModel(
     // `onStarted` runs after the workout exists, so the screen can navigate to it
     fun startWorkout(onStarted: () -> Unit) {
         write(onSuccess = onStarted) { repository.startWorkout(appString(R.string.default_workout_name)) }
+    }
+
+    // The exercise that was open the last time this workout was on screen (0: none saved)
+    fun openExercise(workout: WorkoutDetail): Long = settings.openExercise(workout.id, workout.startedAt)
+
+    fun rememberOpenExercise(workout: WorkoutDetail, workoutExerciseId: Long) =
+        settings.setOpenExercise(workout.id, workout.startedAt, workoutExerciseId)
+
+    // Moves one exercise of this workout up or down (the routine keeps its own order)
+    fun moveExercise(workoutExerciseId: Long, up: Boolean) {
+        write { repository.moveWorkoutExercise(workoutExerciseId, up) }
     }
 
     fun addExercise(exerciseId: String) {
@@ -242,15 +249,10 @@ class WorkoutViewModel(
         write(onSuccess = {
             restTimer.cancel()
             setTimer.cancel()
+            settings.clearOpenExercise()
             clearNotices()
             onFinished(workout.id)
         }) { repository.finishWorkout(workout.id) }
-    }
-
-    // Opens the last finished workout again; `onResumed` lets the screen navigate to it
-    fun resumeWorkout(onResumed: () -> Unit) {
-        val workout = _resumable.value ?: return
-        write(onSuccess = onResumed) { repository.resumeWorkout(workout.id) }
     }
 
     // Runs a write, reads everything again, and only then tells the screen it worked
@@ -291,27 +293,15 @@ class WorkoutViewModel(
     ): SetValue? {
         val reps = repsText.trim().toUIntOrNull()
         val seconds = secondsText.trim().toUIntOrNull()
-        // Accepts 22.5 and 22,5
-        val weight = weightText.trim().replace(',', '.').toDoubleOrNull()
-
-        return when (logType) {
-            LogType.WEIGHT_REPS -> {
-                if (weight == null || weight < 0 || reps == null) return null
-                // Rust stores whole grams, so 22.5 kg becomes 22500 (the unit is the one in use)
-                SetValue.WeightReps(unitToGrams(weight).toUInt(), reps)
-            }
-            LogType.REPS_ONLY -> reps?.let { SetValue.RepsOnly(it) }
-            LogType.TIME -> seconds?.let { SetValue.Time(it) }
-        }
+        // Accepts 22.5 and 22,5. Rust stores whole grams, so 22.5 kg becomes 22500 (the unit
+        // is the one in use). A negative weight is unreadable.
+        val weightGrams = weightText.trim().replace(',', '.').toDoubleOrNull()
+            ?.takeIf { it >= 0 }
+            ?.let { unitToGrams(it).toUInt() }
+        return setValueOf(logType, weightGrams, reps, seconds)
     }
 
     private suspend fun load() {
-        // Not being able to read it only hides the "continue" button, so errors are not shown
-        _resumable.value = try {
-            repository.resumableWorkout()
-        } catch (e: StoreException) {
-            null
-        }
         _state.value = try {
             WorkoutUiState.Ready(repository.loadActiveWorkout())
         } catch (e: StoreException) {

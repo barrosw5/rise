@@ -166,7 +166,9 @@ pub fn seed_starter_templates(conn: &Connection) -> Result<(), rusqlite::Error> 
                     item.exercise_id,
                     position as i64,
                     item.sets,
-                    item.rest_seconds,
+                    // 90 s is the usual rest: those follow the rest chosen in the settings
+                    // (the same as migration 006 does for routines that already exist)
+                    (item.rest_seconds != 90).then_some(item.rest_seconds),
                     item.target
                 ],
             )?;

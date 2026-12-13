@@ -1,5 +1,9 @@
-use crate::db::{RiseStore, StoreError, get_active_workout, row_to_set_entry};
+use crate::db::{
+    RiseStore, StoreError, get_active_workout, get_workout_exercise_log_type, parse_log_type,
+    row_to_set_entry,
+};
 use crate::model::{SetEntry, Template, TemplateExercise};
+use crate::rules::{LogType, log_type_parts};
 use rusqlite::{OptionalExtension, params};
 
 fn row_to_template(row: &rusqlite::Row) -> Result<Template, rusqlite::Error> {
@@ -9,11 +13,25 @@ fn row_to_template(row: &rusqlite::Row) -> Result<Template, rusqlite::Error> {
         notes: row.get("notes")?,
         created_at: row.get("created_at")?,
         is_favorite: row.get("is_favorite")?,
+        rest_seconds: row.get("rest_seconds")?,
     })
 }
 
+// True when the target of this kind is a time in seconds (it has no reps to count)
+fn target_is_seconds(log_type: LogType) -> bool {
+    let parts = log_type_parts(log_type);
+    parts.time && !parts.reps
+}
+
+// The first target of a new exercise: 10 reps, or 30 seconds when only the time counts
+fn default_target(log_type: LogType) -> u32 {
+    if target_is_seconds(log_type) { 30 } else { 10 }
+}
+
 fn row_to_template_exercise(row: &rusqlite::Row) -> Result<TemplateExercise, rusqlite::Error> {
+    let log_type_text: String = row.get("log_type")?;
     Ok(TemplateExercise {
+        log_type: parse_log_type(&log_type_text)?,
         id: row.get("id")?,
         template_id: row.get("template_id")?,
         exercise_id: row.get("exercise_id")?,
@@ -124,7 +142,7 @@ impl RiseStore {
     pub fn list_templates(&self) -> Result<Vec<Template>, StoreError> {
         let conn = self.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT id, name, notes, created_at, is_favorite FROM template
+            "SELECT id, name, notes, created_at, is_favorite, rest_seconds FROM template
              ORDER BY is_favorite DESC, sort_order ASC, id ASC;",
         )?;
         let templates = stmt
@@ -137,7 +155,8 @@ impl RiseStore {
         let conn = self.lock()?;
         Ok(conn
             .query_row(
-                "SELECT id, name, notes, created_at, is_favorite FROM template WHERE id = ?1;",
+                "SELECT id, name, notes, created_at, is_favorite, rest_seconds
+                 FROM template WHERE id = ?1;",
                 [template_id],
                 row_to_template,
             )
@@ -150,9 +169,12 @@ impl RiseStore {
     ) -> Result<Vec<TemplateExercise>, StoreError> {
         let conn = self.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT id, template_id, exercise_id, position, target_sets, target_value, rest_seconds
-             FROM template_exercise WHERE template_id = ?1
-             ORDER BY position ASC;",
+            "SELECT te.id, te.template_id, te.exercise_id, te.position, te.target_sets,
+                    te.target_value, te.rest_seconds,
+                    COALESCE(te.log_type, e.log_type) AS log_type
+             FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
+             WHERE te.template_id = ?1
+             ORDER BY te.position ASC;",
         )?;
         let items = stmt
             .query_map([template_id], row_to_template_exercise)?
@@ -160,8 +182,8 @@ impl RiseStore {
         Ok(items)
     }
 
-    // Adds an exercise at the end: 3 sets, 90 s of rest, and a target of 10 reps
-    // (30 seconds for timed exercises) as a starting point
+    // Adds an exercise at the end: 3 sets and a target of 10 reps (30 seconds for timed
+    // exercises) as a starting point. No rest of its own: the routine's (or the settings') is used.
     pub fn add_template_exercise(
         &self,
         template_id: i64,
@@ -171,13 +193,65 @@ impl RiseStore {
         conn.execute(
             "INSERT INTO template_exercise
                  (template_id, exercise_id, position, target_sets, rest_seconds, target_value)
-             SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, 3, 90,
+             SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, 3, NULL,
                     (SELECT CASE log_type WHEN 'Time' THEN 30 ELSE 10 END
                      FROM exercise WHERE id = ?2)
              FROM template_exercise WHERE template_id = ?1;",
             params![template_id, exercise_id],
         )?;
         Ok(conn.last_insert_rowid())
+    }
+
+    // Chooses how this exercise of the routine is logged (weight, reps and time, in any mix
+    // with reps or time). When the target changes meaning (reps <-> seconds), it starts again
+    // from the usual value, because 10 reps are not 10 seconds.
+    pub fn set_template_exercise_log_type(
+        &self,
+        item_id: i64,
+        log_type: LogType,
+    ) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let current: Option<String> = conn
+            .query_row(
+                "SELECT COALESCE(te.log_type, e.log_type)
+                 FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
+                 WHERE te.id = ?1;",
+                [item_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(current) = current else {
+            return Err(validation("template exercise not found"));
+        };
+        let current = parse_log_type(&current)?;
+        conn.execute(
+            "UPDATE template_exercise SET log_type = ?1 WHERE id = ?2;",
+            params![log_type.as_str(), item_id],
+        )?;
+        if target_is_seconds(current) != target_is_seconds(log_type) {
+            conn.execute(
+                "UPDATE template_exercise SET target_value = ?1 WHERE id = ?2;",
+                params![default_target(log_type), item_id],
+            )?;
+        }
+        Ok(())
+    }
+
+    // The rest of the whole routine; None goes back to the rest of the settings
+    pub fn set_template_rest(
+        &self,
+        template_id: i64,
+        rest_seconds: Option<u32>,
+    ) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let changed = conn.execute(
+            "UPDATE template SET rest_seconds = ?1 WHERE id = ?2;",
+            params![rest_seconds, template_id],
+        )?;
+        if changed == 0 {
+            return Err(validation("template not found"));
+        }
+        Ok(())
     }
 
     pub fn update_template_exercise(
@@ -291,8 +365,8 @@ impl RiseStore {
         )?;
         let workout_id = tx.last_insert_rowid();
         tx.execute(
-            "INSERT INTO workout_exercise (workout_id, exercise_id, position)
-             SELECT ?1, exercise_id, position FROM template_exercise
+            "INSERT INTO workout_exercise (workout_id, exercise_id, position, log_type)
+             SELECT ?1, exercise_id, position, log_type FROM template_exercise
              WHERE template_id = ?2 ORDER BY position;",
             params![workout_id, template_id],
         )?;
@@ -354,22 +428,22 @@ impl RiseStore {
 
         // Read the old exercises first, then write: a statement cannot stay open while
         // we insert with the same transaction.
-        let old_exercises: Vec<(i64, String, u32)> = {
+        let old_exercises: Vec<(i64, String, u32, Option<String>)> = {
             let mut stmt = tx.prepare(
-                "SELECT id, exercise_id, position FROM workout_exercise
+                "SELECT id, exercise_id, position, log_type FROM workout_exercise
                  WHERE workout_id = ?1 ORDER BY position;",
             )?;
             stmt.query_map([source_id], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
             })?
             .collect::<Result<Vec<_>, _>>()?
         };
 
-        for (old_id, exercise_id, position) in old_exercises {
+        for (old_id, exercise_id, position, log_type) in old_exercises {
             tx.execute(
-                "INSERT INTO workout_exercise (workout_id, exercise_id, position)
-                 VALUES (?1, ?2, ?3);",
-                params![new_workout_id, exercise_id, position],
+                "INSERT INTO workout_exercise (workout_id, exercise_id, position, log_type)
+                 VALUES (?1, ?2, ?3, ?4);",
+                params![new_workout_id, exercise_id, position, log_type],
             )?;
             let new_id = tx.last_insert_rowid();
             tx.execute(
@@ -423,14 +497,25 @@ impl RiseStore {
             return Ok(());
         }
 
-        let new_type = match crate::db::get_log_type(&conn, &new_exercise_id) {
+        let new_exercise_type = match crate::db::get_log_type(&conn, &new_exercise_id) {
             Ok(log_type) => log_type,
             Err(rusqlite::Error::QueryReturnedNoRows) => {
                 return Err(validation("exercise not found"));
             }
             Err(other) => return Err(other.into()),
         };
-        let old_type = crate::db::get_log_type(&conn, &old_exercise_id)?;
+        // An entry that has its own way of logging (chosen in the routine) keeps it, whatever
+        // the exercise is; otherwise it takes the kind of the new exercise
+        let own_type: Option<String> = conn.query_row(
+            "SELECT log_type FROM workout_exercise WHERE id = ?1;",
+            [workout_exercise_id],
+            |row| row.get(0),
+        )?;
+        let old_type = get_workout_exercise_log_type(&conn, workout_exercise_id)?;
+        let new_type = match own_type {
+            Some(text) => parse_log_type(&text)?,
+            None => new_exercise_type,
+        };
         if new_type != old_type {
             let sets: i64 = conn.query_row(
                 "SELECT COUNT(*) FROM set_entry WHERE workout_exercise_id = ?1;",
@@ -448,6 +533,73 @@ impl RiseStore {
             "UPDATE workout_exercise SET exercise_id = ?1 WHERE id = ?2;",
             params![new_exercise_id, workout_exercise_id],
         )?;
+        Ok(())
+    }
+
+    // Changes the order of a RUNNING workout: the entry swaps places with the one before it
+    // (up) or after it. The neighbour is the nearest position, not position +/- 1, because the
+    // positions of a workout may have gaps. At the edge: nothing. Only this workout changes;
+    // the routine it came from keeps its order.
+    pub fn move_workout_exercise(
+        &self,
+        workout_exercise_id: i64,
+        up: bool,
+    ) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let found: Option<(i64, i64, Option<i64>)> = conn
+            .query_row(
+                "SELECT we.workout_id, we.position, w.finished_at
+                 FROM workout_exercise we JOIN workout w ON w.id = we.workout_id
+                 WHERE we.id = ?1;",
+                [workout_exercise_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?;
+        let Some((workout_id, position, finished_at)) = found else {
+            return Err(validation("workout exercise not found"));
+        };
+        if finished_at.is_some() {
+            return Err(validation("workout not found or already finished"));
+        }
+
+        let neighbour_sql = if up {
+            "SELECT id, position FROM workout_exercise
+             WHERE workout_id = ?1 AND (position < ?2 OR (position = ?2 AND id < ?3))
+             ORDER BY position DESC, id DESC LIMIT 1;"
+        } else {
+            "SELECT id, position FROM workout_exercise
+             WHERE workout_id = ?1 AND (position > ?2 OR (position = ?2 AND id > ?3))
+             ORDER BY position ASC, id ASC LIMIT 1;"
+        };
+        let neighbour: Option<(i64, i64)> = conn
+            .query_row(
+                neighbour_sql,
+                params![workout_id, position, workout_exercise_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((neighbour_id, neighbour_position)) = neighbour else {
+            return Ok(());
+        };
+
+        let tx = conn.unchecked_transaction()?;
+        // Two entries with the same position (an old database) get different ones now
+        let (mine, theirs) = if neighbour_position != position {
+            (neighbour_position, position)
+        } else if up {
+            (position, position + 1)
+        } else {
+            (position + 1, position)
+        };
+        tx.execute(
+            "UPDATE workout_exercise SET position = ?1 WHERE id = ?2;",
+            params![mine, workout_exercise_id],
+        )?;
+        tx.execute(
+            "UPDATE workout_exercise SET position = ?1 WHERE id = ?2;",
+            params![theirs, neighbour_id],
+        )?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -1012,6 +1164,177 @@ mod tests {
             store.list_sets(second_exercises[0].id).expect("sets").len(),
             1
         );
+    }
+
+    #[test]
+    fn new_exercises_follow_the_rest_of_the_routine_or_the_settings() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let template = store
+            .create_template("Rest".into(), None, 1)
+            .expect("create");
+        store
+            .add_template_exercise(template, DEADLIFT.to_string())
+            .expect("add");
+        let items = store.list_template_exercises(template).expect("list");
+        assert_eq!(items[0].rest_seconds, None, "no rest of its own");
+
+        let rest = |s: &RiseStore| {
+            s.get_template(template)
+                .expect("read")
+                .expect("some")
+                .rest_seconds
+        };
+        assert_eq!(rest(&store), None);
+        store.set_template_rest(template, Some(120)).expect("set");
+        assert_eq!(rest(&store), Some(120));
+        store.set_template_rest(template, None).expect("clear");
+        assert_eq!(rest(&store), None);
+        assert!(matches!(
+            store.set_template_rest(9_999, Some(60)),
+            Err(StoreError::Validation(_))
+        ));
+    }
+
+    #[test]
+    fn the_way_an_exercise_is_logged_is_chosen_per_routine_and_reaches_the_workout() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let template = store
+            .create_template("Mixed".into(), None, 1)
+            .expect("create");
+        let item = store
+            .add_template_exercise(template, "Plank".to_string())
+            .expect("add");
+        let read = |s: &RiseStore| s.list_template_exercises(template).expect("list")[0].clone();
+        assert_eq!(
+            read(&store).log_type,
+            LogType::Time,
+            "its own kind at first"
+        );
+        assert_eq!(read(&store).target_value, Some(30));
+
+        // A weighted plank: still a time, so the target stays in seconds
+        store
+            .set_template_exercise_log_type(item, LogType::WeightTime)
+            .expect("set");
+        assert_eq!(read(&store).log_type, LogType::WeightTime);
+        assert_eq!(read(&store).target_value, Some(30));
+
+        // Reps and time: the target becomes reps again
+        store
+            .set_template_exercise_log_type(item, LogType::RepsTime)
+            .expect("set");
+        assert_eq!(read(&store).target_value, Some(10));
+
+        let workout = store
+            .start_workout_from_template(template, 1_000)
+            .expect("start");
+        let entry = &store.list_workout_exercises(workout).expect("list")[0];
+        assert_eq!(entry.log_type, LogType::RepsTime);
+
+        let value = SetValue::RepsTime {
+            reps: 12,
+            duration_seconds: 40,
+        };
+        let set = store
+            .add_set(entry.id, SetType::Normal, value.clone(), 1_100)
+            .expect("set");
+        assert_eq!(store.list_sets(entry.id).expect("sets")[0].value, value);
+        assert_eq!(store.list_sets(entry.id).expect("sets")[0].id, set);
+
+        // Repeating the workout keeps the choice
+        store.finish_workout(workout, 2_000).expect("finish");
+        let copy = store.copy_workout(workout, 3_000).expect("copy");
+        assert_eq!(
+            store.list_workout_exercises(copy).expect("list")[0].log_type,
+            LogType::RepsTime
+        );
+    }
+
+    #[test]
+    fn an_entry_with_its_own_kind_keeps_it_when_the_exercise_is_replaced() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let template = store
+            .create_template("Own".into(), None, 1)
+            .expect("create");
+        let item = store
+            .add_template_exercise(template, DEADLIFT.to_string())
+            .expect("add");
+        store
+            .set_template_exercise_log_type(item, LogType::WeightRepsTime)
+            .expect("set");
+        let workout = store
+            .start_workout_from_template(template, 1_000)
+            .expect("start");
+        let entry = store.list_workout_exercises(workout).expect("list")[0].id;
+        store
+            .add_set(
+                entry,
+                SetType::Normal,
+                SetValue::WeightRepsTime {
+                    weight_grams: 50_000,
+                    reps: 5,
+                    duration_seconds: 20,
+                },
+                1_100,
+            )
+            .expect("set");
+        // A timed exercise by itself, but the entry is logged its own way: allowed
+        store
+            .replace_workout_exercise(entry, "Plank".to_string())
+            .expect("replace");
+        let after = &store.list_workout_exercises(workout).expect("list")[0];
+        assert_eq!(after.exercise_id, "Plank");
+        assert_eq!(after.log_type, LogType::WeightRepsTime);
+    }
+
+    #[test]
+    fn the_order_of_a_running_workout_can_change() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let workout = store.start_workout("W".into(), None, 1_000).expect("start");
+        let a = store
+            .add_workout_exercise(workout, DEADLIFT.to_string())
+            .expect("a");
+        let b = store
+            .add_workout_exercise(workout, SIT_UP.to_string())
+            .expect("b");
+        let c = store
+            .add_workout_exercise(workout, "Plank".to_string())
+            .expect("c");
+        let ids = |s: &RiseStore| -> Vec<i64> {
+            s.list_workout_exercises(workout)
+                .expect("list")
+                .into_iter()
+                .map(|e| e.id)
+                .collect()
+        };
+        store.move_workout_exercise(c, true).expect("up");
+        assert_eq!(ids(&store), vec![a, c, b]);
+        store.move_workout_exercise(a, false).expect("down");
+        assert_eq!(ids(&store), vec![c, a, b]);
+        // At the edges nothing happens
+        store.move_workout_exercise(c, true).expect("edge");
+        store.move_workout_exercise(b, false).expect("edge");
+        assert_eq!(ids(&store), vec![c, a, b]);
+
+        // A gap in the positions (an exercise taken out) does not stop the move
+        {
+            let conn = store.lock().expect("lock");
+            conn.execute(
+                "UPDATE workout_exercise SET position = 7 WHERE id = ?1;",
+                [b],
+            )
+            .expect("gap");
+        }
+        store
+            .move_workout_exercise(b, true)
+            .expect("up over the gap");
+        assert_eq!(ids(&store), vec![c, b, a]);
+
+        store.finish_workout(workout, 2_000).expect("finish");
+        assert!(matches!(
+            store.move_workout_exercise(a, true),
+            Err(StoreError::Validation(_))
+        ));
     }
 
     #[test]

@@ -50,6 +50,9 @@ struct RoutineFile {
     version: u32,
     name: String,
     notes: Option<String>,
+    // Added in 1.3.0: the rest of the whole routine (files made before have none)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rest_seconds: Option<u32>,
     exercises: Vec<RoutineItem>,
     custom_exercises: Vec<SharedExercise>,
 }
@@ -60,6 +63,9 @@ struct RoutineItem {
     target_sets: Option<u32>,
     target_value: Option<u32>,
     rest_seconds: Option<u32>,
+    // Added in 1.3.0: how this exercise is logged in the routine (None: its own kind)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    log_type: Option<LogType>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -222,26 +228,28 @@ impl RiseStore {
     // The routine as text, plus the images it needs
     pub fn export_routine(&self, template_id: i64) -> Result<RoutineExport, StoreError> {
         let conn = self.lock()?;
-        let (name, notes): (String, Option<String>) = conn
+        let (name, notes, rest_seconds): (String, Option<String>, Option<u32>) = conn
             .query_row(
-                "SELECT name, notes FROM template WHERE id = ?1;",
+                "SELECT name, notes, rest_seconds FROM template WHERE id = ?1;",
                 [template_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()?
             .ok_or_else(|| invalid("template not found"))?;
 
         let mut stmt = conn.prepare(
-            "SELECT exercise_id, target_sets, target_value, rest_seconds
+            "SELECT exercise_id, target_sets, target_value, rest_seconds, log_type
              FROM template_exercise WHERE template_id = ?1 ORDER BY position ASC;",
         )?;
         let items = stmt
             .query_map([template_id], |row| {
+                let log_type: Option<String> = row.get(4)?;
                 Ok(RoutineItem {
                     exercise_id: row.get(0)?,
                     target_sets: row.get(1)?,
                     target_value: row.get(2)?,
                     rest_seconds: row.get(3)?,
+                    log_type: log_type.as_deref().and_then(LogType::parse),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -296,6 +304,7 @@ impl RiseStore {
             version: VERSION,
             name,
             notes,
+            rest_seconds,
             exercises: items,
             custom_exercises,
         };
@@ -356,6 +365,7 @@ impl RiseStore {
         let RoutineFile {
             name,
             notes,
+            rest_seconds,
             exercises,
             custom_exercises,
             ..
@@ -398,30 +408,39 @@ impl RiseStore {
                     secondary_muscles: shared.secondary_muscles,
                     instructions: shared.instructions,
                     images: new_images,
-                    log_type: shared.log_type,
+                    // An exercise itself only has a basic kind; a mixed one in a file is
+                    // read as weight and reps (the routine item can still mix them)
+                    log_type: if shared.log_type.is_basic() {
+                        shared.log_type
+                    } else {
+                        LogType::WeightReps
+                    },
                 },
             )?;
             new_ids.insert(shared.id, new_id);
         }
 
         tx.execute(
-            "INSERT INTO template (name, notes, created_at) VALUES (?1, ?2, ?3);",
-            params![name.trim(), notes, created_at],
+            "INSERT INTO template (name, notes, created_at, rest_seconds)
+             VALUES (?1, ?2, ?3, ?4);",
+            params![name.trim(), notes, created_at, rest_seconds],
         )?;
         let template_id = tx.last_insert_rowid();
         for (position, item) in kept.iter().enumerate() {
             let exercise_id = new_ids.get(&item.exercise_id).unwrap_or(&item.exercise_id);
             tx.execute(
                 "INSERT INTO template_exercise
-                     (template_id, exercise_id, position, target_sets, rest_seconds, target_value)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6);",
+                     (template_id, exercise_id, position, target_sets, rest_seconds, target_value,
+                      log_type)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
                 params![
                     template_id,
                     exercise_id,
                     position as i64,
                     item.target_sets,
                     item.rest_seconds,
-                    item.target_value
+                    item.target_value,
+                    item.log_type.map(LogType::as_str)
                 ],
             )?;
         }

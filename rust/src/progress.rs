@@ -307,16 +307,18 @@ pub struct RecordPoint {
 // weight when no set gives a fair estimate) for weighted exercises, the most reps in a set
 // for exercises without weight, and the longest set for timed ones. Warm-ups never count.
 fn session_best(session: &SessionSummary, log_type: LogType) -> Option<u32> {
+    // The mixed kinds follow what matters most in them: the weight with reps, the reps when
+    // there is no weight, the time otherwise
     match log_type {
-        LogType::WeightReps => session
+        LogType::WeightReps | LogType::WeightRepsTime => session
             .best_estimated_1rm_grams
             .or(session.top_weight_grams),
-        LogType::RepsOnly => working(&session.sets)
+        LogType::RepsOnly | LogType::RepsTime => working(&session.sets)
             .filter(|s| s.weight_grams.is_none_or(|w| w == 0))
             .filter_map(|s| s.reps)
             .filter(|r| *r > 0)
             .max(),
-        LogType::Time => session.best_seconds.filter(|s| *s > 0),
+        LogType::Time | LogType::WeightTime => session.best_seconds.filter(|s| *s > 0),
     }
 }
 

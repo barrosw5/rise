@@ -17,6 +17,8 @@ const MIGRATION_003: &str = include_str!("../migrations/003_template_targets.sql
 const MIGRATION_004: &str = include_str!("../migrations/004_exercise_progression.sql");
 // Runs once: when the `template` table has no `sort_order` column yet (see `migrate`)
 const MIGRATION_005: &str = include_str!("../migrations/005_template_order.sql");
+// Runs once: when `template_exercise` has no `log_type` column yet (see `migrate`)
+const MIGRATION_006: &str = include_str!("../migrations/006_log_types_and_rest.sql");
 
 // Helper that opens a connection and configures it
 fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Error> {
@@ -67,6 +69,15 @@ pub fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
 {MIGRATION_005}
 COMMIT;"
         ))?;
+    }
+    // Same idea as above: the columns themselves say whether 006 already ran
+    let has_log_type: u32 = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('template_exercise') WHERE name = 'log_type';",
+        [],
+        |row| row.get(0),
+    )?;
+    if has_log_type == 0 {
+        conn.execute_batch(&format!("BEGIN;\n{MIGRATION_006}\nCOMMIT;"))?;
     }
 
     Ok(())
@@ -128,11 +139,7 @@ pub fn seed_exercises(conn: &mut Connection) -> Result<(), rusqlite::Error> {
                 )?;
 
         for ex in &exercises {
-            let log_t = match log_type(ex) {
-                LogType::WeightReps => "WeightReps",
-                LogType::RepsOnly => "RepsOnly",
-                LogType::Time => "Time",
-            };
+            let log_t = log_type(ex).as_str();
 
             let primary_muscles = serde_json::to_string(&ex.primary_muscles)
                 .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
@@ -186,16 +193,33 @@ pub fn get_log_type(conn: &Connection, exercise_id: &str) -> Result<LogType, rus
         |row| row.get(0),
     )?;
 
-    match text.as_str() {
-        "WeightReps" => Ok(LogType::WeightReps),
-        "RepsOnly" => Ok(LogType::RepsOnly),
-        "Time" => Ok(LogType::Time),
-        other => Err(rusqlite::Error::FromSqlConversionFailure(
+    parse_log_type(&text)
+}
+
+// The text of a log_type column as a LogType (an unknown text is a broken row)
+pub(crate) fn parse_log_type(text: &str) -> Result<LogType, rusqlite::Error> {
+    LogType::parse(text).ok_or_else(|| {
+        rusqlite::Error::FromSqlConversionFailure(
             0,
             rusqlite::types::Type::Text,
-            format!("unknown log type: {other}").into(),
-        )),
-    }
+            format!("unknown log type: {text}").into(),
+        )
+    })
+}
+
+// How the sets of one entry of a workout are logged: its own choice, or the exercise's kind
+pub fn get_workout_exercise_log_type(
+    conn: &Connection,
+    workout_exercise_id: i64,
+) -> Result<LogType, rusqlite::Error> {
+    let text: String = conn.query_row(
+        "SELECT COALESCE(we.log_type, e.log_type)
+         FROM workout_exercise we JOIN exercise e ON e.id = we.exercise_id
+         WHERE we.id = ?1;",
+        [workout_exercise_id],
+        |row| row.get(0),
+    )?;
+    parse_log_type(&text)
 }
 
 pub fn count_exercises(conn: &Connection) -> Result<u32, rusqlite::Error> {
@@ -293,11 +317,9 @@ pub fn create_custom_exercise(
     exercise: &NewExercise,
 ) -> Result<String, rusqlite::Error> {
     let id = custom_exercise_id(&exercise.name);
-    let log_type_text = match exercise.log_type {
-        LogType::WeightReps => "WeightReps",
-        LogType::RepsOnly => "RepsOnly",
-        LogType::Time => "Time",
-    };
+    // The exercise table only takes the three basic kinds (see its CHECK); the combined ones
+    // are chosen per routine. The public functions refuse them before getting here.
+    let log_type_text = exercise.log_type.as_str();
 
     conn.execute(
         "INSERT INTO exercise (
@@ -531,11 +553,7 @@ fn set_type_from_str(text: &str) -> Option<SetType> {
 
 // Splits a SetValue into the three nullable columns (weight, reps, duration)
 fn set_value_to_columns(value: &SetValue) -> (Option<u32>, Option<u32>, Option<u32>) {
-    match value {
-        SetValue::WeightReps { weight_grams, reps } => (Some(*weight_grams), Some(*reps), None),
-        SetValue::RepsOnly { reps } => (None, Some(*reps), None),
-        SetValue::Time { duration_seconds } => (None, None, Some(*duration_seconds)),
-    }
+    (value.weight_grams(), value.reps(), value.duration_seconds())
 }
 
 fn row_to_workout(row: &rusqlite::Row) -> Result<Workout, rusqlite::Error> {
@@ -562,13 +580,9 @@ pub(crate) fn row_to_set_entry(row: &rusqlite::Row) -> Result<SetEntry, rusqlite
     let set_type = set_type_from_str(&set_type_text)
         .ok_or_else(|| bad_row(format!("unknown set type: {set_type_text}")))?;
 
-    // Only these three column combinations are valid sets
-    let value = match (weight, reps, duration) {
-        (Some(weight_grams), Some(reps), None) => SetValue::WeightReps { weight_grams, reps },
-        (None, Some(reps), None) => SetValue::RepsOnly { reps },
-        (None, None, Some(duration_seconds)) => SetValue::Time { duration_seconds },
-        _ => return Err(bad_row("invalid combination of set columns".to_string())),
-    };
+    // A set needs reps or a time; any weight, reps and time together is fine
+    let value = SetValue::from_columns(weight, reps, duration)
+        .ok_or_else(|| bad_row("invalid combination of set columns".to_string()))?;
 
     Ok(SetEntry {
         id: row.get("id")?,
@@ -680,13 +694,17 @@ pub fn list_workout_exercises(
     workout_id: i64,
 ) -> Result<Vec<WorkoutExercise>, rusqlite::Error> {
     let mut stmt = conn.prepare(
-        "SELECT id, workout_id, exercise_id, position, notes
-         FROM workout_exercise WHERE workout_id = ?1
-         ORDER BY position ASC;",
+        "SELECT we.id, we.workout_id, we.exercise_id, we.position, we.notes,
+                COALESCE(we.log_type, e.log_type) AS log_type
+         FROM workout_exercise we JOIN exercise e ON e.id = we.exercise_id
+         WHERE we.workout_id = ?1
+         ORDER BY we.position ASC;",
     )?;
 
     stmt.query_map([workout_id], |row| {
+        let log_type_text: String = row.get("log_type")?;
         Ok(WorkoutExercise {
+            log_type: parse_log_type(&log_type_text)?,
             id: row.get("id")?,
             workout_id: row.get("workout_id")?,
             exercise_id: row.get("exercise_id")?,
@@ -905,6 +923,12 @@ impl RiseStore {
         if exercise.name.trim().is_empty() {
             return Err(StoreError::Validation(
                 "exercise name cannot be empty".to_string(),
+            ));
+        }
+        if !exercise.log_type.is_basic() {
+            return Err(StoreError::Validation(
+                "an exercise is logged by weight and reps, reps or time; other mixes are chosen in a routine"
+                    .to_string(),
             ));
         }
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
@@ -1250,6 +1274,141 @@ mod tests {
             .query_row("SELECT is_favorite FROM template;", [], |row| row.get(0))
             .expect("template survives");
         assert!(!favorite);
+    }
+
+    // Someone who used 1.2.0 updates to 1.3.0: the database has every migration up to 005, the
+    // starter routines (version 4), routines with the old 90 s rest, finished workouts and one
+    // running. Opening it must keep everything and only add the new columns.
+    #[test]
+    fn a_database_of_version_1_2_0_opens_with_all_its_data() {
+        let path = std::env::temp_dir().join(format!("rise_upgrade_{}.db", std::process::id()));
+        let path_text = path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&path);
+
+        {
+            // The database exactly as 1.2.0 builds it (no 006)
+            let conn = Connection::open(&path).expect("open");
+            conn.execute_batch("PRAGMA foreign_keys = ON;")
+                .expect("pragma");
+            conn.execute_batch(MIGRATION_001).expect("001");
+            conn.execute_batch(MIGRATION_002).expect("002");
+            conn.execute_batch(MIGRATION_003).expect("003");
+            conn.execute_batch(MIGRATION_004).expect("004");
+            conn.execute_batch(MIGRATION_005).expect("005");
+            conn.execute_batch(
+                "PRAGMA user_version = 4;
+                 INSERT INTO exercise (id, name, category, level, primary_muscles,
+                                       secondary_muscles, instructions, images, log_type)
+                 VALUES ('Barbell_Deadlift', 'Barbell Deadlift', 'strength', 'beginner',
+                         '[\"lower back\"]', '[]', '[]', '[]', 'WeightReps'),
+                        ('Plank', 'Plank', 'strength', 'beginner',
+                         '[\"abdominals\"]', '[]', '[]', '[]', 'Time');
+                 INSERT INTO template (id, name, created_at) VALUES (1, 'Mine', 1);
+                 INSERT INTO template_exercise
+                     (template_id, exercise_id, position, target_sets, rest_seconds, target_value)
+                 VALUES (1, 'Barbell_Deadlift', 0, 3, 90, 5),
+                        (1, 'Plank', 1, 3, 120, 45);
+                 INSERT INTO workout (id, template_id, name, started_at, finished_at)
+                 VALUES (1, 1, 'Mine', 100, 200);
+                 INSERT INTO workout_exercise (id, workout_id, exercise_id, position)
+                 VALUES (1, 1, 'Barbell_Deadlift', 0), (2, 1, 'Plank', 1);
+                 INSERT INTO set_entry (workout_exercise_id, position, set_type, weight_grams,
+                                        reps, duration_seconds, logged_at)
+                 VALUES (1, 0, 'Normal', 100000, 5, NULL, 150),
+                        (2, 0, 'Normal', NULL, NULL, 45, 160);
+                 INSERT INTO workout (id, template_id, name, started_at) VALUES (2, 1, 'Mine', 300);
+                 INSERT INTO workout_exercise (id, workout_id, exercise_id, position)
+                 VALUES (3, 2, 'Barbell_Deadlift', 0);",
+            )
+            .expect("1.2.0 data");
+        }
+
+        let store = RiseStore::open(path_text.clone()).expect("1.3.0 opens it");
+
+        // Routines: the rest that was the old default follows the settings now; a rest the user
+        // chose stays. Each exercise is logged its own way, as before.
+        let items = store.list_template_exercises(1).expect("items");
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].rest_seconds, None);
+        assert_eq!(items[1].rest_seconds, Some(120));
+        assert_eq!(items[0].log_type, LogType::WeightReps);
+        assert_eq!(items[1].log_type, LogType::Time);
+        assert_eq!(
+            (items[0].target_value, items[1].target_value),
+            (Some(5), Some(45))
+        );
+        let template = store.get_template(1).expect("read").expect("template");
+        assert_eq!(template.rest_seconds, None);
+
+        // The finished workout and its sets, the records and "last time"
+        let done = store.list_workout_exercises(1).expect("exercises");
+        assert_eq!(done[0].log_type, LogType::WeightReps);
+        assert_eq!(done[1].log_type, LogType::Time);
+        assert_eq!(
+            store.list_sets(1).expect("sets")[0].value,
+            SetValue::WeightReps {
+                weight_grams: 100_000,
+                reps: 5
+            }
+        );
+        assert_eq!(
+            store.list_sets(2).expect("sets")[0].value,
+            SetValue::Time {
+                duration_seconds: 45
+            }
+        );
+        assert_eq!(
+            store
+                .last_performance("Barbell_Deadlift".to_string())
+                .expect("last")
+                .len(),
+            1
+        );
+        assert!(
+            store
+                .exercise_progress("Barbell_Deadlift".to_string())
+                .expect("progress")
+                .records
+                .heaviest
+                .is_some()
+        );
+
+        // The workout that was running goes on: sets can be added and the order changed
+        let active = store.get_active_workout().expect("read").expect("active");
+        assert_eq!(active.id, 2);
+        store
+            .add_set(
+                3,
+                SetType::Normal,
+                SetValue::WeightReps {
+                    weight_grams: 105_000,
+                    reps: 5,
+                },
+                310,
+            )
+            .expect("set in the running workout");
+        store
+            .add_workout_exercise(2, "Plank".to_string())
+            .expect("add");
+        let second = store.list_workout_exercises(2).expect("list")[1].id;
+        store.move_workout_exercise(second, true).expect("move");
+        assert_eq!(
+            store.list_workout_exercises(2).expect("list")[0].exercise_id,
+            "Plank"
+        );
+
+        // A backup made now goes back in, and opening the database again changes nothing
+        let backup = store.export_backup(400).expect("export");
+        store.import_backup(backup).expect("import");
+        assert_eq!(store.list_template_exercises(1).expect("items").len(), 2);
+        drop(store);
+        let again = RiseStore::open(path_text).expect("reopen");
+        assert_eq!(
+            again.list_template_exercises(1).expect("items")[1].rest_seconds,
+            Some(120)
+        );
+        drop(again);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

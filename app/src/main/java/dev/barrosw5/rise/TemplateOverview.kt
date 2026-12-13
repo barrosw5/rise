@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import uniffi.rise_core.LogType
 
 // The yellow of the "edit" action. Fixed, so it is the same whatever accent was chosen.
 private val EditYellow = Color(0xFFF7C948)
@@ -127,8 +126,13 @@ fun TemplateOverviewScreen(
                         if (detail.items.isEmpty()) {
                             EmptyNote(appString(R.string.workout_no_exercises))
                         }
-                        detail.items.forEach { item ->
-                            OverviewRow(item, onClick = { onOpenExercise(item.exerciseId) })
+                        detail.items.forEachIndexed { index, item ->
+                            val previous = detail.items.getOrNull(index - 1)?.primaryMuscle
+                            OverviewRow(
+                                item,
+                                sameMuscleAsPrevious = item.primaryMuscle != null && item.primaryMuscle == previous,
+                                onClick = { onOpenExercise(item.exerciseId) }
+                            )
                         }
                     }
                     if (current.message != null) {
@@ -170,16 +174,16 @@ fun TemplateOverviewScreen(
 
 // One exercise: the name on top, and ONE line with sets, reps (or time) and the last weight
 @Composable
-private fun OverviewRow(item: TemplateItem, onClick: () -> Unit) {
+private fun OverviewRow(item: TemplateItem, sameMuscleAsPrevious: Boolean, onClick: () -> Unit) {
     val sets = item.targetSets ?: 3
-    val timed = item.logType == LogType.TIME
+    val timed = item.logType.targetIsSeconds
     val value = item.targetValue ?: if (timed) 30 else 10
 
     val parts = buildList {
         add(appString(R.string.overview_sets, sets))
         add(if (timed) formatDuration(value) else appString(R.string.reps_count, value))
         // Only weighted exercises have a weight, and only once it was done before
-        item.lastWeightGrams?.takeIf { item.logType == LogType.WEIGHT_REPS }?.let {
+        item.lastWeightGrams?.takeIf { item.logType.hasWeight }?.let {
             add(appString(R.string.overview_weight, weightFieldText(it.toUInt()), Units.weight.code))
         }
     }
@@ -197,6 +201,7 @@ private fun OverviewRow(item: TemplateItem, onClick: () -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                item.primaryMuscle?.let { MuscleLine(it, sameMuscleAsPrevious) }
                 Text(
                     parts.joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,

@@ -17,7 +17,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import uniffi.rise_core.Muscle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,11 +39,17 @@ fun WorkoutOverviewSheet(
     exercises: List<WorkoutExerciseItem>,
     // Position of the exercise that is open
     current: Int,
+    // Moves the exercise with this entry id one place up (true) or down
+    onMove: (Long, Boolean) -> Unit,
     // Called with the position of the exercise that was tapped
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    // While reordering, each row has up and down arrows and a tap no longer jumps to it. A mode
+    // with buttons instead of dragging: a drag inside a bottom sheet fights the sheet's own
+    // drag-to-close, and arrows are also easier with a screen reader.
+    var reordering by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // Open all the way at once: this is a list to scan, not a peek
@@ -45,18 +57,29 @@ fun WorkoutOverviewSheet(
         containerColor = colors.background,
         contentColor = colors.onBackground
     ) {
-        Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
-            Text(
-                workoutName,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                appString(R.string.overview_done_count, exercises.count { it.isDone() }, exercises.size),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant
-            )
+        Row(
+            modifier = Modifier.padding(horizontal = ScreenPadding),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    workoutName,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    appString(R.string.overview_done_count, exercises.count { it.isDone() }, exercises.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            if (exercises.size > 1) {
+                TextAction(
+                    appString(if (reordering) R.string.reorder_done else R.string.reorder),
+                    onClick = { reordering = !reordering }
+                )
+            }
         }
         Spacer(Modifier.height(12.dp))
 
@@ -73,15 +96,50 @@ fun WorkoutOverviewSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(exercises, key = { _, item -> item.id }) { position, item ->
-                OverviewRow(item, isCurrent = position == current, onClick = { onPick(position) })
+                // The main muscle, marked when it is the same as the exercise just before it
+                val previousMuscle = exercises.getOrNull(position - 1)?.primaryMuscle
+                Row(
+                    // Rows slide to their new place instead of jumping
+                    modifier = Modifier.animateItem(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        OverviewRow(
+                            item,
+                            isCurrent = position == current,
+                            sameMuscleAsPrevious = item.primaryMuscle != null && item.primaryMuscle == previousMuscle,
+                            onClick = if (reordering) null else ({ onPick(position) })
+                        )
+                    }
+                    if (reordering) {
+                        Column {
+                            IconAction(
+                                RiseIcons.ChevronUp, appString(R.string.move_up_named, item.name),
+                                onClick = { onMove(item.id, true) },
+                                enabled = position > 0
+                            )
+                            IconAction(
+                                RiseIcons.ChevronDown, appString(R.string.move_down_named, item.name),
+                                onClick = { onMove(item.id, false) },
+                                enabled = position < exercises.lastIndex
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-// One exercise: picture, name, "2 of 3 sets" and the sets that were logged
+// One exercise: picture, name, main muscle, "2 of 3 sets" and the sets that were logged.
+// `onClick` is null while reordering.
 @Composable
-private fun OverviewRow(item: WorkoutExerciseItem, isCurrent: Boolean, onClick: () -> Unit) {
+private fun OverviewRow(
+    item: WorkoutExerciseItem,
+    isCurrent: Boolean,
+    sameMuscleAsPrevious: Boolean,
+    onClick: (() -> Unit)?
+) {
     val colors = MaterialTheme.colorScheme
     val done = item.isDone()
     val logged = item.sets.filter { it.confirmed }
@@ -101,6 +159,7 @@ private fun OverviewRow(item: WorkoutExerciseItem, isCurrent: Boolean, onClick: 
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                item.primaryMuscle?.let { MuscleLine(it, sameMuscleAsPrevious) }
                 Text(
                     overviewProgress(item),
                     style = MaterialTheme.typography.labelMedium,
@@ -127,6 +186,21 @@ private fun OverviewRow(item: WorkoutExerciseItem, isCurrent: Boolean, onClick: 
             }
         }
     }
+}
+
+// The main muscle of an exercise. When it is the same as the one of the exercise before, it
+// says so in words (not only in colour) and takes the warning colour: two in a row tire the
+// same muscle, which the user may want to avoid by changing the order.
+@Composable
+fun MuscleLine(muscle: Muscle, sameAsPrevious: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        if (sameAsPrevious) appString(R.string.same_muscle_as_before, muscle.pretty()) else muscle.pretty(),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (sameAsPrevious) colors.error else colors.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
 // "2 of 3 sets" when the exercise has a plan, "2 sets" when it is free, "Not started" otherwise
