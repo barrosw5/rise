@@ -1,12 +1,100 @@
 use crate::model::{Category, Equipment, Exercise, Force};
 use serde::{Deserialize, Serialize};
 
-// Which values are recorded for each set of an exercise
+// Which values are recorded for each set of an exercise.
+// The first three are the kinds an exercise has by itself (the `exercise` table only accepts
+// those). The others only exist inside a routine or a workout, when the user chose to log an
+// exercise another way (for example a weighted plank: weight + time).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
 pub enum LogType {
     WeightReps,
     RepsOnly,
     Time,
+    WeightTime,
+    RepsTime,
+    WeightRepsTime,
+}
+
+// The three values a set can have, as switches
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct LogParts {
+    pub weight: bool,
+    pub reps: bool,
+    pub time: bool,
+}
+
+// Which values a set of this kind needs
+#[uniffi::export]
+pub fn log_type_parts(log_type: LogType) -> LogParts {
+    let (weight, reps, time) = match log_type {
+        LogType::WeightReps => (true, true, false),
+        LogType::RepsOnly => (false, true, false),
+        LogType::Time => (false, false, true),
+        LogType::WeightTime => (true, false, true),
+        LogType::RepsTime => (false, true, true),
+        LogType::WeightRepsTime => (true, true, true),
+    };
+    LogParts { weight, reps, time }
+}
+
+// The kind with exactly these values. None when there is nothing to count: a set needs
+// repetitions or a time (a weight alone says nothing about what was done).
+#[uniffi::export]
+pub fn log_type_from_parts(parts: LogParts) -> Option<LogType> {
+    match (parts.weight, parts.reps, parts.time) {
+        (true, true, false) => Some(LogType::WeightReps),
+        (false, true, false) => Some(LogType::RepsOnly),
+        (false, false, true) => Some(LogType::Time),
+        (true, false, true) => Some(LogType::WeightTime),
+        (false, true, true) => Some(LogType::RepsTime),
+        (true, true, true) => Some(LogType::WeightRepsTime),
+        (_, false, false) => None,
+    }
+}
+
+impl LogType {
+    // The text saved in the database (the same as the name of the variant)
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LogType::WeightReps => "WeightReps",
+            LogType::RepsOnly => "RepsOnly",
+            LogType::Time => "Time",
+            LogType::WeightTime => "WeightTime",
+            LogType::RepsTime => "RepsTime",
+            LogType::WeightRepsTime => "WeightRepsTime",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<LogType> {
+        match text {
+            "WeightReps" => Some(LogType::WeightReps),
+            "RepsOnly" => Some(LogType::RepsOnly),
+            "Time" => Some(LogType::Time),
+            "WeightTime" => Some(LogType::WeightTime),
+            "RepsTime" => Some(LogType::RepsTime),
+            "WeightRepsTime" => Some(LogType::WeightRepsTime),
+            _ => None,
+        }
+    }
+
+    // True for the three kinds an exercise of the catalogue (or a custom one) can have
+    pub fn is_basic(self) -> bool {
+        matches!(
+            self,
+            LogType::WeightReps | LogType::RepsOnly | LogType::Time
+        )
+    }
+
+    // True when a set of this kind fits a set value (the same three columns are filled)
+    pub fn fits(self, value: &crate::model::SetValue) -> bool {
+        let parts = log_type_parts(self);
+        (parts.weight, parts.reps, parts.time)
+            == (
+                value.weight_grams().is_some(),
+                value.reps().is_some(),
+                value.duration_seconds().is_some(),
+            )
+    }
 }
 
 // Guesses the log type from the catalogue data. The first matching arm wins.
@@ -106,5 +194,27 @@ mod tests {
         for name in ["Plank", "Side Bridge", "Running, Treadmill"] {
             assert_eq!(log_type(&exercise_named(name)), LogType::Time, "{name}");
         }
+    }
+
+    #[test]
+    fn every_kind_goes_to_parts_and_back() {
+        for kind in [
+            LogType::WeightReps,
+            LogType::RepsOnly,
+            LogType::Time,
+            LogType::WeightTime,
+            LogType::RepsTime,
+            LogType::WeightRepsTime,
+        ] {
+            assert_eq!(log_type_from_parts(log_type_parts(kind)), Some(kind));
+            assert_eq!(LogType::parse(kind.as_str()), Some(kind));
+        }
+    }
+
+    #[test]
+    fn a_weight_alone_or_nothing_is_not_a_kind() {
+        let parts = |weight, reps, time| LogParts { weight, reps, time };
+        assert_eq!(log_type_from_parts(parts(true, false, false)), None);
+        assert_eq!(log_type_from_parts(parts(false, false, false)), None);
     }
 }

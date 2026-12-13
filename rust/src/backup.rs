@@ -79,6 +79,9 @@ pub struct TemplateRow {
     pub notes: Option<String>,
     pub created_at: i64,
     pub is_favorite: bool,
+    // Added in 1.3.0: backups made before it have no rest for the routine
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rest_seconds: Option<u32>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -89,6 +92,9 @@ pub struct TemplateExerciseRow {
     pub target_sets: Option<u32>,
     pub rest_seconds: Option<u32>,
     pub target_value: Option<u32>,
+    // Added in 1.3.0: how the exercise is logged in this routine (None: its own kind)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log_type: Option<LogType>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -108,6 +114,9 @@ pub struct WorkoutExerciseRow {
     pub exercise_id: String,
     pub position: i64,
     pub notes: Option<String>,
+    // Added in 1.3.0, like in TemplateExerciseRow
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log_type: Option<LogType>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -233,7 +242,8 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
 
     let templates = query_all(
         conn,
-        "SELECT id, name, notes, created_at, is_favorite FROM template ORDER BY sort_order, id;",
+        "SELECT id, name, notes, created_at, is_favorite, rest_seconds
+         FROM template ORDER BY sort_order, id;",
         |row| {
             Ok(TemplateRow {
                 id: row.get(0)?,
@@ -241,13 +251,15 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
                 notes: row.get(2)?,
                 created_at: row.get(3)?,
                 is_favorite: row.get(4)?,
+                rest_seconds: row.get(5)?,
             })
         },
     )?;
 
     let template_exercises = query_all(
         conn,
-        "SELECT template_id, exercise_id, position, target_sets, rest_seconds, target_value
+        "SELECT template_id, exercise_id, position, target_sets, rest_seconds, target_value,
+                log_type
          FROM template_exercise ORDER BY id;",
         |row| {
             Ok(TemplateExerciseRow {
@@ -257,6 +269,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
                 target_sets: row.get(3)?,
                 rest_seconds: row.get(4)?,
                 target_value: row.get(5)?,
+                log_type: parse_optional_enum(row.get(6)?)?,
             })
         },
     )?;
@@ -278,7 +291,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
 
     let workout_exercises = query_all(
         conn,
-        "SELECT id, workout_id, exercise_id, position, notes
+        "SELECT id, workout_id, exercise_id, position, notes, log_type
          FROM workout_exercise ORDER BY id;",
         |row| {
             Ok(WorkoutExerciseRow {
@@ -287,6 +300,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
                 exercise_id: row.get(2)?,
                 position: row.get(3)?,
                 notes: row.get(4)?,
+                log_type: parse_optional_enum(row.get(5)?)?,
             })
         },
     )?;
@@ -559,23 +573,32 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<(), BackupError> {
     }
     for t in &backup.templates {
         tx.execute(
-            "INSERT INTO template (id, name, notes, created_at, is_favorite)
-             VALUES (?1, ?2, ?3, ?4, ?5);",
-            params![t.id, t.name, t.notes, t.created_at, t.is_favorite],
+            "INSERT INTO template (id, name, notes, created_at, is_favorite, rest_seconds)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6);",
+            params![
+                t.id,
+                t.name,
+                t.notes,
+                t.created_at,
+                t.is_favorite,
+                t.rest_seconds
+            ],
         )?;
     }
     for t in &backup.template_exercises {
         tx.execute(
             "INSERT INTO template_exercise
-                 (template_id, exercise_id, position, target_sets, rest_seconds, target_value)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6);",
+                 (template_id, exercise_id, position, target_sets, rest_seconds, target_value,
+                  log_type)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
             params![
                 t.template_id,
                 t.exercise_id,
                 t.position,
                 t.target_sets,
                 t.rest_seconds,
-                t.target_value
+                t.target_value,
+                t.log_type.map(LogType::as_str)
             ],
         )?;
     }
@@ -595,9 +618,16 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<(), BackupError> {
     }
     for w in &backup.workout_exercises {
         tx.execute(
-            "INSERT INTO workout_exercise (id, workout_id, exercise_id, position, notes)
-             VALUES (?1, ?2, ?3, ?4, ?5);",
-            params![w.id, w.workout_id, w.exercise_id, w.position, w.notes],
+            "INSERT INTO workout_exercise (id, workout_id, exercise_id, position, notes, log_type)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6);",
+            params![
+                w.id,
+                w.workout_id,
+                w.exercise_id,
+                w.position,
+                w.notes,
+                w.log_type.map(LogType::as_str)
+            ],
         )?;
     }
     for s in &backup.sets {

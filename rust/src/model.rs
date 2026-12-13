@@ -162,9 +162,94 @@ pub enum SetType {
 // Tagged union for set performance data ensuring valid combinations
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum SetValue {
-    WeightReps { weight_grams: u32, reps: u32 },
-    RepsOnly { reps: u32 },
-    Time { duration_seconds: u32 },
+    WeightReps {
+        weight_grams: u32,
+        reps: u32,
+    },
+    RepsOnly {
+        reps: u32,
+    },
+    Time {
+        duration_seconds: u32,
+    },
+    WeightTime {
+        weight_grams: u32,
+        duration_seconds: u32,
+    },
+    RepsTime {
+        reps: u32,
+        duration_seconds: u32,
+    },
+    WeightRepsTime {
+        weight_grams: u32,
+        reps: u32,
+        duration_seconds: u32,
+    },
+}
+
+impl SetValue {
+    pub fn weight_grams(&self) -> Option<u32> {
+        match self {
+            SetValue::WeightReps { weight_grams, .. }
+            | SetValue::WeightTime { weight_grams, .. }
+            | SetValue::WeightRepsTime { weight_grams, .. } => Some(*weight_grams),
+            _ => None,
+        }
+    }
+
+    pub fn reps(&self) -> Option<u32> {
+        match self {
+            SetValue::WeightReps { reps, .. }
+            | SetValue::RepsOnly { reps }
+            | SetValue::RepsTime { reps, .. }
+            | SetValue::WeightRepsTime { reps, .. } => Some(*reps),
+            _ => None,
+        }
+    }
+
+    pub fn duration_seconds(&self) -> Option<u32> {
+        match self {
+            SetValue::Time { duration_seconds }
+            | SetValue::WeightTime {
+                duration_seconds, ..
+            }
+            | SetValue::RepsTime {
+                duration_seconds, ..
+            }
+            | SetValue::WeightRepsTime {
+                duration_seconds, ..
+            } => Some(*duration_seconds),
+            _ => None,
+        }
+    }
+
+    // The set value with these columns, or None for a combination that is not a set
+    // (nothing filled, or only a weight)
+    pub fn from_columns(
+        weight: Option<u32>,
+        reps: Option<u32>,
+        duration: Option<u32>,
+    ) -> Option<SetValue> {
+        Some(match (weight, reps, duration) {
+            (Some(weight_grams), Some(reps), None) => SetValue::WeightReps { weight_grams, reps },
+            (None, Some(reps), None) => SetValue::RepsOnly { reps },
+            (None, None, Some(duration_seconds)) => SetValue::Time { duration_seconds },
+            (Some(weight_grams), None, Some(duration_seconds)) => SetValue::WeightTime {
+                weight_grams,
+                duration_seconds,
+            },
+            (None, Some(reps), Some(duration_seconds)) => SetValue::RepsTime {
+                reps,
+                duration_seconds,
+            },
+            (Some(weight_grams), Some(reps), Some(duration_seconds)) => SetValue::WeightRepsTime {
+                weight_grams,
+                reps,
+                duration_seconds,
+            },
+            _ => return None,
+        })
+    }
 }
 
 // Local user profile (single row in DB)
@@ -194,6 +279,9 @@ pub struct Template {
     pub notes: Option<String>,
     pub created_at: i64,
     pub is_favorite: bool,
+    // The rest between sets for the exercises of this routine that have no rest of their own.
+    // None: the rest chosen in the settings of the app.
+    pub rest_seconds: Option<u32>,
 }
 
 // One exercise inside a template
@@ -204,9 +292,13 @@ pub struct TemplateExercise {
     pub exercise_id: String,
     pub position: u32,
     pub target_sets: Option<u32>,
-    // Reps, or seconds for timed exercises. None: not set.
+    // Reps, or seconds for exercises logged by time only. None: not set.
     pub target_value: Option<u32>,
+    // None: the rest of the routine (or of the settings)
     pub rest_seconds: Option<u32>,
+    // How the sets of this exercise are logged in this routine: the one the user chose, or
+    // the exercise's own kind when they did not choose
+    pub log_type: LogType,
 }
 
 // Recorded workout session
@@ -228,6 +320,8 @@ pub struct WorkoutExercise {
     pub exercise_id: String,
     pub position: u32,
     pub notes: Option<String>,
+    // How the sets of this entry are logged (copied from the routine, or the exercise's own kind)
+    pub log_type: LogType,
 }
 
 // Single set entry logged in real-time
@@ -244,12 +338,10 @@ pub struct SetEntry {
 }
 
 // Domain validation functions
+// Every repetition count and every time in a set must be more than 0 (a weight can be 0)
 pub fn validate_set_value(value: &SetValue) -> bool {
-    match value {
-        SetValue::WeightReps { reps, .. } => *reps > 0,
-        SetValue::RepsOnly { reps } => *reps > 0,
-        SetValue::Time { duration_seconds } => *duration_seconds > 0,
-    }
+    value.reps().is_none_or(|reps| reps > 0)
+        && value.duration_seconds().is_none_or(|seconds| seconds > 0)
 }
 
 pub fn validate_birth_year(birth_year: u16, current_year: u16) -> bool {
