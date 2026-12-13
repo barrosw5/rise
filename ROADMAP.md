@@ -646,3 +646,17 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] The workout page has one main action: under the big button there is only what is about the set in front of you (one more set, log without the timer, +N s, cancel). Add exercise, Replace exercise and Finish workout moved into the three-dot menu at the top right, next to the workout overview. The row under the button keeps its height, so the button does not jump between states
 - [x] UI test for the flow (the plank of the demo routine): start, count, finish, rest, and the menu
 - [x] Version 1.2.0 (`versionCode` 10)
+
+### Version 1.3.0 (from feedback)
+
+- [x] The workout page remembers the exercise you were on (by its id, in SharedPreferences): leaving it, going to Home or opening it from the notification no longer jumps back to the first exercise that is not done. After the last set of an exercise, "Continue" goes to the next one that still has sets (a skipped one before it if the rest are done)
+- [x] Reorder the exercises of a running workout: "Reorder" in the workout overview shows up and down arrows on each exercise (only this workout changes, the routine keeps its order). Rust: `move_workout_exercise`, which works even with gaps in the positions
+- [x] Rest: a new exercise in a routine has no rest of its own, so the rest of the Profile is used. A routine can have its own rest ("Default (1:30)" until it is changed), and each exercise can still have one, with "Use the default" to go back. The old automatic 90 s become "default" (migration 006)
+- [x] The main muscle of each exercise in the workout overview, the exercise page, the routine and its editor, marked "same as the previous one" when two in a row hit the same muscle
+- [x] Notifications: ending a rest (or a timed set) in the app removes its notification. Tapping the notification opens the workout page (the rest that just ended), not Home
+- [x] The workout page closes with an X (the arrow under it changes exercise)
+- [x] How each exercise of a routine is logged: three switches, weight, reps and time, in any mix with reps or time (6 kinds). Chosen in the routine editor, copied to the workout and to a repeated workout, kept in backups and shared routines. Rust: `LogType` with `WeightTime`, `RepsTime` and `WeightRepsTime`, `SetValue` with the same three, `log_type_parts` / `log_type_from_parts`, and a `log_type` column in `template_exercise` and `workout_exercise` (NULL: the exercise's own kind). The `exercise` table keeps only the three basic kinds
+- [x] "Finished by mistake?" moves from Home into the page of that workout (opened from the week on Home or the history), as a small "Continue this workout" under "Repeat", still only for an hour
+- [x] Home: the week (calendar) comes first, then the favourites, the history and the rest
+- [x] Test that a database of 1.2.0 (routines, finished and running workouts) opens with all its data
+- [x] Version 1.3.0 (`versionCode` 11)

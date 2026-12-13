@@ -646,3 +646,17 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] A página do treino tem uma ação principal: por baixo do botão grande fica só o que é sobre a série que tens à frente (mais uma série, registar sem temporizador, +N s, cancelar). Adicionar exercício, Substituir exercício e Terminar treino passaram para o menu de três pontos no canto superior direito, junto à vista do treino. A linha por baixo do botão mantém a altura, para o botão não saltar entre estados
 - [x] Teste de UI do fluxo (a prancha da rotina de demonstração): começar, contar, acabar, descanso, e o menu
 - [x] Versão 1.2.0 (`versionCode` 10)
+
+### Versão 1.3.0 (a partir de feedback)
+
+- [x] A página do treino lembra-se do exercício em que estavas (pelo id, em SharedPreferences): sair, ir à Home ou abrir pela notificação já não volta ao primeiro exercício por fazer. Depois da última série de um exercício, "Continuar" vai para o próximo que ainda tem séries (ou um saltado antes, se os seguintes estiverem feitos)
+- [x] Reordenar os exercícios de um treino a decorrer: "Reordenar" na vista do treino mostra setas para cima e para baixo em cada exercício (só este treino muda, a rotina mantém a ordem). Rust: `move_workout_exercise`, que funciona mesmo com buracos nas posições
+- [x] Descanso: um exercício novo numa rotina não tem descanso próprio, por isso usa o do Perfil. Uma rotina pode ter o seu descanso ("Padrão (1:30)" até ser mudado) e cada exercício continua a poder ter o seu, com "Usar o padrão" para voltar. Os 90 s automáticos antigos passam a "padrão" (migração 006)
+- [x] O músculo principal de cada exercício na vista do treino, na página do exercício, na rotina e no editor, marcado "igual ao anterior" quando dois seguidos trabalham o mesmo músculo
+- [x] Notificações: terminar um descanso (ou uma série com tempo) dentro da app apaga a notificação. Tocar na notificação abre a página do treino (o descanso que acabou), não a Home
+- [x] A página do treino fecha com um X (a seta por baixo muda de exercício)
+- [x] Como se regista cada exercício de uma rotina: três interruptores, peso, repetições e tempo, em qualquer mistura com repetições ou tempo (6 tipos). Escolhe-se no editor da rotina, passa para o treino e para um treino repetido, e fica nas cópias de segurança e nas rotinas partilhadas. Rust: `LogType` com `WeightTime`, `RepsTime` e `WeightRepsTime`, `SetValue` com os mesmos três, `log_type_parts` / `log_type_from_parts`, e uma coluna `log_type` em `template_exercise` e `workout_exercise` (NULL: o tipo do próprio exercício). A tabela `exercise` continua só com os três tipos básicos
+- [x] "Terminaste o treino sem querer?" sai da Home e passa para a página desse treino (aberta a partir da semana na Home ou do histórico), como um "Continuar este treino" pequeno por baixo de "Repetir", e só durante uma hora
+- [x] Home: a semana (calendário) vem primeiro, depois os favoritos, o histórico e o resto
+- [x] Teste de que uma base de dados da 1.2.0 (rotinas, treinos acabados e a decorrer) abre com os dados todos
+- [x] Versão 1.3.0 (`versionCode` 11)
