@@ -100,13 +100,32 @@ class SettingsRepository(context: Context) {
     // The exercise that was open in the running workout (the id of its entry), so leaving the
     // workout page (or the app, or tapping the notification) and coming back opens the same
     // exercise. 0 when nothing is saved for this workout.
-    fun openExercise(workoutId: Long): Long =
-        if (prefs.getLong(KEY_OPEN_WORKOUT, 0L) == workoutId) prefs.getLong(KEY_OPEN_EXERCISE, 0L) else 0L
+    // The workout is recognised by its id AND the time it started: after restoring a backup
+    // (or erasing the data) ids are given again from the same numbers, and a new workout must
+    // not open on the exercise of an old one that had the same ids.
+    fun openExercise(workoutId: Long, startedAt: Long): Long =
+        if (prefs.getLong(KEY_OPEN_WORKOUT, 0L) == workoutId &&
+            prefs.getLong(KEY_OPEN_STARTED, 0L) == startedAt
+        ) {
+            prefs.getLong(KEY_OPEN_EXERCISE, 0L)
+        } else {
+            0L
+        }
 
-    fun setOpenExercise(workoutId: Long, workoutExerciseId: Long) {
+    fun setOpenExercise(workoutId: Long, startedAt: Long, workoutExerciseId: Long) {
         prefs.edit()
             .putLong(KEY_OPEN_WORKOUT, workoutId)
+            .putLong(KEY_OPEN_STARTED, startedAt)
             .putLong(KEY_OPEN_EXERCISE, workoutExerciseId)
+            .apply()
+    }
+
+    // The workout ended: nothing to come back to
+    fun clearOpenExercise() {
+        prefs.edit()
+            .remove(KEY_OPEN_WORKOUT)
+            .remove(KEY_OPEN_STARTED)
+            .remove(KEY_OPEN_EXERCISE)
             .apply()
     }
 
@@ -134,5 +153,6 @@ class SettingsRepository(context: Context) {
         const val KEY_WEEKLY_GOAL = "weekly_goal_days"
         const val KEY_OPEN_WORKOUT = "open_workout_id"
         const val KEY_OPEN_EXERCISE = "open_workout_exercise_id"
+        const val KEY_OPEN_STARTED = "open_workout_started_at"
     }
 }

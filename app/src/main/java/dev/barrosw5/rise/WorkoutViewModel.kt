@@ -117,10 +117,10 @@ class WorkoutViewModel(
     }
 
     // The exercise that was open the last time this workout was on screen (0: none saved)
-    fun openExercise(workoutId: Long): Long = settings.openExercise(workoutId)
+    fun openExercise(workout: WorkoutDetail): Long = settings.openExercise(workout.id, workout.startedAt)
 
-    fun rememberOpenExercise(workoutId: Long, workoutExerciseId: Long) =
-        settings.setOpenExercise(workoutId, workoutExerciseId)
+    fun rememberOpenExercise(workout: WorkoutDetail, workoutExerciseId: Long) =
+        settings.setOpenExercise(workout.id, workout.startedAt, workoutExerciseId)
 
     // Moves one exercise of this workout up or down (the routine keeps its own order)
     fun moveExercise(workoutExerciseId: Long, up: Boolean) {
@@ -249,6 +249,7 @@ class WorkoutViewModel(
         write(onSuccess = {
             restTimer.cancel()
             setTimer.cancel()
+            settings.clearOpenExercise()
             clearNotices()
             onFinished(workout.id)
         }) { repository.finishWorkout(workout.id) }

@@ -328,14 +328,14 @@ private fun ActiveWorkout(
     // exercises are reordered). It is saved outside this page, so leaving the workout (the X,
     // the Home screen, the notification of the rest) and coming back opens the same exercise,
     // not the first one that is not finished.
-    var openId by rememberSaveable(workout.id) { mutableLongStateOf(viewModel.openExercise(workout.id)) }
+    var openId by rememberSaveable(workout.id) { mutableLongStateOf(viewModel.openExercise(workout)) }
     val position = exercises.indexOfFirst { it.id == openId }.takeIf { it >= 0 }
         // Nothing saved (or that exercise is gone): the first one that is not finished yet
         ?: exercises.indexOfFirst { !it.isDone() }.let { if (it < 0) exercises.lastIndex else it }
     val currentId = exercises[position].id
     LaunchedEffect(currentId) {
         onCurrentExerciseChange(currentId)
-        viewModel.rememberOpenExercise(workout.id, currentId)
+        viewModel.rememberOpenExercise(workout, currentId)
     }
 
     // "One more set": the entry that was already complete and is getting an extra set (-1: none)
