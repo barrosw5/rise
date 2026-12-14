@@ -399,7 +399,8 @@ private fun TopLiftRow(lift: TopLift, onClick: () -> Unit) {
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    lift.name,
+                    // Done per side, it is its own entry with its own records
+                    if (lift.perSide) appString(R.string.top_lift_per_side, lift.name) else lift.name,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

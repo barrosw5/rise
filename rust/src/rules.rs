@@ -52,6 +52,38 @@ pub fn log_type_from_parts(parts: LogParts) -> Option<LogType> {
     }
 }
 
+// The reps of one set, as fields: the left side (or all of them, when they are counted
+// together) and the right side (None when counted together)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct SideReps {
+    pub left: u32,
+    pub right: Option<u32>,
+}
+
+// The reps of a set done one way, read for the other way, to fill in the fields when an
+// exercise is done differently from last time. 30 together become 15 per side (half each,
+// rounded up); 15 left + 14 right together become 29. The same way: unchanged.
+#[uniffi::export]
+pub fn reps_for_mode(reps: u32, reps_right: Option<u32>, per_side: bool) -> SideReps {
+    match (reps_right, per_side) {
+        // Done together, asked per side
+        (None, true) => {
+            let half = reps.div_ceil(2);
+            SideReps {
+                left: half,
+                right: Some(half),
+            }
+        }
+        // Done per side, asked together
+        (Some(right), false) => SideReps {
+            left: reps + right,
+            right: None,
+        },
+        // The same way
+        (right, _) => SideReps { left: reps, right },
+    }
+}
+
 impl LogType {
     // The text saved in the database (the same as the name of the variant)
     pub fn as_str(self) -> &'static str {
@@ -216,5 +248,18 @@ mod tests {
         let parts = |weight, reps, time| LogParts { weight, reps, time };
         assert_eq!(log_type_from_parts(parts(true, false, false)), None);
         assert_eq!(log_type_from_parts(parts(false, false, false)), None);
+    }
+
+    #[test]
+    fn reps_move_between_together_and_per_side() {
+        let side = |left, right| SideReps { left, right };
+        // Together to per side: half each, rounded up
+        assert_eq!(reps_for_mode(30, None, true), side(15, Some(15)));
+        assert_eq!(reps_for_mode(15, None, true), side(8, Some(8)));
+        // Per side to together: both sides added
+        assert_eq!(reps_for_mode(15, Some(14), false), side(29, None));
+        // The same way: nothing changes
+        assert_eq!(reps_for_mode(15, Some(14), true), side(15, Some(14)));
+        assert_eq!(reps_for_mode(30, None, false), side(30, None));
     }
 }

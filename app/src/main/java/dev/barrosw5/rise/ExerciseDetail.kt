@@ -60,7 +60,11 @@ sealed interface ExerciseDetailUiState {
         val logType: LogType,
         val progress: ExerciseProgress,
         val suggestion: ProgressionSuggestion?,
-        val range: RepRange
+        val range: RepRange,
+        // True when this page shows the numbers of the exercise done per side
+        val perSide: Boolean,
+        // True when it was done both ways: the page then offers a choice between them
+        val bothWays: Boolean
     ) : ExerciseDetailUiState
     data class Error(val message: String) : ExerciseDetailUiState
 }
@@ -75,12 +79,25 @@ class ExerciseDetailViewModel(
     private val _state = MutableStateFlow<ExerciseDetailUiState>(ExerciseDetailUiState.Loading)
     val state: StateFlow<ExerciseDetailUiState> = _state.asStateFlow()
 
+    // The way chosen on the page (null: the way it was done the last time)
+    private var chosenPerSide: Boolean? = null
+
+    // Shows the numbers of one way: per side, or reps together
+    fun showWay(perSide: Boolean) {
+        chosenPerSide = perSide
+        refresh()
+    }
+
     // Called every time the page shows, so the records follow any edited or deleted set
     fun refresh() {
         viewModelScope.launch {
             _state.value = try {
                 val logType = repository.exerciseLogType(exerciseId)
-                val progress = repository.exerciseProgress(exerciseId)
+                // Per side and together have their own records, charts and history, because
+                // 15 per side and 30 together are not the same work
+                val modes = repository.exerciseModes(exerciseId)
+                val perSide = chosenPerSide ?: modes.lastPerSide
+                val progress = repository.exerciseProgress(exerciseId, perSide)
                 // The exercise's own rep range and step, or the defaults (8-12, the Profile step)
                 val saved = repository.progressionSettings(exerciseId)
                 val range = RepRange(
@@ -99,7 +116,9 @@ class ExerciseDetailViewModel(
                     logType,
                     progress,
                     suggestion,
-                    range
+                    range,
+                    perSide,
+                    bothWays = modes.together && modes.perSide
                 )
             } catch (e: StoreException) {
                 ExerciseDetailUiState.Error(storeMessage(e, R.string.load_exercise_failed))
@@ -230,6 +249,14 @@ private fun ExerciseDetailContent(
                     )
                 }
                 PageDots(count = exercise.images.size, current = pagerState.currentPage)
+            }
+        }
+
+        // Done both per side and together: the numbers of each way are shown apart
+        if (ready.bothWays) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(appString(R.string.mode_together), !ready.perSide, { viewModel.showWay(false) })
+                Pill(appString(R.string.per_side), ready.perSide, { viewModel.showWay(true) })
             }
         }
 

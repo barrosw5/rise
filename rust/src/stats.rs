@@ -142,6 +142,9 @@ pub struct TopLift {
     pub exercise_id: String,
     pub name: String,
     pub log_type: LogType,
+    // True for the exercise done per side: the two ways of doing it are listed apart, because
+    // their numbers cannot be compared
+    pub per_side: bool,
     // Workouts in the period where it was done
     pub sessions: u32,
     pub records: ExerciseRecords,
@@ -170,6 +173,15 @@ pub struct ExerciseProgress {
     pub sessions: Vec<SessionSummary>,
 }
 
+// The ways an exercise was done: reps together, per side, or both (each with its own numbers)
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ExerciseModes {
+    pub together: bool,
+    pub per_side: bool,
+    // The way it was done the last time (false when it was never done)
+    pub last_per_side: bool,
+}
+
 const MAX_WEEKS: i64 = 52;
 const TOP_LIFTS: u32 = 8;
 
@@ -190,14 +202,18 @@ fn day_of(epoch_seconds: i64, tz_offset_seconds: i32) -> i64 {
 fn performed_sets(
     conn: &Connection,
     exercise_id: &str,
+    per_side: bool,
 ) -> Result<Vec<PerformedSet>, rusqlite::Error> {
-    performed_sets_except(conn, exercise_id, None)
+    performed_sets_except(conn, exercise_id, per_side, None)
 }
 
-// Same, but leaving out one set (used to see the records as they were before that set)
+// Same, but leaving out one set (used to see the records as they were before that set).
+// Only the sets done in one way (per side, or together) are read: 15 reps per side and 30
+// reps together are not the same work, so they never compete for a record.
 fn performed_sets_except(
     conn: &Connection,
     exercise_id: &str,
+    per_side: bool,
     except_set_id: Option<i64>,
 ) -> Result<Vec<PerformedSet>, rusqlite::Error> {
     // A set counted per side counts as its weaker side (see COUNTED_REPS_SQL)
@@ -207,11 +223,11 @@ fn performed_sets_except(
          FROM set_entry s
          JOIN workout_exercise we ON we.id = s.workout_exercise_id
          JOIN workout w ON w.id = we.workout_id
-         WHERE we.exercise_id = ?1 AND s.confirmed = 1
+         WHERE we.exercise_id = ?1 AND s.confirmed = 1 AND we.per_side = ?3
            AND (?2 IS NULL OR s.id != ?2)
          ORDER BY w.started_at, w.id, we.position, s.position, s.id;"
     ))?;
-    stmt.query_map(params![exercise_id, except_set_id], |row| {
+    stmt.query_map(params![exercise_id, except_set_id, per_side], |row| {
         Ok(PerformedSet {
             workout_id: row.get(0)?,
             performed_at: row.get(1)?,
@@ -226,24 +242,55 @@ fn performed_sets_except(
 
 #[uniffi::export]
 impl RiseStore {
-    // Records and history of one exercise. Worked out from the sets every time, so they are
-    // right after any edit or delete.
-    pub fn exercise_progress(&self, exercise_id: String) -> Result<ExerciseProgress, StoreError> {
+    // Records and history of one exercise done one way (per side, or reps together). Worked
+    // out from the sets every time, so they are right after any edit or delete.
+    pub fn exercise_progress(
+        &self,
+        exercise_id: String,
+        per_side: bool,
+    ) -> Result<ExerciseProgress, StoreError> {
         let conn = self.lock()?;
-        let sets = performed_sets(&conn, &exercise_id)?;
+        let sets = performed_sets(&conn, &exercise_id, per_side)?;
         Ok(ExerciseProgress {
             records: records(&sets),
             sessions: sessions(&sets),
         })
     }
 
+    // Which ways this exercise was done, so a page can show each one's numbers apart
+    pub fn exercise_modes(&self, exercise_id: String) -> Result<ExerciseModes, StoreError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT we.per_side, MAX(w.started_at)
+             FROM set_entry s
+             JOIN workout_exercise we ON we.id = s.workout_exercise_id
+             JOIN workout w ON w.id = we.workout_id
+             WHERE we.exercise_id = ?1 AND s.confirmed = 1
+             GROUP BY we.per_side;",
+        )?;
+        let rows = stmt
+            .query_map([&exercise_id], |row| {
+                Ok((row.get::<_, bool>(0)?, row.get::<_, i64>(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(ExerciseModes {
+            together: rows.iter().any(|(side, _)| !side),
+            per_side: rows.iter().any(|(side, _)| *side),
+            last_per_side: rows
+                .iter()
+                .max_by_key(|(_, at)| *at)
+                .is_some_and(|(side, _)| *side),
+        })
+    }
+
     // Which records this set broke, for the "New PR!" notice. Empty for a warm-up, a set
-    // that is not confirmed yet, or the first time you do the exercise.
+    // that is not confirmed yet, or the first time you do the exercise THAT WAY (per side or
+    // together: changing the way is not a record).
     pub fn set_new_records(&self, set_id: i64) -> Result<Vec<BrokenRecord>, StoreError> {
         let conn = self.lock()?;
         let row = conn
             .query_row(
-                "SELECT we.exercise_id, s.set_type, s.confirmed
+                "SELECT we.exercise_id, s.set_type, s.confirmed, we.per_side
                  FROM set_entry s JOIN workout_exercise we ON we.id = s.workout_exercise_id
                  WHERE s.id = ?1;",
                 [set_id],
@@ -252,18 +299,24 @@ impl RiseStore {
                         row.get::<_, String>(0)?,
                         row.get::<_, String>(1)?,
                         row.get::<_, bool>(2)?,
+                        row.get::<_, bool>(3)?,
                     ))
                 },
             )
             .optional()?;
-        let Some((exercise_id, set_type, confirmed)) = row else {
+        let Some((exercise_id, set_type, confirmed, per_side)) = row else {
             return Ok(Vec::new());
         };
         if set_type == "WarmUp" || !confirmed {
             return Ok(Vec::new());
         }
-        let before = records(&performed_sets_except(&conn, &exercise_id, Some(set_id))?);
-        let after = records(&performed_sets(&conn, &exercise_id)?);
+        let before = records(&performed_sets_except(
+            &conn,
+            &exercise_id,
+            per_side,
+            Some(set_id),
+        )?);
+        let after = records(&performed_sets(&conn, &exercise_id, per_side)?);
         Ok(broken_records(&before, &after))
     }
 
@@ -374,28 +427,34 @@ impl RiseStore {
         }
         routines.sort_by(|a, b| b.workouts.cmp(&a.workouts).then(a.name.cmp(&b.name)));
 
-        // The exercises done in most workouts of the period, with their all-time records
+        // The exercises done in most workouts of the period, with their all-time records. An
+        // exercise done both per side and together is two entries: their numbers differ.
         let mut stmt = conn.prepare(&format!(
-            "SELECT we.exercise_id, COUNT(DISTINCT w.id) AS times
+            "SELECT we.exercise_id, we.per_side, COUNT(DISTINCT w.id) AS times
              FROM set_entry s
              JOIN workout_exercise we ON we.id = s.workout_exercise_id
              JOIN workout w ON w.id = we.workout_id
              WHERE {COUNTED_WORKOUT} AND s.confirmed = 1 AND s.set_type = 'Normal'
-             GROUP BY we.exercise_id
-             ORDER BY times DESC, we.exercise_id ASC
+             GROUP BY we.exercise_id, we.per_side
+             ORDER BY times DESC, we.exercise_id ASC, we.per_side ASC
              LIMIT {TOP_LIFTS};"
         ))?;
         let frequent = stmt
             .query_map(params![since], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, u32>(1)?))
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, bool>(1)?,
+                    row.get::<_, u32>(2)?,
+                ))
             })?
             .collect::<Result<Vec<_>, _>>()?;
         let mut top_lifts = Vec::new();
-        for (exercise_id, times) in frequent {
-            let all_sets = performed_sets(&conn, &exercise_id)?;
+        for (exercise_id, per_side, times) in frequent {
+            let all_sets = performed_sets(&conn, &exercise_id, per_side)?;
             top_lifts.push(TopLift {
                 name: get_exercise(&conn, &exercise_id, &language)?.name,
                 log_type: get_log_type(&conn, &exercise_id)?,
+                per_side,
                 sessions: times,
                 records: records(&all_sets),
                 exercise_id,
@@ -624,7 +683,7 @@ mod tests {
         let (_, sets) = lifted(&store, 100_000, 90, &[3]);
 
         let progress = store
-            .exercise_progress(BENCH.to_string())
+            .exercise_progress(BENCH.to_string(), false)
             .expect("progress");
         assert_eq!(
             progress.records.heaviest.as_ref().map(|h| h.value),
@@ -635,7 +694,7 @@ mod tests {
         // Without the 90 kg set, 80 kg is the record again and that workout has no sets
         store.delete_set(sets[0]).expect("delete");
         let progress = store
-            .exercise_progress(BENCH.to_string())
+            .exercise_progress(BENCH.to_string(), false)
             .expect("progress");
         assert_eq!(progress.records.heaviest.map(|h| h.value), Some(80_000));
         assert_eq!(progress.sessions.len(), 1);
