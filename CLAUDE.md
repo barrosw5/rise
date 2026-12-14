@@ -41,6 +41,8 @@ For build configuration and scripts (`Cargo.toml`, Gradle, `.gitignore`, PowerSh
 - Internet access is allowed only when a feature really needs it (updates, sharing), and the app must keep working offline.
 - Workouts only.
 - Never edit generated files (`app/src/main/java/uniffi/`).
+- Anything the user can put in order (routines, the exercises of a routine, the exercises of a running workout) is reordered the same way: drag the card by the six dots on its left (`DragHandle` and `ReorderableColumn` in `Reorder.kt`). No up and down arrows and no separate "reorder" mode; screen readers get "Move up" and "Move down" as actions of the handle.
+- Keep cards light: a card shows what identifies it and a one-line summary; rare settings and actions (like removing) open from the card instead of sitting on it as more buttons.
 
 ## Build (Windows, PowerShell)
 

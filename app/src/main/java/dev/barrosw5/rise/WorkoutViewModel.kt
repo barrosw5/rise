@@ -28,6 +28,9 @@ sealed interface WorkoutUiState {
     data class Error(val message: String) : WorkoutUiState
 }
 
+// A right side no real set can have (Rust refuses 0), used to say "the field is unreadable"
+private val INVALID: UInt = 0u
+
 // "New PR!": the record a set just broke, and the exercise of the workout it belongs to
 data class NewRecordNotice(val workoutExerciseId: Long, val record: BrokenRecord)
 
@@ -122,9 +125,14 @@ class WorkoutViewModel(
     fun rememberOpenExercise(workout: WorkoutDetail, workoutExerciseId: Long) =
         settings.setOpenExercise(workout.id, workout.startedAt, workoutExerciseId)
 
-    // Moves one exercise of this workout up or down (the routine keeps its own order)
-    fun moveExercise(workoutExerciseId: Long, up: Boolean) {
-        write { repository.moveWorkoutExercise(workoutExerciseId, up) }
+    // The exercises of this workout in the new order, after one was dragged to another place
+    // (the routine keeps its own order)
+    fun reorderExercises(newOrder: List<WorkoutExerciseItem>) {
+        val ready = _state.value as? WorkoutUiState.Ready ?: return
+        val workout = ready.workout ?: return
+        // The new order is shown at once; Rust saves it and the workout is read again after
+        _state.value = ready.copy(workout = workout.copy(exercises = newOrder))
+        write { repository.reorderWorkoutExercises(workout.id, newOrder.map { it.id }) }
     }
 
     fun addExercise(exerciseId: String) {
@@ -143,8 +151,10 @@ class WorkoutViewModel(
     fun addSet(
         workoutExerciseId: Long,
         logType: LogType,
+        perSide: Boolean,
         weightText: String,
         repsText: String,
+        repsRightText: String,
         secondsText: String,
         warmUp: Boolean,
         // True for a set added after the exercise was already complete ("One more set"): it
@@ -152,7 +162,8 @@ class WorkoutViewModel(
         extra: Boolean = false
     ) {
         val value = buildSetValue(logType, weightText, repsText, secondsText)
-        if (value == null) {
+        val repsRight = buildRepsRight(logType, perSide, repsRightText)
+        if (value == null || repsRight == INVALID) {
             showMessage(appString(R.string.set_fields_numbers))
             return
         }
@@ -164,7 +175,7 @@ class WorkoutViewModel(
             setTimer.cancelFor(workoutExerciseId)
             if (!warmUp) startRest(workoutExerciseId, force = extra)
         }) {
-            val setId = repository.addSet(workoutExerciseId, setType, value)
+            val setId = repository.addSet(workoutExerciseId, setType, value, repsRight)
             if (!warmUp) announceRecords(setId, workoutExerciseId)
         }
     }
@@ -183,12 +194,15 @@ class WorkoutViewModel(
         setId: Long,
         workoutExerciseId: Long,
         logType: LogType,
+        perSide: Boolean,
         weightText: String,
         repsText: String,
+        repsRightText: String,
         secondsText: String
     ) {
         val value = buildSetValue(logType, weightText, repsText, secondsText)
-        if (value == null) {
+        val repsRight = buildRepsRight(logType, perSide, repsRightText)
+        if (value == null || repsRight == INVALID) {
             showMessage(appString(R.string.set_fields_numbers))
             return
         }
@@ -197,7 +211,7 @@ class WorkoutViewModel(
             setTimer.cancelFor(workoutExerciseId)
             startRest(workoutExerciseId)
         }) {
-            repository.updateSet(setId, SetType.NORMAL, value)
+            repository.updateSet(setId, SetType.NORMAL, value, repsRight)
             repository.confirmSet(setId)
             announceRecords(setId, workoutExerciseId)
         }
@@ -207,19 +221,22 @@ class WorkoutViewModel(
     fun updateSet(
         setId: Long,
         logType: LogType,
+        perSide: Boolean,
         weightText: String,
         repsText: String,
+        repsRightText: String,
         secondsText: String,
         warmUp: Boolean,
         onSaved: () -> Unit
     ) {
         val value = buildSetValue(logType, weightText, repsText, secondsText)
-        if (value == null) {
+        val repsRight = buildRepsRight(logType, perSide, repsRightText)
+        if (value == null || repsRight == INVALID) {
             showMessage(appString(R.string.set_fields_numbers))
             return
         }
         val setType = if (warmUp) SetType.WARM_UP else SetType.NORMAL
-        write(onSuccess = onSaved) { repository.updateSet(setId, setType, value) }
+        write(onSuccess = onSaved) { repository.updateSet(setId, setType, value, repsRight) }
     }
 
     fun confirmSet(setId: Long) {
@@ -300,6 +317,14 @@ class WorkoutViewModel(
             ?.let { unitToGrams(it).toUInt() }
         return setValueOf(logType, weightGrams, reps, seconds)
     }
+
+    // The right side of a set counted per side. Null when the reps are counted together;
+    // INVALID when the field cannot be read.
+    private fun buildRepsRight(logType: LogType, perSide: Boolean, text: String): UInt? {
+        if (!perSide || !logType.hasReps) return null
+        return text.trim().toUIntOrNull() ?: INVALID
+    }
+
 
     private suspend fun load() {
         _state.value = try {

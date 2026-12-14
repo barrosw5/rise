@@ -66,6 +66,9 @@ struct RoutineItem {
     // Added in 1.3.0: how this exercise is logged in the routine (None: its own kind)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     log_type: Option<LogType>,
+    // Added in 1.4.0: reps counted for each side (left out of the file when false)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    per_side: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -238,7 +241,7 @@ impl RiseStore {
             .ok_or_else(|| invalid("template not found"))?;
 
         let mut stmt = conn.prepare(
-            "SELECT exercise_id, target_sets, target_value, rest_seconds, log_type
+            "SELECT exercise_id, target_sets, target_value, rest_seconds, log_type, per_side
              FROM template_exercise WHERE template_id = ?1 ORDER BY position ASC;",
         )?;
         let items = stmt
@@ -250,6 +253,7 @@ impl RiseStore {
                     target_value: row.get(2)?,
                     rest_seconds: row.get(3)?,
                     log_type: log_type.as_deref().and_then(LogType::parse),
+                    per_side: row.get(5)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -431,8 +435,8 @@ impl RiseStore {
             tx.execute(
                 "INSERT INTO template_exercise
                      (template_id, exercise_id, position, target_sets, rest_seconds, target_value,
-                      log_type)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
+                      log_type, per_side)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
                 params![
                     template_id,
                     exercise_id,
@@ -440,7 +444,8 @@ impl RiseStore {
                     item.target_sets,
                     item.rest_seconds,
                     item.target_value,
-                    item.log_type.map(LogType::as_str)
+                    item.log_type.map(LogType::as_str),
+                    item.per_side
                 ],
             )?;
         }

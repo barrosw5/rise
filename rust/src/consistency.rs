@@ -205,6 +205,7 @@ mod tests {
                     we,
                     crate::model::SetType::Normal,
                     crate::model::SetValue::RepsOnly { reps: 10 },
+                    None,
                     start + 10,
                 )
                 .expect("set");

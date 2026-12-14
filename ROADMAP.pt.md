@@ -660,3 +660,12 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Home: a semana (calendário) vem primeiro, depois os favoritos, o histórico e o resto
 - [x] Teste de que uma base de dados da 1.2.0 (rotinas, treinos acabados e a decorrer) abre com os dados todos
 - [x] Versão 1.3.0 (`versionCode` 11)
+
+### Versão 1.4.0 (a partir de feedback)
+
+- [x] Tudo o que se ordena (rotinas, exercícios de uma rotina, exercícios de um treino a decorrer) ordena-se da mesma forma: arrastar o cartão pelos seis pontos à esquerda. Sem setas e sem modo "Reordenar"; um leitor de ecrã tem "Subir" e "Descer" como ações do puxador. `ReorderableColumn` e `DragHandle` em `Reorder.kt`. Rust: `reorder_template_exercises` e `reorder_workout_exercises` recebem a lista inteira na nova ordem, numa transação, e recusam uma lista com ids a mais, a menos ou repetidos. A regra ficou no `CLAUDE.md`
+- [x] O cartão de cada exercício no editor da rotina ficou leve: só o puxador, o exercício (toque para ver os detalhes) e uma seta. Uma linha resume o plano ("3 × 10 · Descanso padrão"); a seta abre as definições (o que registar, séries, repetições ou tempo, descanso) e "Remover da rotina" fica no fim delas
+- [x] Repetições por lado: um exercício com repetições pode ser contado "Cada lado" (escolhe-se na rotina, como o tipo, e passa para o treino). No treino aparecem dois campos, esquerda e direita; o da direita acompanha o da esquerda até ser mudado. A série lê-se "15 esq. + 14 dir.". Para recordes, 1RM e volume, uma série por lado conta como o lado mais fraco (`COUNTED_REPS_SQL`). Migração 007: `per_side` em `template_exercise` e `workout_exercise`, `reps_right` em `set_entry` (`reps` fica com o lado esquerdo). Fica nas cópias de segurança e nas rotinas partilhadas
+- [x] Os números são do exercício, não do treino: "Da última vez" vem da última vez que o exercício foi mesmo feito, em qualquer treino (um treino onde foi saltado já não esconde o anterior). A página do exercício mostra também o recorde. Os campos começam com a mesma série da última vez (a série 2 com a série 2), e "Repetir" um treino planeia os últimos números de cada exercício em vez dos desse treino antigo
+- [x] Testes: base de dados da 1.3.0 abre com os dados todos, reordenar por lista, repetições por lado (regras, edição, cópia de segurança), "da última vez" com um treino saltado e repetir com os últimos números
+- [x] Versão 1.4.0 (`versionCode` 12)

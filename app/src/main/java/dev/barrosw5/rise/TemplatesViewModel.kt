@@ -138,7 +138,19 @@ class TemplateEditorViewModel(
 
     fun removeExercise(itemId: Long) = write { repository.removeTemplateExercise(itemId) }
 
-    fun move(itemId: Long, up: Boolean) = write { repository.moveTemplateExercise(itemId, up) }
+    // The exercises in the new order, after the user dropped one in another place
+    fun reorder(newOrder: List<TemplateItem>) {
+        // The new order is shown at once; Rust saves it and the routine is read again after
+        (_state.value as? TemplateEditorUiState.Ready)?.let { ready ->
+            ready.detail?.let { _state.value = ready.copy(detail = it.copy(items = newOrder)) }
+        }
+        write { repository.reorderTemplateExercises(templateId, newOrder.map { it.id }) }
+    }
+
+    // Counts the reps of this exercise for each side (left and right), or together
+    fun setPerSide(item: TemplateItem, perSide: Boolean) {
+        if (perSide != item.perSide) write { repository.setTemplateExercisePerSide(item.id, perSide) }
+    }
 
     // `restSeconds` null: the exercise follows the rest of the routine
     fun updateTargets(item: TemplateItem, targetSets: Int, targetValue: Int, restSeconds: Int?) {

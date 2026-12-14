@@ -435,9 +435,18 @@
     <string name="routine_rest">Descanso entre séries</string>
     <string name="routine_rest_hint">Para todos os exercícios desta rotina sem descanso próprio. Padrão: o do teu Perfil.</string>
     <string name="rest_use_default">Usar o padrão</string>
-    <string name="reorder">Reordenar</string>
-    <string name="reorder_done">Concluído</string>
+    <string name="move_named">Mover %1$s</string>
     <string name="move_up_named">Subir %1$s</string>
     <string name="move_down_named">Descer %1$s</string>
     <string name="same_muscle_as_before">%1$s · igual ao anterior</string>
+    <string name="per_side">Cada lado</string>
+    <string name="reps_left">Repetições · esquerda</string>
+    <string name="reps_right">Repetições · direita</string>
+    <string name="reps_sides">%1$d esq. + %2$d dir.</string>
+    <string name="target_per_side">%1$s por lado</string>
+    <string name="rest_short">Descanso %1$s</string>
+    <string name="rest_short_default">Descanso padrão</string>
+    <string name="remove_from_routine">Remover da rotina</string>
+    <string name="exercise_settings_named">Definições de %1$s</string>
+    <string name="record_line">Recorde: %1$s</string>
 </resources>

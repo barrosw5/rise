@@ -181,7 +181,9 @@ private fun OverviewRow(item: TemplateItem, sameMuscleAsPrevious: Boolean, onCli
 
     val parts = buildList {
         add(appString(R.string.overview_sets, sets))
-        add(if (timed) formatDuration(value) else appString(R.string.reps_count, value))
+        val target = if (timed) formatDuration(value) else appString(R.string.reps_count, value)
+        // "15 reps per side" for an exercise counted for each side
+        add(if (!timed && item.perSide) appString(R.string.target_per_side, target) else target)
         // Only weighted exercises have a weight, and only once it was done before
         item.lastWeightGrams?.takeIf { item.logType.hasWeight }?.let {
             add(appString(R.string.overview_weight, weightFieldText(it.toUInt()), Units.weight.code))

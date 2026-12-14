@@ -67,6 +67,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import uniffi.rise_core.LogType
 import uniffi.rise_core.SetEntry
+import uniffi.rise_core.SetType
 
 // The workout in progress, ONE exercise at a time. `viewModel` is a parameter so the exercise
 // picker can share it.
@@ -276,6 +277,19 @@ private fun recordParts(record: BrokenRecord): Triple<Int, String, String> = whe
     )
 }
 
+// The numbers of the best set of an exercise: "80 kg × 5", "20 reps", "1 min 30 s"
+private fun describeRecord(record: uniffi.rise_core.SetRecord, logType: LogType): String {
+    val weight = record.weightGrams
+    val reps = record.reps
+    return when (logType.recordKind) {
+        LogType.WEIGHT_REPS ->
+            if (weight != null && reps != null) "${weightFieldText(weight)} ${Units.weight.code} × $reps"
+            else formatWeight(record.value)
+        LogType.REPS_ONLY -> appString(R.string.reps_count, record.value.toInt())
+        else -> formatDuration(record.value.toInt())
+    }
+}
+
 // One line for a record, for example "Heaviest weight: 80 kg" (used by the workout summary)
 fun recordText(record: BrokenRecord): String =
     recordParts(record).let { (label, now) -> appString(label, now) }
@@ -454,7 +468,7 @@ private fun ActiveWorkout(
             exercises = exercises,
             current = position,
             // The open exercise is kept by id, so it stays open wherever it moves to
-            onMove = viewModel::moveExercise,
+            onReorder = viewModel::reorderExercises,
             onPick = { target ->
                 onOverviewChange(false)
                 if (target != position) {
@@ -522,9 +536,14 @@ private fun ExercisePage(
     // A set copied from an old workout and not done yet: it is the one in front of you
     val planned = item.sets.firstOrNull { !it.confirmed }
 
-    // The fields start with the planned set, or the last set of this workout, or what you did
-    // last time, so repeating a set is one tap. `remember(key)` resets them when that set changes.
-    val last = planned ?: item.sets.lastOrNull { it.confirmed } ?: item.lastTime.lastOrNull()
+    // The fields start with the planned set, or the set you just did (repeating it is one tap),
+    // or, for the first set, the first working set of the last time this exercise was done, in
+    // any workout. `remember(key)` resets the fields when that set changes.
+    val last = planned
+        ?: item.sets.lastOrNull { it.confirmed && it.setType == SetType.NORMAL }
+        ?: item.lastTime.firstOrNull { it.setType == SetType.NORMAL }
+        ?: item.sets.lastOrNull { it.confirmed }
+        ?: item.lastTime.lastOrNull()
     // With no history at all, the routine's target is the starting point: reps, or a time when
     // only the time counts. A time next to reps starts at 30 s.
     val logType = item.logType
@@ -534,6 +553,10 @@ private fun ExercisePage(
     var weight by remember(last?.id) { mutableStateOf(initialWeight(last)) }
     var reps by remember(last?.id) {
         mutableStateOf(initialReps(last).ifEmpty { firstReps })
+    }
+    // The right side, for an exercise counted per side (it starts like the left one)
+    var repsRight by remember(last?.id) {
+        mutableStateOf(initialRepsRight(last).ifEmpty { firstReps })
     }
     var seconds by remember(last?.id) {
         mutableStateOf(initialSeconds(last).ifEmpty { firstSeconds })
@@ -547,14 +570,15 @@ private fun ExercisePage(
     val run = if (timed) setRun?.takeIf { it.workoutExerciseId == item.id } else null
     val extraSeconds by viewModel.timedExtraSeconds.collectAsState()
 
-    // Saves the set in front of you: the planned one when there is one, otherwise a new set
-    val saveSet: (String, String, String) -> Unit = { w, r, s ->
+    // Saves the set in front of you: the planned one when there is one, otherwise a new set.
+    // The weight and reps come from the fields; only the time changes with a countdown.
+    val saveSet: (String) -> Unit = { s ->
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         if (planned != null && !warmUp) {
-            viewModel.completePlannedSet(planned.id, item.id, item.logType, w, r, s)
+            viewModel.completePlannedSet(planned.id, item.id, item.logType, item.perSide, weight, reps, repsRight, s)
         } else {
             // `done` here means it is a set on top of a complete exercise
-            viewModel.addSet(item.id, item.logType, w, r, s, warmUp, extra = done)
+            viewModel.addSet(item.id, item.logType, item.perSide, weight, reps, repsRight, s, warmUp, extra = done)
         }
         // Back to the complete state: another extra set is one more tap
         if (addingSet) onAddingSetChange(false)
@@ -621,6 +645,8 @@ private fun ExercisePage(
                     if (item.targetSets != null && item.targetValue != null) {
                         val goal = if (logType.targetIsSeconds) {
                             formatDuration(item.targetValue)
+                        } else if (item.perSide && logType.hasReps) {
+                            appString(R.string.target_per_side, item.targetValue.toString())
                         } else {
                             item.targetValue.toString()
                         }
@@ -639,9 +665,18 @@ private fun ExercisePage(
                 )
             }
 
+            // What this exercise was last time and its best ever, from any workout: the numbers
+            // belong to the exercise, not to the routine. Two quiet lines, no panel.
             if (item.lastTime.isNotEmpty()) {
                 Text(
                     appString(R.string.last_time, item.lastTime.joinToString(" | ") { describeSet(it) }),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            item.record?.let { record ->
+                Text(
+                    appString(R.string.record_line, describeRecord(record, logType)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -714,7 +749,7 @@ private fun ExercisePage(
                     }
                 }
                 if (logType.hasReps) {
-                    NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                    RepsFields(item.perSide, reps, repsRight, { reps = it }, { repsRight = it })
                 }
                 // Time is picked with two wheels (minutes and seconds) inside a ring. Once it
                 // starts, the wheels give way to the countdown and the ring empties.
@@ -761,9 +796,9 @@ private fun ExercisePage(
                         // With a countdown, the time to save is what was done on it (the weight
                         // and reps, if the exercise has them, are the ones in the fields)
                         if (run != null) {
-                            saveSet(weight, reps, viewModel.setTimerSecondsDone().toString())
+                            saveSet(viewModel.setTimerSecondsDone().toString())
                         } else {
-                            saveSet(weight, reps, seconds)
+                            saveSet(seconds)
                         }
                     },
                     icon = RiseIcons.Check,
@@ -798,7 +833,7 @@ private fun ExercisePage(
                 }
                 // The old way, for when the phone is not at hand: type in the time that was done
                 if (showFields && timed) {
-                    add(SmallAction(appString(R.string.set_timer_log_manual), { saveSet(weight, reps, seconds) }))
+                    add(SmallAction(appString(R.string.set_timer_log_manual), { saveSet(seconds) }))
                 }
             }
             // The row keeps its height even when it is empty, so the big button does not jump
@@ -824,10 +859,11 @@ private fun ExercisePage(
         EditSetDialog(
             set = set,
             logType = item.logType,
+            perSide = item.perSide,
             weightStep = weightStep,
-            onSave = { w, r, sec, warm ->
+            onSave = { w, r, rr, sec, warm ->
                 // The editor closes only after the change was saved
-                viewModel.updateSet(set.id, item.logType, w, r, sec, warm) { editing = null }
+                viewModel.updateSet(set.id, item.logType, item.perSide, w, r, rr, sec, warm) { editing = null }
             },
             onDelete = {
                 viewModel.deleteSet(set)

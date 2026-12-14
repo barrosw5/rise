@@ -299,6 +299,9 @@ pub struct TemplateExercise {
     // How the sets of this exercise are logged in this routine: the one the user chose, or
     // the exercise's own kind when they did not choose
     pub log_type: LogType,
+    // True when the reps are counted for each side (left and right), like a calf raise done
+    // one leg at a time. Only means something when the kind has reps.
+    pub per_side: bool,
 }
 
 // Recorded workout session
@@ -322,6 +325,8 @@ pub struct WorkoutExercise {
     pub notes: Option<String>,
     // How the sets of this entry are logged (copied from the routine, or the exercise's own kind)
     pub log_type: LogType,
+    // Reps counted for each side (copied from the routine)
+    pub per_side: bool,
 }
 
 // Single set entry logged in real-time
@@ -332,6 +337,9 @@ pub struct SetEntry {
     pub position: u32,
     pub set_type: SetType,
     pub value: SetValue,
+    // The reps of the right side, for a set counted per side: then the reps of `value` are the
+    // left side. None for a set counted together.
+    pub reps_right: Option<u32>,
     pub logged_at: i64,
     // False for a set copied from an old workout that the user did not confirm yet
     pub confirmed: bool,

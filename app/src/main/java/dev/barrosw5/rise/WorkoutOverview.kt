@@ -1,27 +1,28 @@
 package dev.barrosw5.rise
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import uniffi.rise_core.Muscle
 import androidx.compose.ui.Alignment
@@ -29,128 +30,112 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-// The whole workout on one sheet, used to jump between exercises: every exercise with how
-// many sets are done and what was logged, the one you are on highlighted. It only reads the
-// workout (the same state the exercise pages use), so the numbers are always the live ones.
-@OptIn(ExperimentalMaterial3Api::class)
+// The whole workout on one sheet, used to jump between exercises and to change their order:
+// every exercise with how many sets are done and what was logged, the one you are on
+// highlighted. Tap a card to go to it; drag it by its six dots to move it (like the routines).
+// It only reads the workout (the same state the exercise pages use), so the numbers are always
+// the live ones.
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun WorkoutOverviewSheet(
     workoutName: String,
     exercises: List<WorkoutExerciseItem>,
     // Position of the exercise that is open
     current: Int,
-    // Moves the exercise with this entry id one place up (true) or down
-    onMove: (Long, Boolean) -> Unit,
+    // The exercises in their new order, after one was dropped in another place
+    onReorder: (List<WorkoutExerciseItem>) -> Unit,
     // Called with the position of the exercise that was tapped
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    // While reordering, each row has up and down arrows and a tap no longer jumps to it. A mode
-    // with buttons instead of dragging: a drag inside a bottom sheet fights the sheet's own
-    // drag-to-close, and arrows are also easier with a screen reader.
-    var reordering by rememberSaveable { mutableStateOf(false) }
+    // While a card is held, the sheet must not follow the finger down and close
+    var dragging by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // Open all the way at once: this is a list to scan, not a peek
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetGesturesEnabled = !dragging,
         containerColor = colors.background,
         contentColor = colors.onBackground
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = ScreenPadding),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    workoutName,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    appString(R.string.overview_done_count, exercises.count { it.isDone() }, exercises.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant
-                )
-            }
-            if (exercises.size > 1) {
-                TextAction(
-                    appString(if (reordering) R.string.reorder_done else R.string.reorder),
-                    onClick = { reordering = !reordering }
-                )
-            }
+        Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
+            Text(
+                workoutName,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                appString(R.string.overview_done_count, exercises.count { it.isDone() }, exercises.size),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant
+            )
         }
         Spacer(Modifier.height(12.dp))
 
-        // Opens with the exercise you are on in view (one above it, so you see where you are)
-        val listState = rememberLazyListState(
-            initialFirstVisibleItemIndex = (current - 1).coerceAtLeast(0)
-        )
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f, fill = false),
-            contentPadding = PaddingValues(
-                start = ScreenPadding, end = ScreenPadding, bottom = 16.dp
-            ),
+        // A plain scrolling column (not a lazy list): the drag measures every card, and a
+        // workout has few exercises. It opens with the one you are on in view (one above it,
+        // so you see where you are).
+        val inView = remember { BringIntoViewRequester() }
+        val firstShown = exercises.getOrNull((current - 1).coerceAtLeast(0))?.id
+        LaunchedEffect(Unit) { inView.bringIntoView() }
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(start = ScreenPadding, end = ScreenPadding, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            itemsIndexed(exercises, key = { _, item -> item.id }) { position, item ->
+            ReorderableColumn(
+                items = exercises,
+                key = { it.id },
+                onReorder = onReorder,
+                gap = 8.dp,
+                label = { it.name },
+                onDragging = { dragging = it }
+            ) { item, handle ->
+                val position = exercises.indexOfFirst { it.id == item.id }
                 // The main muscle, marked when it is the same as the exercise just before it
                 val previousMuscle = exercises.getOrNull(position - 1)?.primaryMuscle
-                Row(
-                    // Rows slide to their new place instead of jumping
-                    modifier = Modifier.animateItem(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        OverviewRow(
-                            item,
-                            isCurrent = position == current,
-                            sameMuscleAsPrevious = item.primaryMuscle != null && item.primaryMuscle == previousMuscle,
-                            onClick = if (reordering) null else ({ onPick(position) })
-                        )
-                    }
-                    if (reordering) {
-                        Column {
-                            IconAction(
-                                RiseIcons.ChevronUp, appString(R.string.move_up_named, item.name),
-                                onClick = { onMove(item.id, true) },
-                                enabled = position > 0
-                            )
-                            IconAction(
-                                RiseIcons.ChevronDown, appString(R.string.move_down_named, item.name),
-                                onClick = { onMove(item.id, false) },
-                                enabled = position < exercises.lastIndex
-                            )
-                        }
-                    }
-                }
+                OverviewRow(
+                    item,
+                    handle = handle,
+                    isCurrent = position == current,
+                    sameMuscleAsPrevious = item.primaryMuscle != null && item.primaryMuscle == previousMuscle,
+                    onClick = { onPick(position) },
+                    modifier = if (item.id == firstShown) Modifier.bringIntoViewRequester(inView) else Modifier
+                )
             }
         }
     }
 }
 
-// One exercise: picture, name, main muscle, "2 of 3 sets" and the sets that were logged.
-// `onClick` is null while reordering.
+// One exercise: the handle to drag it, picture, name, main muscle, "2 of 3 sets" and the sets
+// that were logged
 @Composable
 private fun OverviewRow(
     item: WorkoutExerciseItem,
+    handle: Modifier,
     isCurrent: Boolean,
     sameMuscleAsPrevious: Boolean,
-    onClick: (() -> Unit)?
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val done = item.isDone()
     val logged = item.sets.filter { it.confirmed }
-    Panel(onClick = onClick, highlighted = isCurrent, padding = 12.dp) {
+    Panel(modifier = modifier, onClick = onClick, highlighted = isCurrent, padding = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            DragHandle(handle)
             ExerciseThumb(item.imagePath, size = 48.dp)
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(

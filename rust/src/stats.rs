@@ -1,4 +1,4 @@
-use crate::db::{RiseStore, StoreError, get_exercise, get_log_type};
+use crate::db::{COUNTED_REPS_SQL, RiseStore, StoreError, get_exercise, get_log_type};
 use crate::model::Muscle;
 use crate::progress::{
     BrokenRecord, ExerciseRecords, PerformedSet, SessionSummary, broken_records, records, sessions,
@@ -200,15 +200,17 @@ fn performed_sets_except(
     exercise_id: &str,
     except_set_id: Option<i64>,
 ) -> Result<Vec<PerformedSet>, rusqlite::Error> {
-    let mut stmt = conn.prepare(
-        "SELECT w.id, w.started_at, s.set_type, s.weight_grams, s.reps, s.duration_seconds
+    // A set counted per side counts as its weaker side (see COUNTED_REPS_SQL)
+    let mut stmt = conn.prepare(&format!(
+        "SELECT w.id, w.started_at, s.set_type, s.weight_grams, {COUNTED_REPS_SQL},
+                s.duration_seconds
          FROM set_entry s
          JOIN workout_exercise we ON we.id = s.workout_exercise_id
          JOIN workout w ON w.id = we.workout_id
          WHERE we.exercise_id = ?1 AND s.confirmed = 1
            AND (?2 IS NULL OR s.id != ?2)
-         ORDER BY w.started_at, w.id, we.position, s.position, s.id;",
-    )?;
+         ORDER BY w.started_at, w.id, we.position, s.position, s.id;"
+    ))?;
     stmt.query_map(params![exercise_id, except_set_id], |row| {
         Ok(PerformedSet {
             workout_id: row.get(0)?,
@@ -297,7 +299,7 @@ impl RiseStore {
 
         // Their working sets: workout, weight, reps
         let mut stmt = conn.prepare(&format!(
-            "SELECT w.id, s.weight_grams, s.reps
+            "SELECT w.id, s.weight_grams, {COUNTED_REPS_SQL}
              FROM set_entry s
              JOIN workout_exercise we ON we.id = s.workout_exercise_id
              JOIN workout w ON w.id = we.workout_id
@@ -436,7 +438,7 @@ mod tests {
                 .add_workout_exercise(id, exercise.to_string())
                 .expect("exercise");
             let set = store
-                .add_set(we, *set_type, reps(10), start + 10)
+                .add_set(we, *set_type, reps(10), None, start + 10)
                 .expect("set");
             if !confirmed {
                 // Make it look like a copied, never confirmed set
@@ -552,7 +554,7 @@ mod tests {
                     reps: *r,
                 };
                 store
-                    .add_set(we, SetType::Normal, value, start + 10)
+                    .add_set(we, SetType::Normal, value, None, start + 10)
                     .expect("set")
             })
             .collect();
@@ -678,6 +680,7 @@ mod tests {
                     weight_grams: 200_000,
                     reps: 5,
                 },
+                None,
                 100_010,
             )
             .expect("warm-up");

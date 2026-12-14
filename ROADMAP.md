@@ -660,3 +660,12 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] Home: the week (calendar) comes first, then the favourites, the history and the rest
 - [x] Test that a database of 1.2.0 (routines, finished and running workouts) opens with all its data
 - [x] Version 1.3.0 (`versionCode` 11)
+
+### Version 1.4.0 (from feedback)
+
+- [x] Everything that can be put in order (routines, the exercises of a routine, the exercises of a running workout) is ordered the same way: drag the card by the six dots on its left. No arrows and no "Reorder" mode; a screen reader gets "Move up" and "Move down" as actions of the handle. `ReorderableColumn` and `DragHandle` in `Reorder.kt`. Rust: `reorder_template_exercises` and `reorder_workout_exercises` take the whole list in its new order, in one transaction, and refuse a list with ids missing, extra or repeated. The rule is in `CLAUDE.md`
+- [x] The card of each exercise in the routine editor is light: only the handle, the exercise (tap to see its details) and an arrow. One line sums the plan up ("3 × 10 · Default rest"); the arrow opens its settings (what to log, sets, reps or time, rest) and "Remove from routine" sits at the end of them
+- [x] Reps per side: an exercise with reps can be counted "Each side" (chosen in the routine, like the kind, and copied to the workout). The workout shows two fields, left and right; the right one follows the left one until it is changed. The set reads "15 left + 14 right". For records, 1RM and volume, a set per side counts as its weaker side (`COUNTED_REPS_SQL`). Migration 007: `per_side` in `template_exercise` and `workout_exercise`, `reps_right` in `set_entry` (`reps` keeps the left side). Kept in backups and shared routines
+- [x] The numbers belong to the exercise, not to the workout: "Last time" comes from the last time the exercise was really done, in any workout (a workout where it was skipped no longer hides the one before). The exercise page also shows its record. The fields start with the same set of last time (set 2 with set 2), and "Repeat" plans the last numbers of each exercise instead of the ones of that old workout
+- [x] Tests: a 1.3.0 database opens with all its data, reorder by list, reps per side (rules, editing, backup), "last time" with a skipped workout and repeat with the last numbers
+- [x] Version 1.4.0 (`versionCode` 12)
