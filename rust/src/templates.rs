@@ -39,7 +39,23 @@ fn row_to_template_exercise(row: &rusqlite::Row) -> Result<TemplateExercise, rus
         target_sets: row.get("target_sets")?,
         target_value: row.get("target_value")?,
         rest_seconds: row.get("rest_seconds")?,
+        per_side: row.get("per_side")?,
     })
+}
+
+// Checks that `ids` is exactly the list of rows of one parent (every id once, none missing,
+// none from another parent). `existing` are the ids the parent really has.
+fn check_full_order(ids: &[i64], existing: &[i64], what: &str) -> Result<(), StoreError> {
+    let mut given = ids.to_vec();
+    given.sort_unstable();
+    let mut real = existing.to_vec();
+    real.sort_unstable();
+    if given != real {
+        return Err(validation(&format!(
+            "the new order must have every {what} once"
+        )));
+    }
+    Ok(())
 }
 
 fn validation(message: &str) -> StoreError {
@@ -170,7 +186,7 @@ impl RiseStore {
         let conn = self.lock()?;
         let mut stmt = conn.prepare(
             "SELECT te.id, te.template_id, te.exercise_id, te.position, te.target_sets,
-                    te.target_value, te.rest_seconds,
+                    te.target_value, te.rest_seconds, te.per_side,
                     COALESCE(te.log_type, e.log_type) AS log_type
              FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
              WHERE te.template_id = ?1
@@ -234,6 +250,104 @@ impl RiseStore {
                 params![default_target(log_type), item_id],
             )?;
         }
+        // Without reps there is nothing to count per side
+        if !log_type_parts(log_type).reps {
+            conn.execute(
+                "UPDATE template_exercise SET per_side = 0 WHERE id = ?1;",
+                [item_id],
+            )?;
+        }
+        Ok(())
+    }
+
+    // Chooses whether the reps of this exercise of the routine are counted for each side (left
+    // and right) or together. Only an exercise logged with reps can count them per side.
+    pub fn set_template_exercise_per_side(
+        &self,
+        item_id: i64,
+        per_side: bool,
+    ) -> Result<(), StoreError> {
+        let conn = self.lock()?;
+        let current: Option<String> = conn
+            .query_row(
+                "SELECT COALESCE(te.log_type, e.log_type)
+                 FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
+                 WHERE te.id = ?1;",
+                [item_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(current) = current else {
+            return Err(validation("template exercise not found"));
+        };
+        if per_side && !log_type_parts(parse_log_type(&current)?).reps {
+            return Err(validation("only reps can be counted per side"));
+        }
+        conn.execute(
+            "UPDATE template_exercise SET per_side = ?1 WHERE id = ?2;",
+            params![per_side, item_id],
+        )?;
+        Ok(())
+    }
+
+    // Saves the order of the exercises of a routine as the user arranged them (by dragging):
+    // `ids` is the whole list in the new order. Nothing changes if an id is missing, repeated
+    // or from another routine.
+    pub fn reorder_template_exercises(
+        &self,
+        template_id: i64,
+        ids: Vec<i64>,
+    ) -> Result<(), StoreError> {
+        let mut conn = self.lock()?;
+        let tx = conn.transaction()?;
+        let existing: Vec<i64> = {
+            let mut stmt =
+                tx.prepare("SELECT id FROM template_exercise WHERE template_id = ?1;")?;
+            stmt.query_map([template_id], |row| row.get(0))?
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        check_full_order(&ids, &existing, "exercise of the routine")?;
+        for (position, id) in ids.iter().enumerate() {
+            tx.execute(
+                "UPDATE template_exercise SET position = ?1 WHERE id = ?2;",
+                params![position as i64, id],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    // The same for a RUNNING workout (only this workout changes; the routine keeps its order)
+    pub fn reorder_workout_exercises(
+        &self,
+        workout_id: i64,
+        ids: Vec<i64>,
+    ) -> Result<(), StoreError> {
+        let mut conn = self.lock()?;
+        let tx = conn.transaction()?;
+        let finished_at: Option<Option<i64>> = tx
+            .query_row(
+                "SELECT finished_at FROM workout WHERE id = ?1;",
+                [workout_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if !matches!(finished_at, Some(None)) {
+            return Err(validation("workout not found or already finished"));
+        }
+        let existing: Vec<i64> = {
+            let mut stmt = tx.prepare("SELECT id FROM workout_exercise WHERE workout_id = ?1;")?;
+            stmt.query_map([workout_id], |row| row.get(0))?
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        check_full_order(&ids, &existing, "exercise of the workout")?;
+        for (position, id) in ids.iter().enumerate() {
+            tx.execute(
+                "UPDATE workout_exercise SET position = ?1 WHERE id = ?2;",
+                params![position as i64, id],
+            )?;
+        }
+        tx.commit()?;
         Ok(())
     }
 
@@ -365,8 +479,8 @@ impl RiseStore {
         )?;
         let workout_id = tx.last_insert_rowid();
         tx.execute(
-            "INSERT INTO workout_exercise (workout_id, exercise_id, position, log_type)
-             SELECT ?1, exercise_id, position, log_type FROM template_exercise
+            "INSERT INTO workout_exercise (workout_id, exercise_id, position, log_type, per_side)
+             SELECT ?1, exercise_id, position, log_type, per_side FROM template_exercise
              WHERE template_id = ?2 ORDER BY position;",
             params![workout_id, template_id],
         )?;
@@ -428,33 +542,49 @@ impl RiseStore {
 
         // Read the old exercises first, then write: a statement cannot stay open while
         // we insert with the same transaction.
-        let old_exercises: Vec<(i64, String, u32, Option<String>)> = {
+        #[allow(clippy::type_complexity)]
+        let old_exercises: Vec<(i64, String, u32, Option<String>, String, bool)> = {
             let mut stmt = tx.prepare(
-                "SELECT id, exercise_id, position, log_type FROM workout_exercise
-                 WHERE workout_id = ?1 ORDER BY position;",
+                "SELECT we.id, we.exercise_id, we.position, we.log_type,
+                        COALESCE(we.log_type, e.log_type), we.per_side
+                 FROM workout_exercise we JOIN exercise e ON e.id = we.exercise_id
+                 WHERE we.workout_id = ?1 ORDER BY we.position, we.id;",
             )?;
             stmt.query_map([source_id], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                ))
             })?
             .collect::<Result<Vec<_>, _>>()?
         };
 
-        for (old_id, exercise_id, position, log_type) in old_exercises {
+        for (old_id, exercise_id, position, log_type, effective_type, per_side) in old_exercises {
             tx.execute(
-                "INSERT INTO workout_exercise (workout_id, exercise_id, position, log_type)
-                 VALUES (?1, ?2, ?3, ?4);",
-                params![new_workout_id, exercise_id, position, log_type],
+                "INSERT INTO workout_exercise (workout_id, exercise_id, position, log_type, per_side)
+                 VALUES (?1, ?2, ?3, ?4, ?5);",
+                params![new_workout_id, exercise_id, position, log_type, per_side],
             )?;
             let new_id = tx.last_insert_rowid();
+            // The planned sets are the LAST ones done of this exercise (logged the same way),
+            // in any workout, not only the ones of the workout being repeated: the numbers
+            // belong to the exercise. The repeated workout is the fallback.
+            let from =
+                latest_entry_with_sets(&tx, &exercise_id, Some(&effective_type))?.unwrap_or(old_id);
             tx.execute(
                 "INSERT INTO set_entry (
                      workout_exercise_id, position, set_type,
-                     weight_grams, reps, duration_seconds, logged_at, confirmed
+                     weight_grams, reps, duration_seconds, reps_right, logged_at, confirmed
                  )
-                 SELECT ?1, position, set_type, weight_grams, reps, duration_seconds, ?2, 0
+                 SELECT ?1, position, set_type, weight_grams, reps, duration_seconds,
+                        CASE WHEN ?4 THEN reps_right END, ?2, 0
                  FROM set_entry WHERE workout_exercise_id = ?3 AND confirmed = 1
-                 ORDER BY position;",
-                params![new_id, started_at, old_id],
+                 ORDER BY position, id;",
+                params![new_id, started_at, from, per_side],
             )?;
         }
 
@@ -616,30 +746,52 @@ impl RiseStore {
         Ok(())
     }
 
-    // The confirmed sets of this exercise in the most recent FINISHED workout that had it.
+    // The confirmed sets of this exercise the last time it was really done: the most recent
+    // FINISHED workout where it has at least one confirmed set, whatever routine that workout
+    // came from. A workout where it was added but skipped does not hide the one before.
     // Empty when you never did it. Used for "last time you did ..." and to pre-fill.
     pub fn last_performance(&self, exercise_id: String) -> Result<Vec<SetEntry>, StoreError> {
         let conn = self.lock()?;
+        let Some(entry) = latest_entry_with_sets(&conn, &exercise_id, None)? else {
+            return Ok(Vec::new());
+        };
         let mut stmt = conn.prepare(
-            "SELECT s.id, s.workout_exercise_id, s.position, s.set_type,
-                    s.weight_grams, s.reps, s.duration_seconds, s.logged_at, s.confirmed
-             FROM set_entry s
-             JOIN workout_exercise we ON we.id = s.workout_exercise_id
-             WHERE we.exercise_id = ?1
-               AND s.confirmed = 1
-               AND we.workout_id = (
-                   SELECT w.id FROM workout w
-                   JOIN workout_exercise we2 ON we2.workout_id = w.id
-                   WHERE we2.exercise_id = ?1 AND w.finished_at IS NOT NULL
-                   ORDER BY w.finished_at DESC, w.id DESC LIMIT 1
-               )
-             ORDER BY s.position ASC, s.id ASC;",
+            "SELECT id, workout_exercise_id, position, set_type,
+                    weight_grams, reps, duration_seconds, reps_right, logged_at, confirmed
+             FROM set_entry
+             WHERE workout_exercise_id = ?1 AND confirmed = 1
+             ORDER BY position ASC, id ASC;",
         )?;
         let sets = stmt
-            .query_map([exercise_id], row_to_set_entry)?
+            .query_map([entry], row_to_set_entry)?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(sets)
     }
+}
+
+// The entry (workout_exercise id) where this exercise was last really done: the most recent
+// finished workout in which it has a confirmed set. With `log_type`, only an entry logged that
+// way counts (its sets must fit the entry they are copied to).
+fn latest_entry_with_sets(
+    conn: &rusqlite::Connection,
+    exercise_id: &str,
+    log_type: Option<&str>,
+) -> Result<Option<i64>, rusqlite::Error> {
+    conn.query_row(
+        "SELECT we.id FROM workout_exercise we
+         JOIN workout w ON w.id = we.workout_id
+         JOIN exercise e ON e.id = we.exercise_id
+         WHERE we.exercise_id = ?1 AND w.finished_at IS NOT NULL
+           AND (?2 IS NULL OR COALESCE(we.log_type, e.log_type) = ?2)
+           AND EXISTS (
+               SELECT 1 FROM set_entry s
+               WHERE s.workout_exercise_id = we.id AND s.confirmed = 1
+           )
+         ORDER BY w.finished_at DESC, w.id DESC, we.position DESC, we.id DESC LIMIT 1;",
+        params![exercise_id, log_type],
+        |row| row.get(0),
+    )
+    .optional()
 }
 
 #[cfg(test)]
@@ -667,7 +819,13 @@ mod tests {
             .add_workout_exercise(workout_id, DEADLIFT.to_string())
             .expect("should add");
         store
-            .add_set(we, SetType::Normal, weight_reps(100, 5), started_at + 10)
+            .add_set(
+                we,
+                SetType::Normal,
+                weight_reps(100, 5),
+                None,
+                started_at + 10,
+            )
             .expect("should add set");
         store
             .finish_workout(workout_id, started_at + 100)
@@ -1032,7 +1190,7 @@ mod tests {
             .add_workout_exercise(workout, DEADLIFT.to_string())
             .expect("add");
         store
-            .add_set(entry, SetType::Normal, weight_reps(100, 5), 1_100)
+            .add_set(entry, SetType::Normal, weight_reps(100, 5), None, 1_100)
             .expect("set");
         (workout, entry)
     }
@@ -1236,7 +1394,7 @@ mod tests {
             duration_seconds: 40,
         };
         let set = store
-            .add_set(entry.id, SetType::Normal, value.clone(), 1_100)
+            .add_set(entry.id, SetType::Normal, value.clone(), None, 1_100)
             .expect("set");
         assert_eq!(store.list_sets(entry.id).expect("sets")[0].value, value);
         assert_eq!(store.list_sets(entry.id).expect("sets")[0].id, set);
@@ -1275,6 +1433,7 @@ mod tests {
                     reps: 5,
                     duration_seconds: 20,
                 },
+                None,
                 1_100,
             )
             .expect("set");
@@ -1357,7 +1516,7 @@ mod tests {
             .add_workout_exercise(running, DEADLIFT.to_string())
             .expect("add");
         store
-            .add_set(we, SetType::Normal, weight_reps(140, 1), 5_010)
+            .add_set(we, SetType::Normal, weight_reps(140, 1), None, 5_010)
             .expect("set");
 
         let last = store.last_performance(DEADLIFT.to_string()).expect("read");
@@ -1369,5 +1528,231 @@ mod tests {
                 .expect("read")
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_workout_where_the_exercise_was_skipped_does_not_hide_the_last_time() {
+        let store = RiseStore::open_in_memory().expect("open");
+        finished_workout(&store, 1_000);
+
+        // Another routine, later: the deadlift was in it but nothing was done
+        let later = store
+            .start_workout("Other".to_string(), None, 5_000)
+            .expect("start");
+        store
+            .add_workout_exercise(later, DEADLIFT.to_string())
+            .expect("add");
+        store.finish_workout(later, 5_100).expect("finish");
+
+        let last = store.last_performance(DEADLIFT.to_string()).expect("read");
+        assert_eq!(last.len(), 1);
+        assert_eq!(last[0].value, weight_reps(100, 5));
+    }
+
+    #[test]
+    fn repeating_a_workout_plans_the_last_numbers_of_each_exercise() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let old = finished_workout(&store, 1_000);
+        // Later, in another workout, the deadlift went up to 110 kg x 3
+        let other = store
+            .start_workout("Other".to_string(), None, 2_000)
+            .expect("start");
+        let we = store
+            .add_workout_exercise(other, DEADLIFT.to_string())
+            .expect("add");
+        store
+            .add_set(we, SetType::Normal, weight_reps(110, 3), None, 2_010)
+            .expect("set");
+        store.finish_workout(other, 2_100).expect("finish");
+
+        // Repeating the OLD workout plans what was done last, not what was done in it
+        let copy = store.copy_workout(old, 3_000).expect("copy");
+        let entry = store.list_workout_exercises(copy).expect("list")[0].id;
+        let planned = store.list_sets(entry).expect("sets");
+        assert_eq!(planned.len(), 1);
+        assert_eq!(planned[0].value, weight_reps(110, 3));
+        assert!(!planned[0].confirmed);
+    }
+
+    #[test]
+    fn exercises_of_a_routine_and_of_a_workout_are_reordered_by_a_whole_list() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let template = store
+            .create_template("Order".to_string(), None, 1)
+            .expect("create");
+        let a = store
+            .add_template_exercise(template, DEADLIFT.to_string())
+            .expect("a");
+        let b = store
+            .add_template_exercise(template, SIT_UP.to_string())
+            .expect("b");
+        let c = store
+            .add_template_exercise(template, "Plank".to_string())
+            .expect("c");
+
+        store
+            .reorder_template_exercises(template, vec![c, a, b])
+            .expect("reorder");
+        let ids: Vec<i64> = store
+            .list_template_exercises(template)
+            .expect("list")
+            .iter()
+            .map(|item| item.id)
+            .collect();
+        assert_eq!(ids, vec![c, a, b]);
+
+        // A missing, repeated or foreign id changes nothing
+        for bad in [vec![c, a], vec![c, a, a], vec![c, a, b, 999]] {
+            assert!(matches!(
+                store.reorder_template_exercises(template, bad),
+                Err(StoreError::Validation(_))
+            ));
+        }
+        let again: Vec<i64> = store
+            .list_template_exercises(template)
+            .expect("list")
+            .iter()
+            .map(|item| item.id)
+            .collect();
+        assert_eq!(again, vec![c, a, b]);
+
+        // The workout gets its own order; the routine keeps its own
+        let workout = store
+            .start_workout_from_template(template, 1_000)
+            .expect("start");
+        let entries: Vec<i64> = store
+            .list_workout_exercises(workout)
+            .expect("list")
+            .iter()
+            .map(|e| e.id)
+            .collect();
+        let reversed: Vec<i64> = entries.iter().rev().copied().collect();
+        store
+            .reorder_workout_exercises(workout, reversed.clone())
+            .expect("reorder workout");
+        let now: Vec<i64> = store
+            .list_workout_exercises(workout)
+            .expect("list")
+            .iter()
+            .map(|e| e.id)
+            .collect();
+        assert_eq!(now, reversed);
+        assert_eq!(
+            store.list_template_exercises(template).expect("list")[0].id,
+            c
+        );
+
+        // A finished workout keeps the order it was done in
+        store.finish_workout(workout, 2_000).expect("finish");
+        assert!(matches!(
+            store.reorder_workout_exercises(workout, entries),
+            Err(StoreError::Validation(_))
+        ));
+    }
+
+    #[test]
+    fn reps_per_side_are_chosen_in_the_routine_and_count_as_the_weaker_side() {
+        let store = RiseStore::open_in_memory().expect("open");
+        let template = store
+            .create_template("Calves".to_string(), None, 1)
+            .expect("create");
+        let item = store
+            .add_template_exercise(template, SIT_UP.to_string())
+            .expect("add");
+        let plank = store
+            .add_template_exercise(template, "Plank".to_string())
+            .expect("add");
+
+        // Only an exercise with reps can count them per side
+        assert!(matches!(
+            store.set_template_exercise_per_side(plank, true),
+            Err(StoreError::Validation(_))
+        ));
+        store
+            .set_template_exercise_per_side(item, true)
+            .expect("per side");
+        assert!(store.list_template_exercises(template).expect("list")[0].per_side);
+
+        // It reaches the workout, where a set has a left (the reps) and a right side
+        let workout = store
+            .start_workout_from_template(template, 1_000)
+            .expect("start");
+        let entry = store.list_workout_exercises(workout).expect("list")[0].clone();
+        assert!(entry.per_side);
+        let set = store
+            .add_set(
+                entry.id,
+                SetType::Normal,
+                SetValue::RepsOnly { reps: 15 },
+                Some(12),
+                1_100,
+            )
+            .expect("set");
+        assert_eq!(
+            store.list_sets(entry.id).expect("sets")[0].reps_right,
+            Some(12)
+        );
+
+        // A right side needs reps on the left too, and more than 0
+        assert!(matches!(
+            store.add_set(
+                entry.id,
+                SetType::Normal,
+                SetValue::RepsOnly { reps: 15 },
+                Some(0),
+                1_200
+            ),
+            Err(StoreError::Validation(_))
+        ));
+        assert!(matches!(
+            store.add_set(
+                entry.id,
+                SetType::Normal,
+                SetValue::Time {
+                    duration_seconds: 30
+                },
+                Some(10),
+                1_200
+            ),
+            Err(StoreError::Validation(_))
+        ));
+
+        // The rules count the weaker side: 12, not 15 and not 27
+        store.finish_workout(workout, 2_000).expect("finish");
+        let records = store
+            .exercise_progress(SIT_UP.to_string())
+            .expect("progress")
+            .records;
+        assert_eq!(records.most_reps.expect("record").value, 12);
+        // "Last time" keeps both sides, to fill in the next workout
+        let last = store.last_performance(SIT_UP.to_string()).expect("last");
+        assert_eq!(last[0].value, SetValue::RepsOnly { reps: 15 });
+        assert_eq!(last[0].reps_right, Some(12));
+
+        // Editing the set changes both sides
+        store
+            .update_set(
+                set,
+                SetType::Normal,
+                SetValue::RepsOnly { reps: 16 },
+                Some(16),
+            )
+            .expect("edit");
+        assert_eq!(
+            store
+                .exercise_progress(SIT_UP.to_string())
+                .expect("progress")
+                .records
+                .most_reps
+                .expect("record")
+                .value,
+            16
+        );
+
+        // Logging it by time only takes the sides away
+        store
+            .set_template_exercise_log_type(item, LogType::Time)
+            .expect("time");
+        assert!(!store.list_template_exercises(template).expect("list")[0].per_side);
     }
 }

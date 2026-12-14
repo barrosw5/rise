@@ -19,6 +19,12 @@ const MIGRATION_004: &str = include_str!("../migrations/004_exercise_progression
 const MIGRATION_005: &str = include_str!("../migrations/005_template_order.sql");
 // Runs once: when `template_exercise` has no `log_type` column yet (see `migrate`)
 const MIGRATION_006: &str = include_str!("../migrations/006_log_types_and_rest.sql");
+// Runs once: when `set_entry` has no `reps_right` column yet (see `migrate`)
+const MIGRATION_007: &str = include_str!("../migrations/007_reps_per_side.sql");
+
+// The reps a set counts for in the rules (records, 1RM, volume), for a set aliased `s`. A set
+// counted per side counts as its weaker side: a record needs both sides to reach it.
+pub(crate) const COUNTED_REPS_SQL: &str = "MIN(s.reps, COALESCE(s.reps_right, s.reps))";
 
 // Helper that opens a connection and configures it
 fn configure_connection(mut conn: Connection) -> Result<Connection, rusqlite::Error> {
@@ -78,6 +84,14 @@ COMMIT;"
     )?;
     if has_log_type == 0 {
         conn.execute_batch(&format!("BEGIN;\n{MIGRATION_006}\nCOMMIT;"))?;
+    }
+    let has_reps_right: u32 = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('set_entry') WHERE name = 'reps_right';",
+        [],
+        |row| row.get(0),
+    )?;
+    if has_reps_right == 0 {
+        conn.execute_batch(&format!("BEGIN;\n{MIGRATION_007}\nCOMMIT;"))?;
     }
 
     Ok(())
@@ -572,6 +586,7 @@ pub(crate) fn row_to_set_entry(row: &rusqlite::Row) -> Result<SetEntry, rusqlite
     let weight: Option<u32> = row.get("weight_grams")?;
     let reps: Option<u32> = row.get("reps")?;
     let duration: Option<u32> = row.get("duration_seconds")?;
+    let reps_right: Option<u32> = row.get("reps_right")?;
 
     let bad_row = |message: String| {
         rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, message.into())
@@ -590,6 +605,8 @@ pub(crate) fn row_to_set_entry(row: &rusqlite::Row) -> Result<SetEntry, rusqlite
         position: row.get("position")?,
         set_type,
         value,
+        // Only a set with reps can have a right side
+        reps_right: reps_right.filter(|_| reps.is_some()),
         logged_at: row.get("logged_at")?,
         confirmed: row.get("confirmed")?,
     })
@@ -694,11 +711,11 @@ pub fn list_workout_exercises(
     workout_id: i64,
 ) -> Result<Vec<WorkoutExercise>, rusqlite::Error> {
     let mut stmt = conn.prepare(
-        "SELECT we.id, we.workout_id, we.exercise_id, we.position, we.notes,
+        "SELECT we.id, we.workout_id, we.exercise_id, we.position, we.notes, we.per_side,
                 COALESCE(we.log_type, e.log_type) AS log_type
          FROM workout_exercise we JOIN exercise e ON e.id = we.exercise_id
          WHERE we.workout_id = ?1
-         ORDER BY we.position ASC;",
+         ORDER BY we.position ASC, we.id ASC;",
     )?;
 
     stmt.query_map([workout_id], |row| {
@@ -710,25 +727,29 @@ pub fn list_workout_exercises(
             exercise_id: row.get("exercise_id")?,
             position: row.get("position")?,
             notes: row.get("notes")?,
+            per_side: row.get("per_side")?,
         })
     })?
     .collect()
 }
 
+// `reps_right`: the reps of the right side, for a set counted per side (then the reps of the
+// value are the left side). None for a set counted together.
 pub fn add_set(
     conn: &Connection,
     workout_exercise_id: i64,
     set_type: SetType,
     value: &SetValue,
+    reps_right: Option<u32>,
     logged_at: i64,
 ) -> Result<i64, rusqlite::Error> {
     let (weight, reps, duration) = set_value_to_columns(value);
     conn.execute(
         "INSERT INTO set_entry (
              workout_exercise_id, position, set_type,
-             weight_grams, reps, duration_seconds, logged_at
+             weight_grams, reps, duration_seconds, reps_right, logged_at
          )
-         SELECT ?1, COALESCE(MAX(position), -1) + 1, ?2, ?3, ?4, ?5, ?6
+         SELECT ?1, COALESCE(MAX(position), -1) + 1, ?2, ?3, ?4, ?5, ?6, ?7
          FROM set_entry WHERE workout_exercise_id = ?1;",
         rusqlite::params![
             workout_exercise_id,
@@ -736,10 +757,17 @@ pub fn add_set(
             weight,
             reps,
             duration,
+            reps_right,
             logged_at
         ],
     )?;
     Ok(conn.last_insert_rowid())
+}
+
+// A set is valid when its value is, and a right side comes only with reps (more than 0) on
+// the left side too
+pub fn validate_set(value: &SetValue, reps_right: Option<u32>) -> bool {
+    validate_set_value(value) && reps_right.is_none_or(|right| right > 0 && value.reps().is_some())
 }
 
 // Puts a deleted set back with the SAME position and time (used by "undo").
@@ -749,8 +777,8 @@ pub fn restore_set(conn: &Connection, set: &SetEntry) -> Result<i64, rusqlite::E
     conn.execute(
         "INSERT INTO set_entry (
              workout_exercise_id, position, set_type,
-             weight_grams, reps, duration_seconds, logged_at, confirmed
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
+             weight_grams, reps, duration_seconds, reps_right, logged_at, confirmed
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9);",
         rusqlite::params![
             set.workout_exercise_id,
             set.position,
@@ -758,6 +786,7 @@ pub fn restore_set(conn: &Connection, set: &SetEntry) -> Result<i64, rusqlite::E
             weight,
             reps,
             duration,
+            set.reps_right,
             set.logged_at,
             set.confirmed
         ],
@@ -771,13 +800,21 @@ pub fn update_set(
     set_id: i64,
     set_type: SetType,
     value: &SetValue,
+    reps_right: Option<u32>,
 ) -> Result<usize, rusqlite::Error> {
     let (weight, reps, duration) = set_value_to_columns(value);
     conn.execute(
         "UPDATE set_entry
-         SET set_type = ?1, weight_grams = ?2, reps = ?3, duration_seconds = ?4
-         WHERE id = ?5;",
-        rusqlite::params![set_type_to_str(set_type), weight, reps, duration, set_id],
+         SET set_type = ?1, weight_grams = ?2, reps = ?3, duration_seconds = ?4, reps_right = ?5
+         WHERE id = ?6;",
+        rusqlite::params![
+            set_type_to_str(set_type),
+            weight,
+            reps,
+            duration,
+            reps_right,
+            set_id
+        ],
     )
 }
 
@@ -792,7 +829,7 @@ pub fn list_sets(
 ) -> Result<Vec<SetEntry>, rusqlite::Error> {
     let mut stmt = conn.prepare(
         "SELECT id, workout_exercise_id, position, set_type,
-                weight_grams, reps, duration_seconds, logged_at, confirmed
+                weight_grams, reps, duration_seconds, reps_right, logged_at, confirmed
          FROM set_entry WHERE workout_exercise_id = ?1
          ORDER BY position ASC, id ASC;",
     )?;
@@ -1115,15 +1152,17 @@ impl RiseStore {
         Ok(list_workout_exercises(&conn, workout_id)?)
     }
 
-    // Saves one set immediately; returns the set id
+    // Saves one set immediately; returns the set id. `reps_right`: the right side of a set
+    // counted per side (the reps of `value` are the left side), None otherwise.
     pub fn add_set(
         &self,
         workout_exercise_id: i64,
         set_type: SetType,
         value: SetValue,
+        reps_right: Option<u32>,
         logged_at: i64,
     ) -> Result<i64, StoreError> {
-        if !validate_set_value(&value) {
+        if !validate_set(&value, reps_right) {
             return Err(StoreError::Validation("invalid set values".to_string()));
         }
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
@@ -1132,6 +1171,7 @@ impl RiseStore {
             workout_exercise_id,
             set_type,
             &value,
+            reps_right,
             logged_at,
         )?)
     }
@@ -1141,12 +1181,13 @@ impl RiseStore {
         set_id: i64,
         set_type: SetType,
         value: SetValue,
+        reps_right: Option<u32>,
     ) -> Result<(), StoreError> {
-        if !validate_set_value(&value) {
+        if !validate_set(&value, reps_right) {
             return Err(StoreError::Validation("invalid set values".to_string()));
         }
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
-        if update_set(&conn, set_id, set_type, &value)? == 0 {
+        if update_set(&conn, set_id, set_type, &value, reps_right)? == 0 {
             return Err(StoreError::Validation("set not found".to_string()));
         }
         Ok(())
@@ -1154,7 +1195,7 @@ impl RiseStore {
 
     // Undo of delete_set: inserts the set again in its old position
     pub fn restore_set(&self, set: SetEntry) -> Result<i64, StoreError> {
-        if !validate_set_value(&set.value) {
+        if !validate_set(&set.value, set.reps_right) {
             return Err(StoreError::Validation("invalid set values".to_string()));
         }
         let conn = self.conn.lock().map_err(|_| StoreError::LockPoisoned)?;
@@ -1384,6 +1425,7 @@ mod tests {
                     weight_grams: 105_000,
                     reps: 5,
                 },
+                None,
                 310,
             )
             .expect("set in the running workout");
@@ -1406,6 +1448,93 @@ mod tests {
         assert_eq!(
             again.list_template_exercises(1).expect("items")[1].rest_seconds,
             Some(120)
+        );
+        drop(again);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_database_of_version_1_3_0_opens_with_all_its_data() {
+        let path = std::env::temp_dir().join(format!("rise_upgrade_13_{}.db", std::process::id()));
+        let path_text = path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&path);
+
+        {
+            // The database exactly as 1.3.0 builds it (no 007)
+            let conn = Connection::open(&path).expect("open");
+            conn.execute_batch("PRAGMA foreign_keys = ON;")
+                .expect("pragma");
+            for migration in [
+                MIGRATION_001,
+                MIGRATION_002,
+                MIGRATION_003,
+                MIGRATION_004,
+                MIGRATION_005,
+                MIGRATION_006,
+            ] {
+                conn.execute_batch(migration).expect("migration");
+            }
+            conn.execute_batch(
+                "PRAGMA user_version = 4;
+                 INSERT INTO exercise (id, name, category, level, primary_muscles,
+                                       secondary_muscles, instructions, images, log_type)
+                 VALUES ('Standing_Calf_Raises', 'Standing Calf Raises', 'strength', 'beginner',
+                         '[\"calves\"]', '[]', '[]', '[]', 'WeightReps');
+                 INSERT INTO template (id, name, created_at, rest_seconds) VALUES (1, 'Legs', 1, 60);
+                 INSERT INTO template_exercise
+                     (template_id, exercise_id, position, target_sets, target_value, log_type)
+                 VALUES (1, 'Standing_Calf_Raises', 0, 3, 15, 'RepsOnly');
+                 INSERT INTO workout (id, template_id, name, started_at, finished_at)
+                 VALUES (1, 1, 'Legs', 100, 200);
+                 INSERT INTO workout_exercise (id, workout_id, exercise_id, position, log_type)
+                 VALUES (1, 1, 'Standing_Calf_Raises', 0, 'RepsOnly');
+                 INSERT INTO set_entry (workout_exercise_id, position, set_type, reps, logged_at)
+                 VALUES (1, 0, 'Normal', 30, 150);",
+            )
+            .expect("1.3.0 data");
+        }
+
+        let store = RiseStore::open(path_text.clone()).expect("1.4.0 opens it");
+
+        // Nothing is counted per side until the user chooses it; the old set is unchanged
+        let items = store.list_template_exercises(1).expect("items");
+        assert_eq!(items[0].log_type, LogType::RepsOnly);
+        assert!(!items[0].per_side);
+        assert!(!store.list_workout_exercises(1).expect("list")[0].per_side);
+        let old = &store.list_sets(1).expect("sets")[0];
+        assert_eq!(old.value, SetValue::RepsOnly { reps: 30 });
+        assert_eq!(old.reps_right, None);
+
+        // Choosing it in the routine reaches the next workout, which logs both sides
+        store
+            .set_template_exercise_per_side(items[0].id, true)
+            .expect("per side");
+        let workout = store.start_workout_from_template(1, 300).expect("start");
+        let entry = &store.list_workout_exercises(workout).expect("list")[0];
+        assert!(entry.per_side);
+        store
+            .add_set(
+                entry.id,
+                SetType::Normal,
+                SetValue::RepsOnly { reps: 15 },
+                Some(14),
+                310,
+            )
+            .expect("set per side");
+        assert_eq!(
+            store.list_sets(entry.id).expect("sets")[0].reps_right,
+            Some(14)
+        );
+
+        // A backup keeps the sides, and opening again does not run 007 twice
+        let backup = store.export_backup(400).expect("export");
+        store.import_backup(backup).expect("import");
+        drop(store);
+        let again = RiseStore::open(path_text).expect("reopen");
+        assert!(again.list_template_exercises(1).expect("items")[0].per_side);
+        assert_eq!(
+            again.list_sets(entry.id).expect("sets")[0].reps_right,
+            Some(14)
         );
         drop(again);
         let _ = std::fs::remove_file(&path);
@@ -1766,8 +1895,10 @@ mod tests {
             weight_grams: 20_000,
             reps: 10,
         };
-        let set_a = add_set(&conn, we_curl, SetType::WarmUp, &value, 1_010).expect("should add");
-        let set_b = add_set(&conn, we_curl, SetType::Normal, &value, 1_020).expect("should add");
+        let set_a =
+            add_set(&conn, we_curl, SetType::WarmUp, &value, None, 1_010).expect("should add");
+        let set_b =
+            add_set(&conn, we_curl, SetType::Normal, &value, None, 1_020).expect("should add");
         let sets = list_sets(&conn, we_curl).expect("should list");
         assert_eq!(sets.len(), 2);
         assert_eq!(sets[0].set_type, SetType::WarmUp);
@@ -1778,7 +1909,7 @@ mod tests {
             reps: 8,
         };
         assert_eq!(
-            update_set(&conn, set_b, SetType::Normal, &edited).expect("should update"),
+            update_set(&conn, set_b, SetType::Normal, &edited, None).expect("should update"),
             1
         );
         let sets = list_sets(&conn, we_curl).expect("should list");
@@ -1804,7 +1935,7 @@ mod tests {
         let hold = SetValue::Time {
             duration_seconds: 60,
         };
-        add_set(&conn, we_plank, SetType::Normal, &hold, 1_030).expect("should add");
+        add_set(&conn, we_plank, SetType::Normal, &hold, None, 1_030).expect("should add");
         assert_eq!(
             list_sets(&conn, we_plank).expect("should list")[0].value,
             hold
@@ -1883,7 +2014,7 @@ mod tests {
             reps: 0,
         };
         assert!(matches!(
-            store.add_set(we, SetType::Normal, bad, 1_010),
+            store.add_set(we, SetType::Normal, bad, None, 1_010),
             Err(StoreError::Validation(_))
         ));
 
@@ -1892,7 +2023,7 @@ mod tests {
             reps: 5,
         };
         let set_id = store
-            .add_set(we, SetType::Normal, good, 1_010)
+            .add_set(we, SetType::Normal, good, None, 1_010)
             .expect("should add set");
         store.delete_set(set_id).expect("should delete");
         assert!(matches!(
@@ -1933,7 +2064,7 @@ mod tests {
                 reps: 10,
             };
             store
-                .add_set(we_id, SetType::Normal, value, 1_010)
+                .add_set(we_id, SetType::Normal, value, None, 1_010)
                 .expect("should add set");
             (workout_id, we_id)
             // `store` is dropped here: the connection is closed

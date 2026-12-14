@@ -95,6 +95,14 @@ pub struct TemplateExerciseRow {
     // Added in 1.3.0: how the exercise is logged in this routine (None: its own kind)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub log_type: Option<LogType>,
+    // Added in 1.4.0: reps counted for each side
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub per_side: bool,
+}
+
+// For `skip_serializing_if`: a false flag is left out of the file, like a missing one
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -117,6 +125,9 @@ pub struct WorkoutExerciseRow {
     // Added in 1.3.0, like in TemplateExerciseRow
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub log_type: Option<LogType>,
+    // Added in 1.4.0, like in TemplateExerciseRow
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub per_side: bool,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -127,6 +138,9 @@ pub struct SetRow {
     pub weight_grams: Option<u32>,
     pub reps: Option<u32>,
     pub duration_seconds: Option<u32>,
+    // Added in 1.4.0: the right side of a set counted per side (`reps` is the left side)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reps_right: Option<u32>,
     pub logged_at: i64,
     pub confirmed: bool,
 }
@@ -259,7 +273,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
     let template_exercises = query_all(
         conn,
         "SELECT template_id, exercise_id, position, target_sets, rest_seconds, target_value,
-                log_type
+                log_type, per_side
          FROM template_exercise ORDER BY id;",
         |row| {
             Ok(TemplateExerciseRow {
@@ -270,6 +284,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
                 rest_seconds: row.get(4)?,
                 target_value: row.get(5)?,
                 log_type: parse_optional_enum(row.get(6)?)?,
+                per_side: row.get(7)?,
             })
         },
     )?;
@@ -291,7 +306,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
 
     let workout_exercises = query_all(
         conn,
-        "SELECT id, workout_id, exercise_id, position, notes, log_type
+        "SELECT id, workout_id, exercise_id, position, notes, log_type, per_side
          FROM workout_exercise ORDER BY id;",
         |row| {
             Ok(WorkoutExerciseRow {
@@ -301,6 +316,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
                 position: row.get(3)?,
                 notes: row.get(4)?,
                 log_type: parse_optional_enum(row.get(5)?)?,
+                per_side: row.get(6)?,
             })
         },
     )?;
@@ -308,7 +324,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
     let sets = query_all(
         conn,
         "SELECT workout_exercise_id, position, set_type, weight_grams, reps,
-                duration_seconds, logged_at, confirmed
+                duration_seconds, logged_at, confirmed, reps_right
          FROM set_entry ORDER BY id;",
         |row| {
             Ok(SetRow {
@@ -320,6 +336,7 @@ pub fn export(conn: &Connection, exported_at: i64) -> Result<Backup, BackupError
                 duration_seconds: row.get(5)?,
                 logged_at: row.get(6)?,
                 confirmed: row.get(7)?,
+                reps_right: row.get(8)?,
             })
         },
     )?;
@@ -517,6 +534,10 @@ pub fn validate(conn: &Connection, backup: &Backup) -> Result<(), BackupError> {
         if !has_reps && !has_time {
             return invalid("a set has neither repetitions nor time");
         }
+        // Same rule as validate_set: a right side needs reps on the left side, and both > 0
+        if set.reps_right.is_some_and(|right| right == 0 || !has_reps) {
+            return invalid("a set has a bad right side");
+        }
     }
 
     Ok(())
@@ -589,8 +610,8 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<(), BackupError> {
         tx.execute(
             "INSERT INTO template_exercise
                  (template_id, exercise_id, position, target_sets, rest_seconds, target_value,
-                  log_type)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
+                  log_type, per_side)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
             params![
                 t.template_id,
                 t.exercise_id,
@@ -598,7 +619,8 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<(), BackupError> {
                 t.target_sets,
                 t.rest_seconds,
                 t.target_value,
-                t.log_type.map(LogType::as_str)
+                t.log_type.map(LogType::as_str),
+                t.per_side
             ],
         )?;
     }
@@ -618,23 +640,25 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<(), BackupError> {
     }
     for w in &backup.workout_exercises {
         tx.execute(
-            "INSERT INTO workout_exercise (id, workout_id, exercise_id, position, notes, log_type)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6);",
+            "INSERT INTO workout_exercise
+                 (id, workout_id, exercise_id, position, notes, log_type, per_side)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
             params![
                 w.id,
                 w.workout_id,
                 w.exercise_id,
                 w.position,
                 w.notes,
-                w.log_type.map(LogType::as_str)
+                w.log_type.map(LogType::as_str),
+                w.per_side
             ],
         )?;
     }
     for s in &backup.sets {
         tx.execute(
             "INSERT INTO set_entry (workout_exercise_id, position, set_type, weight_grams,
-                                    reps, duration_seconds, logged_at, confirmed)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
+                                    reps, duration_seconds, logged_at, confirmed, reps_right)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9);",
             params![
                 s.workout_exercise_id,
                 s.position,
@@ -643,7 +667,8 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<(), BackupError> {
                 s.reps,
                 s.duration_seconds,
                 s.logged_at,
-                s.confirmed
+                s.confirmed,
+                s.reps_right
             ],
         )?;
     }
@@ -697,6 +722,9 @@ mod tests {
                                     reps, duration_seconds, logged_at, confirmed)
                  VALUES (1, 0, 'Normal', NULL, NULL, 30, 11, 1),
                         (2, 0, 'WarmUp', 20000, 10, NULL, 12, 0);
+             -- 1.4.0: the curl counted per side, 10 left and 9 right
+             UPDATE workout_exercise SET per_side = 1 WHERE id = 2;
+             UPDATE set_entry SET reps_right = 9 WHERE workout_exercise_id = 2;
              INSERT INTO body_weight_entry (weight_grams, measured_at) VALUES (72500, 1);
              INSERT INTO exercise_progression (exercise_id, rep_min, rep_max, step_grams)
                  VALUES ('Superman', 6, 10, 1250);
