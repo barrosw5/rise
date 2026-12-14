@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -162,6 +163,9 @@ fun <T> ReorderableColumn(
         key(key(value)) {
             val itemKey = key(value)
             val dragging = draggedKey == itemKey
+            // The handle has its own name, so a screen reader can stop on it even when the card
+            // itself is not a button, and offer the two moves
+            val handleLabel = appString(R.string.move_named, label(value))
             val moveUpLabel = appString(R.string.move_up_named, label(value))
             val moveDownLabel = appString(R.string.move_down_named, label(value))
             Box(
@@ -179,6 +183,7 @@ fun <T> ReorderableColumn(
                     value,
                     Modifier
                         .semantics {
+                            contentDescription = handleLabel
                             customActions = listOf(
                                 CustomAccessibilityAction(moveUpLabel) { moveByOne(value, up = true) },
                                 CustomAccessibilityAction(moveDownLabel) { moveByOne(value, up = false) }

@@ -536,13 +536,12 @@ private fun ExercisePage(
     // A set copied from an old workout and not done yet: it is the one in front of you
     val planned = item.sets.firstOrNull { !it.confirmed }
 
-    // The fields start with the planned set, or the same set of the last time this exercise was
-    // done (in any workout: set 2 starts with last time's set 2), or the last set of this
-    // workout, or the last one of last time. Repeating a set is one tap. `remember(key)` resets
-    // the fields when that set changes.
-    val workingSetsDone = item.doneCount()
+    // The fields start with the planned set, or the set you just did (repeating it is one tap),
+    // or, for the first set, the first working set of the last time this exercise was done, in
+    // any workout. `remember(key)` resets the fields when that set changes.
     val last = planned
-        ?: item.lastTime.filter { it.setType == SetType.NORMAL }.getOrNull(workingSetsDone)
+        ?: item.sets.lastOrNull { it.confirmed && it.setType == SetType.NORMAL }
+        ?: item.lastTime.firstOrNull { it.setType == SetType.NORMAL }
         ?: item.sets.lastOrNull { it.confirmed }
         ?: item.lastTime.lastOrNull()
     // With no history at all, the routine's target is the starting point: reps, or a time when
@@ -646,6 +645,8 @@ private fun ExercisePage(
                     if (item.targetSets != null && item.targetValue != null) {
                         val goal = if (logType.targetIsSeconds) {
                             formatDuration(item.targetValue)
+                        } else if (item.perSide && logType.hasReps) {
+                            appString(R.string.target_per_side, item.targetValue.toString())
                         } else {
                             item.targetValue.toString()
                         }

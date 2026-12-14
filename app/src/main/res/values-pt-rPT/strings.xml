@@ -435,6 +435,7 @@
     <string name="routine_rest">Descanso entre séries</string>
     <string name="routine_rest_hint">Para todos os exercícios desta rotina sem descanso próprio. Padrão: o do teu Perfil.</string>
     <string name="rest_use_default">Usar o padrão</string>
+    <string name="move_named">Mover %1$s</string>
     <string name="move_up_named">Subir %1$s</string>
     <string name="move_down_named">Descer %1$s</string>
     <string name="same_muscle_as_before">%1$s · igual ao anterior</string>

@@ -436,6 +436,7 @@
     <string name="routine_rest">Rest between sets</string>
     <string name="routine_rest_hint">For every exercise of this routine without a rest of its own. Default: the one in your Profile.</string>
     <string name="rest_use_default">Use the default</string>
+    <string name="move_named">Move %1$s</string>
     <string name="move_up_named">Move %1$s up</string>
     <string name="move_down_named">Move %1$s down</string>
     <string name="same_muscle_as_before">%1$s · same as the previous one</string>
