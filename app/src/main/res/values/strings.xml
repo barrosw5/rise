@@ -450,4 +450,8 @@
     <string name="remove_from_routine">Remove from routine</string>
     <string name="exercise_settings_named">Settings of %1$s</string>
     <string name="record_line">Record: %1$s</string>
+    <string name="last_time_together">Last time (together): %1$s</string>
+    <string name="last_time_per_side">Last time (each side): %1$s</string>
+    <string name="mode_together">Together</string>
+    <string name="top_lift_per_side">%1$s · each side</string>
 </resources>

@@ -68,6 +68,7 @@ import kotlinx.coroutines.delay
 import uniffi.rise_core.LogType
 import uniffi.rise_core.SetEntry
 import uniffi.rise_core.SetType
+import uniffi.rise_core.repsForMode
 
 // The workout in progress, ONE exercise at a time. `viewModel` is a parameter so the exercise
 // picker can share it.
@@ -550,13 +551,21 @@ private fun ExercisePage(
     val target = item.targetValue?.toString() ?: ""
     val firstReps = if (logType.targetIsSeconds) "" else target
     val firstSeconds = if (logType.targetIsSeconds) target else if (logType.hasTime) "30" else ""
+    // A set of last time that was done the other way (together, and now per side, or the
+    // reverse) is read for this way first: Rust turns 30 together into 15 per side
+    val lastReps = last?.value?.repsOrNull
+    val otherWay = last != null && lastReps != null && item.lastTime.any { it.id == last.id } &&
+        item.lastTimePerSide != item.perSide
+    val converted = if (otherWay) repsForMode(lastReps, last.repsRight, item.perSide) else null
     var weight by remember(last?.id) { mutableStateOf(initialWeight(last)) }
     var reps by remember(last?.id) {
-        mutableStateOf(initialReps(last).ifEmpty { firstReps })
+        mutableStateOf((converted?.left?.toString() ?: initialReps(last)).ifEmpty { firstReps })
     }
     // The right side, for an exercise counted per side (it starts like the left one)
     var repsRight by remember(last?.id) {
-        mutableStateOf(initialRepsRight(last).ifEmpty { firstReps })
+        mutableStateOf(
+            (converted?.let { (it.right ?: it.left).toString() } ?: initialRepsRight(last)).ifEmpty { firstReps }
+        )
     }
     var seconds by remember(last?.id) {
         mutableStateOf(initialSeconds(last).ifEmpty { firstSeconds })
@@ -668,8 +677,14 @@ private fun ExercisePage(
             // What this exercise was last time and its best ever, from any workout: the numbers
             // belong to the exercise, not to the routine. Two quiet lines, no panel.
             if (item.lastTime.isNotEmpty()) {
+                val sets = item.lastTime.joinToString(" | ") { describeSet(it) }
                 Text(
-                    appString(R.string.last_time, item.lastTime.joinToString(" | ") { describeSet(it) }),
+                    // Says how it was done when that was the other way (never done this way yet)
+                    when {
+                        item.lastTimePerSide == item.perSide -> appString(R.string.last_time, sets)
+                        item.lastTimePerSide -> appString(R.string.last_time_per_side, sets)
+                        else -> appString(R.string.last_time_together, sets)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

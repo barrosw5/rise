@@ -1400,14 +1400,15 @@ mod tests {
         );
         assert_eq!(
             store
-                .last_performance("Barbell_Deadlift".to_string())
+                .last_performance("Barbell_Deadlift".to_string(), false)
                 .expect("last")
+                .sets
                 .len(),
             1
         );
         assert!(
             store
-                .exercise_progress("Barbell_Deadlift".to_string())
+                .exercise_progress("Barbell_Deadlift".to_string(), false)
                 .expect("progress")
                 .records
                 .heaviest

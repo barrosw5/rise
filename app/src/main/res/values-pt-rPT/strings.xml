@@ -449,4 +449,8 @@
     <string name="remove_from_routine">Remover da rotina</string>
     <string name="exercise_settings_named">Definições de %1$s</string>
     <string name="record_line">Recorde: %1$s</string>
+    <string name="last_time_together">Da última vez (juntas): %1$s</string>
+    <string name="last_time_per_side">Da última vez (cada lado): %1$s</string>
+    <string name="mode_together">Juntas</string>
+    <string name="top_lift_per_side">%1$s · cada lado</string>
 </resources>

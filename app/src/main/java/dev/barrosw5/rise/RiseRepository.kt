@@ -68,10 +68,14 @@ data class WorkoutExerciseItem(
     val perSide: Boolean,
     val primaryMuscle: Muscle?,
     val sets: List<SetEntry>,
-    // The sets of the last time this exercise was really done, in any workout (empty: first time)
+    // The sets of the last time this exercise was really done, in any workout, the same way
+    // (per side or together) when it ever was (empty: first time)
     val lastTime: List<SetEntry>,
-    // The best this exercise was ever done (of any workout), already chosen for how it is logged.
-    // Null the first time.
+    // Whether `lastTime` was done per side. It differs from `perSide` only when the exercise
+    // was never done this way before; then its reps must be read with `repsForMode`.
+    val lastTimePerSide: Boolean,
+    // The best this exercise was ever done this way (of any workout), already chosen for how it
+    // is logged. Null the first time.
     val record: SetRecord?,
     // What the routine this workout came from asks for (null for a free workout)
     val targetSets: Int?,
@@ -208,7 +212,7 @@ class RiseRepository(private val dbPath: String) {
                 targetSets = item.targetSets?.toInt(),
                 targetValue = item.targetValue?.toInt(),
                 restSeconds = item.restSeconds?.toInt(),
-                lastWeightGrams = store.lastPerformance(item.exerciseId)
+                lastWeightGrams = store.lastPerformance(item.exerciseId, item.perSide).sets
                     .filter { it.setType == SetType.NORMAL }
                     .maxWeightGrams()
             )
@@ -316,7 +320,8 @@ class RiseRepository(private val dbPath: String) {
         // For each lift, the best 1RM among the exercises that count for it
         val oneRms = StrengthLift.entries.mapNotNull { lift ->
             val best = strengthExerciseIds(lift)
-                .mapNotNull { id -> store.exerciseProgress(id).records.bestEstimated1rm?.value }
+                // The reference tables are for the lift with both sides together
+                .mapNotNull { id -> store.exerciseProgress(id, false).records.bestEstimated1rm?.value }
                 .maxOrNull()
             if (best == null) null else lift to best
         }
@@ -358,9 +363,13 @@ class RiseRepository(private val dbPath: String) {
     }
 
     // Records and history of one exercise
-    suspend fun exerciseProgress(exerciseId: String): ExerciseProgress = withContext(Dispatchers.IO) {
-        store.exerciseProgress(exerciseId)
-    }
+    // done one way (per side, or reps together): each way has its own numbers
+    suspend fun exerciseProgress(exerciseId: String, perSide: Boolean): ExerciseProgress =
+        withContext(Dispatchers.IO) { store.exerciseProgress(exerciseId, perSide) }
+
+    // The ways this exercise was done (together, per side, or both)
+    suspend fun exerciseModes(exerciseId: String): uniffi.rise_core.ExerciseModes =
+        withContext(Dispatchers.IO) { store.exerciseModes(exerciseId) }
 
     // Null when the profile was never saved
     suspend fun loadProfile(): UserProfile? = withContext(Dispatchers.IO) {
@@ -445,6 +454,7 @@ class RiseRepository(private val dbPath: String) {
 
         val exercises = store.listWorkoutExercises(workout.id).map { entry ->
             val exercise = store.getExercise(entry.exerciseId, language())
+            val last = store.lastPerformance(entry.exerciseId, entry.perSide)
             WorkoutExerciseItem(
                 id = entry.id,
                 exerciseId = entry.exerciseId,
@@ -454,8 +464,9 @@ class RiseRepository(private val dbPath: String) {
                 perSide = entry.perSide,
                 primaryMuscle = exercise.primaryMuscles.firstOrNull(),
                 sets = store.listSets(entry.id),
-                lastTime = store.lastPerformance(entry.exerciseId),
-                record = store.exerciseProgress(entry.exerciseId).records.bestFor(entry.logType),
+                lastTime = last.sets,
+                lastTimePerSide = last.perSide,
+                record = store.exerciseProgress(entry.exerciseId, entry.perSide).records.bestFor(entry.logType),
                 targetSets = targets[entry.exerciseId]?.targetSets?.toInt(),
                 targetValue = targets[entry.exerciseId]?.targetValue?.toInt(),
                 restSeconds = targets[entry.exerciseId]?.restSeconds?.toInt() ?: routineRest
