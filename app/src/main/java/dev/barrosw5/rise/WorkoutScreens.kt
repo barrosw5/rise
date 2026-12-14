@@ -317,14 +317,17 @@ fun SetRow(number: Int, set: SetEntry, onEdit: () -> Unit, onConfirm: () -> Unit
 fun EditSetDialog(
     set: SetEntry,
     logType: LogType,
+    // True when the reps of this exercise are counted for each side
+    perSide: Boolean,
     weightStep: Double,
-    onSave: (weight: String, reps: String, seconds: String, warmUp: Boolean) -> Unit,
+    onSave: (weight: String, reps: String, repsRight: String, seconds: String, warmUp: Boolean) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
     // The fields start with the values saved in this set
     var weight by remember(set.id) { mutableStateOf(initialWeight(set)) }
     var reps by remember(set.id) { mutableStateOf(initialReps(set)) }
+    var repsRight by remember(set.id) { mutableStateOf(initialRepsRight(set)) }
     var seconds by remember(set.id) { mutableStateOf(initialSeconds(set)) }
     var warmUp by remember(set.id) { mutableStateOf(set.setType == SetType.WARM_UP) }
 
@@ -340,7 +343,7 @@ fun EditSetDialog(
                     }
                 }
                 if (logType.hasReps) {
-                    NumberField(appString(R.string.reps), reps, step = 1.0, decimal = false) { reps = it }
+                    RepsFields(perSide, reps, repsRight, { reps = it }, { repsRight = it })
                 }
                 if (logType.hasTime) {
                     DurationPicker(seconds.toIntOrNull() ?: 0, { seconds = it.toString() })
@@ -356,10 +359,33 @@ fun EditSetDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(weight, reps, seconds, warmUp) }) { Text(appString(R.string.save)) }
+            TextButton(onClick = { onSave(weight, reps, repsRight, seconds, warmUp) }) { Text(appString(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.cancel)) } }
     )
+}
+
+// The reps of a set: one field, or one for each side (left, then right) when the exercise is
+// counted per side. The right side follows the left one until it is changed on its own, so a
+// set done the same on both sides is still one field to touch.
+@Composable
+fun RepsFields(
+    perSide: Boolean,
+    left: String,
+    right: String,
+    onLeft: (String) -> Unit,
+    onRight: (String) -> Unit
+) {
+    if (!perSide) {
+        NumberField(appString(R.string.reps), left, step = 1.0, decimal = false, onChange = onLeft)
+        return
+    }
+    NumberField(appString(R.string.reps_left), left, step = 1.0, decimal = false) { value ->
+        // While both sides are the same, the right one moves with the left one
+        if (right == left) onRight(value)
+        onLeft(value)
+    }
+    NumberField(appString(R.string.reps_right), right, step = 1.0, decimal = false, onChange = onRight)
 }
 
 // A big number field with - and + buttons. The text is kept as text while typing.
@@ -420,18 +446,28 @@ fun initialReps(last: SetEntry?): String = last?.value?.repsOrNull?.toString() ?
 
 fun initialSeconds(last: SetEntry?): String = last?.value?.secondsOrNull?.toString() ?: ""
 
+// The right side of a set counted per side. A set counted together gives its reps to both sides.
+fun initialRepsRight(last: SetEntry?): String = last?.repsRight?.toString() ?: initialReps(last)
+
 // Just the numbers of a set: "20 kg × 10", "12 reps", "45 s", "20 kg · 45 s"
-private fun describeValue(set: SetEntry): String = describeNumbers(set.value, times = "×")
+private fun describeValue(set: SetEntry): String = describeNumbers(set.value, set.repsRight, times = "×")
 
 // The numbers of a set in one short text. Weight and reps read "20 kg x 10" as always; a time
-// is added after a dot. Reps without a weight read "12 reps".
-private fun describeNumbers(value: SetValue, times: String): String {
+// is added after a dot. Reps without a weight read "12 reps". Reps per side read
+// "15 left + 14 right".
+private fun describeNumbers(value: SetValue, repsRight: UInt?, times: String): String {
     val weight = value.weightGrams
     val reps = value.repsOrNull
     val seconds = value.secondsOrNull
+    val sides = if (reps != null && repsRight != null) {
+        appString(R.string.reps_sides, reps.toInt(), repsRight.toInt())
+    } else {
+        null
+    }
     val main = when {
-        weight != null && reps != null -> "${weightFieldText(weight)} ${Units.weight.code} $times $reps"
+        weight != null && reps != null -> "${weightFieldText(weight)} ${Units.weight.code} $times ${sides ?: reps}"
         weight != null -> "${weightFieldText(weight)} ${Units.weight.code}"
+        sides != null -> sides
         reps != null -> appString(R.string.reps_count, reps.toInt())
         else -> null
     }
@@ -442,7 +478,7 @@ private fun describeNumbers(value: SetValue, times: String): String {
 // One line of text for a saved set, for example "W  20 kg x 10"
 fun describeSet(set: SetEntry): String {
     val warm = if (set.setType == SetType.WARM_UP) appString(R.string.warm_up_paren) + " " else ""
-    return warm + describeNumbers(set.value, times = "x")
+    return warm + describeNumbers(set.value, set.repsRight, times = "x")
 }
 
 

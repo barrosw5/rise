@@ -1,7 +1,9 @@
 package dev.barrosw5.rise
 
+import uniffi.rise_core.ExerciseRecords
 import uniffi.rise_core.LogType
 import uniffi.rise_core.SetEntry
+import uniffi.rise_core.SetRecord
 import uniffi.rise_core.SetValue
 import uniffi.rise_core.logTypeParts
 
@@ -64,6 +66,14 @@ fun setValueOf(logType: LogType, weightGrams: UInt?, reps: UInt?, seconds: UInt?
         LogType.REPS_TIME -> SetValue.RepsTime(r!!, s!!)
         LogType.WEIGHT_REPS_TIME -> SetValue.WeightRepsTime(w!!, r!!, s!!)
     }
+}
+
+// The record that matters for this kind: the heaviest set with weight and reps, the most reps
+// without a weight, the longest time otherwise (the same choice as `recordKind`)
+fun ExerciseRecords.bestFor(logType: LogType): SetRecord? = when (logType.recordKind) {
+    LogType.WEIGHT_REPS -> heaviest
+    LogType.REPS_ONLY -> mostReps
+    else -> longest
 }
 
 // The heaviest weight among these sets (the caller leaves the warm-ups out if they must not count)

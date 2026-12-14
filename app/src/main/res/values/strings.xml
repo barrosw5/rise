@@ -436,9 +436,17 @@
     <string name="routine_rest">Rest between sets</string>
     <string name="routine_rest_hint">For every exercise of this routine without a rest of its own. Default: the one in your Profile.</string>
     <string name="rest_use_default">Use the default</string>
-    <string name="reorder">Reorder</string>
-    <string name="reorder_done">Done</string>
     <string name="move_up_named">Move %1$s up</string>
     <string name="move_down_named">Move %1$s down</string>
     <string name="same_muscle_as_before">%1$s · same as the previous one</string>
+    <string name="per_side">Each side</string>
+    <string name="reps_left">Reps · left</string>
+    <string name="reps_right">Reps · right</string>
+    <string name="reps_sides">%1$d left + %2$d right</string>
+    <string name="target_per_side">%1$s per side</string>
+    <string name="rest_short">Rest %1$s</string>
+    <string name="rest_short_default">Default rest</string>
+    <string name="remove_from_routine">Remove from routine</string>
+    <string name="exercise_settings_named">Settings of %1$s</string>
+    <string name="record_line">Record: %1$s</string>
 </resources>

@@ -20,6 +20,7 @@ import uniffi.rise_core.Muscle
 import uniffi.rise_core.NewExercise
 import uniffi.rise_core.RiseStore
 import uniffi.rise_core.SetEntry
+import uniffi.rise_core.SetRecord
 import uniffi.rise_core.SetType
 import uniffi.rise_core.SetValue
 import uniffi.rise_core.Template
@@ -41,6 +42,8 @@ data class TemplateItem(
     val imagePath: String?,
     // How the sets are logged in this routine (chosen by the user, or the exercise's own kind)
     val logType: LogType,
+    // True when the reps are counted for each side (left and right)
+    val perSide: Boolean,
     // The main muscle, to see at a glance whether two exercises in a row hit the same one
     val primaryMuscle: Muscle?,
     val targetSets: Int?,
@@ -61,10 +64,15 @@ data class WorkoutExerciseItem(
     val name: String,
     val imagePath: String?,
     val logType: LogType,
+    // True when the reps are counted for each side (left and right): two fields instead of one
+    val perSide: Boolean,
     val primaryMuscle: Muscle?,
     val sets: List<SetEntry>,
-    // The sets of the last finished workout that had this exercise (empty: first time)
+    // The sets of the last time this exercise was really done, in any workout (empty: first time)
     val lastTime: List<SetEntry>,
+    // The best this exercise was ever done (of any workout), already chosen for how it is logged.
+    // Null the first time.
+    val record: SetRecord?,
     // What the routine this workout came from asks for (null for a free workout)
     val targetSets: Int?,
     val targetValue: Int?,
@@ -195,6 +203,7 @@ class RiseRepository(private val dbPath: String) {
                 name = exercise.name,
                 imagePath = exercise.images.firstOrNull(),
                 logType = item.logType,
+                perSide = item.perSide,
                 primaryMuscle = exercise.primaryMuscles.firstOrNull(),
                 targetSets = item.targetSets?.toInt(),
                 targetValue = item.targetValue?.toInt(),
@@ -239,9 +248,13 @@ class RiseRepository(private val dbPath: String) {
         store.removeTemplateExercise(itemId)
     }
 
-    suspend fun moveTemplateExercise(itemId: Long, up: Boolean) = withContext(Dispatchers.IO) {
-        store.moveTemplateExercise(itemId, up)
-    }
+    // `ids` are the exercises of the routine in the order the user arranged them
+    suspend fun reorderTemplateExercises(templateId: Long, ids: List<Long>) =
+        withContext(Dispatchers.IO) { store.reorderTemplateExercises(templateId, ids) }
+
+    // Counts the reps of this exercise of the routine for each side, or together
+    suspend fun setTemplateExercisePerSide(itemId: Long, perSide: Boolean) =
+        withContext(Dispatchers.IO) { store.setTemplateExercisePerSide(itemId, perSide) }
 
     // `restSeconds` null: the exercise follows the routine's rest (or the settings')
     suspend fun updateTemplateExercise(
@@ -438,9 +451,11 @@ class RiseRepository(private val dbPath: String) {
                 name = exercise.name,
                 imagePath = exercise.images.firstOrNull(),
                 logType = entry.logType,
+                perSide = entry.perSide,
                 primaryMuscle = exercise.primaryMuscles.firstOrNull(),
                 sets = store.listSets(entry.id),
                 lastTime = store.lastPerformance(entry.exerciseId),
+                record = store.exerciseProgress(entry.exerciseId).records.bestFor(entry.logType),
                 targetSets = targets[entry.exerciseId]?.targetSets?.toInt(),
                 targetValue = targets[entry.exerciseId]?.targetValue?.toInt(),
                 restSeconds = targets[entry.exerciseId]?.restSeconds?.toInt() ?: routineRest
@@ -458,9 +473,10 @@ class RiseRepository(private val dbPath: String) {
             store.addWorkoutExercise(workoutId, exerciseId)
         }
 
-    // Moves one exercise of the running workout one place up or down (only this workout changes)
-    suspend fun moveWorkoutExercise(workoutExerciseId: Long, up: Boolean) =
-        withContext(Dispatchers.IO) { store.moveWorkoutExercise(workoutExerciseId, up) }
+    // The exercises of the running workout in the order the user arranged them (only this
+    // workout changes)
+    suspend fun reorderWorkoutExercises(workoutId: Long, ids: List<Long>) =
+        withContext(Dispatchers.IO) { store.reorderWorkoutExercises(workoutId, ids) }
 
     // Swaps the exercise of one entry of the running workout; its sets stay (Rust checks the rules)
     suspend fun replaceWorkoutExercise(workoutExerciseId: Long, exerciseId: String) =
@@ -468,10 +484,11 @@ class RiseRepository(private val dbPath: String) {
             store.replaceWorkoutExercise(workoutExerciseId, exerciseId)
         }
 
-    // Saves one set right away; returns the id of the new set
-    suspend fun addSet(workoutExerciseId: Long, setType: SetType, value: SetValue): Long =
+    // Saves one set right away; returns the id of the new set. `repsRight`: the right side of a
+    // set counted per side (the reps of `value` are the left side), null otherwise.
+    suspend fun addSet(workoutExerciseId: Long, setType: SetType, value: SetValue, repsRight: UInt?): Long =
         withContext(Dispatchers.IO) {
-            store.addSet(workoutExerciseId, setType, value, nowSeconds())
+            store.addSet(workoutExerciseId, setType, value, repsRight, nowSeconds())
         }
 
     // The records this set broke (empty for a warm-up or the first time you do the exercise)
@@ -485,9 +502,9 @@ class RiseRepository(private val dbPath: String) {
         store.confirmSet(setId, nowSeconds())
     }
 
-    suspend fun updateSet(setId: Long, setType: SetType, value: SetValue) =
+    suspend fun updateSet(setId: Long, setType: SetType, value: SetValue, repsRight: UInt?) =
         withContext(Dispatchers.IO) {
-            store.updateSet(setId, setType, value)
+            store.updateSet(setId, setType, value, repsRight)
         }
 
     suspend fun deleteSet(setId: Long) = withContext(Dispatchers.IO) {
