@@ -1900,6 +1900,70 @@ mod tests {
     }
 
     #[test]
+    fn deleting_the_history_of_one_way_keeps_the_other_way_and_the_running_workout() {
+        let store = RiseStore::open_in_memory().expect("open");
+        sit_ups(&store, 1_000, 15, Some(15));
+        sit_ups(&store, 2_000, 30, None);
+        sit_ups(&store, 3_000, 28, None);
+
+        // A workout that is still running, with the exercise done together
+        let template = store
+            .create_template("Abs now".to_string(), None, 4_000)
+            .expect("create");
+        store
+            .add_template_exercise(template, SIT_UP.to_string())
+            .expect("add");
+        let running = store
+            .start_workout_from_template(template, 4_000)
+            .expect("start");
+        let entry = store.list_workout_exercises(running).expect("list")[0].id;
+        store
+            .add_set(
+                entry,
+                SetType::Normal,
+                SetValue::RepsOnly { reps: 20 },
+                None,
+                4_010,
+            )
+            .expect("set");
+
+        // Together: the two finished workouts go, with their sets
+        assert_eq!(
+            store
+                .delete_exercise_history(SIT_UP.to_string(), false)
+                .expect("delete"),
+            2
+        );
+        let together = store
+            .exercise_progress(SIT_UP.to_string(), false)
+            .expect("progress");
+        // Only the running workout is left, with its 20 reps
+        assert_eq!(together.sessions.len(), 1);
+        assert_eq!(together.records.most_reps.expect("record").value, 20);
+
+        // Per side is untouched; together is only the running workout now (the newest)
+        let modes = store.exercise_modes(SIT_UP.to_string()).expect("modes");
+        assert!(modes.per_side && modes.together && !modes.last_per_side);
+        let per_side = store
+            .exercise_progress(SIT_UP.to_string(), true)
+            .expect("progress");
+        assert_eq!(per_side.records.most_reps.expect("record").value, 15);
+
+        // The running workout keeps its entry and its set
+        let sets = store.list_workout_exercises(running).expect("list");
+        assert_eq!(sets.len(), 1);
+        assert_eq!(store.list_sets(sets[0].id).expect("sets").len(), 1);
+
+        // Nothing left to delete the same way
+        assert_eq!(
+            store
+                .delete_exercise_history(SIT_UP.to_string(), false)
+                .expect("delete"),
+            0
+        );
+    }
+
+    #[test]
     fn the_other_way_is_used_only_when_this_way_was_never_done() {
         let store = RiseStore::open_in_memory().expect("open");
         sit_ups(&store, 1_000, 30, None);

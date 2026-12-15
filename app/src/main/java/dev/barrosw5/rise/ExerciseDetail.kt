@@ -144,6 +144,21 @@ class ExerciseDetailViewModel(
         }
     }
 
+    // Deletes the numbers of the way on the page (for sets logged wrong), then shows what is left
+    fun deleteHistory(perSide: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.deleteExerciseHistory(exerciseId, perSide)
+            } catch (e: StoreException) {
+                _state.value = ExerciseDetailUiState.Error(storeMessage(e, R.string.load_exercise_failed))
+                return@launch
+            }
+            // The way that was shown may be gone: go back to the way it was done last
+            chosenPerSide = null
+            refresh()
+        }
+    }
+
     // Back to the defaults
     fun resetRange() {
         viewModelScope.launch {
@@ -265,7 +280,11 @@ private fun ExerciseDetailContent(
             ready.progress, ready.suggestion, logType,
             range = ready.range,
             onSaveRange = viewModel::saveRange,
-            onResetRange = viewModel::resetRange
+            onResetRange = viewModel::resetRange,
+            exerciseName = exercise.name,
+            perSide = ready.perSide,
+            bothWays = ready.bothWays,
+            onDeleteHistory = { viewModel.deleteHistory(ready.perSide) }
         )
 
         SectionHeader(appString(R.string.about_exercise))

@@ -283,6 +283,36 @@ impl RiseStore {
         })
     }
 
+    // Deletes everything logged for one exercise done one way (per side, or reps together), for
+    // numbers that were logged wrong. The entries and their sets go (the foreign keys cascade),
+    // so records, charts, "last time" and the history are worked out again without them. The
+    // other way, the exercise itself, its rep range and the workout that is running now stay.
+    // Returns how many sets were deleted.
+    pub fn delete_exercise_history(
+        &self,
+        exercise_id: String,
+        per_side: bool,
+    ) -> Result<u32, StoreError> {
+        let mut conn = self.lock()?;
+        let tx = conn.transaction()?;
+        let sets: u32 = tx.query_row(
+            "SELECT COUNT(*) FROM set_entry s
+             JOIN workout_exercise we ON we.id = s.workout_exercise_id
+             JOIN workout w ON w.id = we.workout_id
+             WHERE we.exercise_id = ?1 AND we.per_side = ?2 AND w.finished_at IS NOT NULL;",
+            params![exercise_id, per_side],
+            |row| row.get(0),
+        )?;
+        tx.execute(
+            "DELETE FROM workout_exercise
+             WHERE exercise_id = ?1 AND per_side = ?2
+               AND workout_id IN (SELECT id FROM workout WHERE finished_at IS NOT NULL);",
+            params![exercise_id, per_side],
+        )?;
+        tx.commit()?;
+        Ok(sets)
+    }
+
     // Which records this set broke, for the "New PR!" notice. Empty for a warm-up, a set
     // that is not confirmed yet, or the first time you do the exercise THAT WAY (per side or
     // together: changing the way is not a record).

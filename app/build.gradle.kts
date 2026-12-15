@@ -16,8 +16,8 @@ android {
         applicationId = "dev.barrosw5.rise"
         minSdk = 24
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.4.0"
+        versionCode = 13
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

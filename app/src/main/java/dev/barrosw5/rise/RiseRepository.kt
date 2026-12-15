@@ -522,6 +522,11 @@ class RiseRepository(private val dbPath: String) {
         store.deleteSet(setId)
     }
 
+    // Deletes everything logged for one exercise done one way (per side, or reps together).
+    // Returns how many sets went. A workout that is running is not touched.
+    suspend fun deleteExerciseHistory(exerciseId: String, perSide: Boolean): UInt =
+        withContext(Dispatchers.IO) { store.deleteExerciseHistory(exerciseId, perSide) }
+
     // Undo of deleteSet: the set comes back in its old position
     suspend fun restoreSet(set: SetEntry) = withContext(Dispatchers.IO) {
         store.restoreSet(set)

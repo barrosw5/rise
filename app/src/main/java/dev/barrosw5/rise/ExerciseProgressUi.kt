@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +46,11 @@ fun ExerciseProgressSection(
     logType: LogType,
     range: RepRange,
     onSaveRange: (Int, Int, Double) -> Unit,
-    onResetRange: () -> Unit
+    onResetRange: () -> Unit,
+    exerciseName: String,
+    perSide: Boolean,
+    bothWays: Boolean,
+    onDeleteHistory: () -> Unit
 ) {
     SectionHeader(appString(R.string.progress_title))
     if (progress.sessions.isEmpty()) {
@@ -109,6 +115,36 @@ fun ExerciseProgressSection(
             if (index > 0) Hairline()
             SessionRow(session)
         }
+    }
+
+    // For numbers logged wrong: asks first, because it cannot be undone
+    var confirmDelete by remember { mutableStateOf(false) }
+    TextAction(appString(R.string.delete_history), onClick = { confirmDelete = true }, danger = true)
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(appString(R.string.delete_history_title, exerciseName)) },
+            text = {
+                Text(
+                    appString(
+                        // Only talk about a way when the exercise was done in both
+                        when {
+                            !bothWays -> R.string.delete_history_text
+                            perSide -> R.string.delete_history_per_side
+                            else -> R.string.delete_history_together
+                        },
+                        exerciseName
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDeleteHistory()
+                }) { Text(appString(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(appString(R.string.cancel)) } }
+        )
     }
 }
 
