@@ -455,6 +455,7 @@
     <string name="top_lift_per_side">%1$s · cada lado</string>
     <string name="delete_history">Apagar os dados deste exercício</string>
     <string name="delete_history_title">Apagar os dados de %1$s?</string>
+    <string name="delete_history_text">Todas as séries de %1$s são apagadas do histórico, dos recordes e dos gráficos, em todos os treinos terminados. O treino que estás a fazer fica. Não dá para desfazer.</string>
     <string name="delete_history_together">Todas as séries de %1$s feitas com as repetições juntas são apagadas do histórico, dos recordes e dos gráficos, em todos os treinos terminados. A outra forma e o treino que estás a fazer ficam. Não dá para desfazer.</string>
     <string name="delete_history_per_side">Todas as séries de %1$s feitas por cada lado são apagadas do histórico, dos recordes e dos gráficos, em todos os treinos terminados. A outra forma e o treino que estás a fazer ficam. Não dá para desfazer.</string>
 </resources>

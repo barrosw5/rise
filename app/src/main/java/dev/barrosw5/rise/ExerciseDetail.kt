@@ -283,6 +283,7 @@ private fun ExerciseDetailContent(
             onResetRange = viewModel::resetRange,
             exerciseName = exercise.name,
             perSide = ready.perSide,
+            bothWays = ready.bothWays,
             onDeleteHistory = { viewModel.deleteHistory(ready.perSide) }
         )
 

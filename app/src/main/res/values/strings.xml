@@ -456,6 +456,7 @@
     <string name="top_lift_per_side">%1$s · each side</string>
     <string name="delete_history">Delete the data of this exercise</string>
     <string name="delete_history_title">Delete the data of %1$s?</string>
+    <string name="delete_history_text">Every set of %1$s is deleted from your history, records and charts, in every finished workout. The workout you are doing now is kept. This cannot be undone.</string>
     <string name="delete_history_together">Every set of %1$s done with the reps together is deleted from your history, records and charts, in every finished workout. The other way and the workout you are doing now are kept. This cannot be undone.</string>
     <string name="delete_history_per_side">Every set of %1$s done each side is deleted from your history, records and charts, in every finished workout. The other way and the workout you are doing now are kept. This cannot be undone.</string>
 </resources>

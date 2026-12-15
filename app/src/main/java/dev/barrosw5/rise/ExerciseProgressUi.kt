@@ -49,6 +49,7 @@ fun ExerciseProgressSection(
     onResetRange: () -> Unit,
     exerciseName: String,
     perSide: Boolean,
+    bothWays: Boolean,
     onDeleteHistory: () -> Unit
 ) {
     SectionHeader(appString(R.string.progress_title))
@@ -126,7 +127,12 @@ fun ExerciseProgressSection(
             text = {
                 Text(
                     appString(
-                        if (perSide) R.string.delete_history_per_side else R.string.delete_history_together,
+                        // Only talk about a way when the exercise was done in both
+                        when {
+                            !bothWays -> R.string.delete_history_text
+                            perSide -> R.string.delete_history_per_side
+                            else -> R.string.delete_history_together
+                        },
                         exerciseName
                     )
                 )
