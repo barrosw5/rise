@@ -670,3 +670,9 @@ Home already has a **small summary** (last 7 and 30 days, sets by muscle group).
 - [x] An exercise done both per side and together keeps two sets of numbers: records, "New PR!", the chart and the history, "last time", "Repeat" and the top exercises of Stats all use only the sets done the same way (`workout_exercise.per_side`), so changing the way is never a fake record. The exercise page offers "Together / Each side" when it was done both ways. When this way was never done, last time comes from the other way and its reps are converted (`reps_for_mode`: 30 together become 15 per side, 15 + 14 become 29)
 - [x] Tests: a 1.3.0 database opens with all its data, reorder by list, reps per side (rules, editing, backup), "last time" with a skipped workout and repeat with the last numbers, per side and together with their own records and last time
 - [x] Version 1.4.0 (`versionCode` 12)
+
+### Version 1.4.1 (from feedback)
+
+- [x] Delete the data of one exercise: at the end of its history on the exercise page, "Delete the data of this exercise" (in red, after a confirmation that says it cannot be undone) deletes every set logged for it, for the way shown (together or each side), so numbers logged wrong before reps per side existed can go. Records, charts, "last time" and the history are worked out again without them. Kept: the other way, the exercise, its rep range and the workout that is running now. Workouts that are left with no exercise stay in the history. Rust: `delete_exercise_history(exercise_id, per_side)`, one transaction, only finished workouts, the sets go with their entry (foreign keys cascade)
+- [x] Test: only the way chosen is deleted, the other way and a running workout are untouched, and the modes, records and history are right afterwards
+- [x] Version 1.4.1 (`versionCode` 13)

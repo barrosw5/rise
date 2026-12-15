@@ -670,3 +670,9 @@ A Home já tem um **resumo pequeno** (últimos 7 e 30 dias, séries por grupo mu
 - [x] Um exercício feito por lado e também juntas tem dois conjuntos de números: recordes, "Novo recorde!", o gráfico e o histórico, "da última vez", "Repetir" e os exercícios principais das Estatísticas usam só as séries feitas da mesma forma (`workout_exercise.per_side`), por isso mudar de forma nunca dá um recorde falso. A página do exercício oferece "Juntas / Cada lado" quando foi feito das duas formas. Se esta forma nunca foi feita, a última vez vem da outra e as repetições são convertidas (`reps_for_mode`: 30 juntas passam a 15 por lado, 15 + 14 passam a 29)
 - [x] Testes: base de dados da 1.3.0 abre com os dados todos, reordenar por lista, repetições por lado (regras, edição, cópia de segurança), "da última vez" com um treino saltado e repetir com os últimos números, por lado e juntas com recordes e última vez próprios
 - [x] Versão 1.4.0 (`versionCode` 12)
+
+### Versão 1.4.1 (a partir de feedback)
+
+- [x] Apagar os dados de um exercício: no fim do histórico na página do exercício, "Apagar os dados deste exercício" (a vermelho, depois de uma confirmação que diz que não dá para desfazer) apaga todas as séries registadas dele, da forma que está a ser mostrada (juntas ou cada lado), para poder tirar números registados mal antes de existirem as repetições por lado. Recordes, gráficos, "da última vez" e o histórico são calculados de novo sem elas. Ficam: a outra forma, o exercício, a sua gama de repetições e o treino que está a decorrer. Os treinos que ficam sem nenhum exercício continuam no histórico. Rust: `delete_exercise_history(exercise_id, per_side)`, numa transação, só treinos terminados, as séries saem com a sua entrada (as chaves estrangeiras apagam em cascata)
+- [x] Teste: só a forma escolhida é apagada, a outra forma e um treino a decorrer ficam intactos, e as formas, recordes e histórico ficam certos depois
+- [x] Versão 1.4.1 (`versionCode` 13)
